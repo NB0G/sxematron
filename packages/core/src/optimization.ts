@@ -1,21 +1,23 @@
 import {conductors,physicalPinKey} from './conductors.js';
 import {auditConnections} from './connections.js';
-import {PAGE,WIRING_STAMP,intersects,placedBodyBounds,printedSectionParts,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
+import {PAGE,WIRING_STAMP,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
+import {localEdges} from './auto-placement.js';
 import {measureQuality,betterQuality} from './quality.js';
 import {mergeRoutedSheets,routeSheetBatch,labelBounds,labelMarkBounds,type RoutedSheets} from './routing.js';
-import {routingSettings,type PlacedSection,type Point,type Pin,type Issue,type Resolved,type Schematic} from './types.js';
+import {routingSettings,type PlacedSection,type Point,type Pin,type Issue,type Resolved,type Schematic,type RoutingTrace} from './types.js';
 
 const key=(id:string,pin:string)=>id+'\0'+pin;
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const title=WIRING_STAMP;
-type Pose={index:number;position:Point;rotation:number;gain:number;signature:string;kind:'clearance'|'connection'|'rotation'};
+type Pose={index:number;position:Point;rotation:number};
+type Move={poses:Pose[];gain:number;signature:string;kind:'clearance'|'connection'|'rotation'|'swap'|'block'};
 type End={index:number;pin:Pin};
 type Link={pin:Pin;other:End;difficulty:number};
 
 /** Each trial targets an actual bottleneck. Align a terminal to a connected
  * neighbour's exit, shorten its span, or turn a crowded symbol towards clear
  * space. Estimate incident edges together before spending a routing pass. */
-function proposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<string>){
+export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<string>){
  const terminals=new Map(r.sections.flatMap((a,index)=>a.section.pins.map(pin=>[key(a.instance.id,pin.number),{index,pin}] as const)));
  const links=new Map<number,Link[]>(),priority=new Map<number,number>();
  const ink=new Map<string,number>();
@@ -46,18 +48,69 @@ function proposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<
  for(const issue of r.issues)if(issue.severity==='error'){
   for(const pin of issue.pins??[]){
    const end=terminals.get(key(pin.instance_id,pin.number));
-   if(!end||!movable.has(r.sections[end.index].key))continue;
+   if(!end)continue;
    const list=blockedPins.get(end.index)??[];if(!list.includes(end.pin))list.push(end.pin);
-   blockedPins.set(end.index,list);priority.set(end.index,500);
+   blockedPins.set(end.index,list);if(movable.has(r.sections[end.index].key))priority.set(end.index,500);
   }
-  const index=r.sections.findIndex(a=>a.key===issue.obstacle&&movable.has(a.key));
-  if(index>=0){blockers.add(index);priority.set(index,550);}
+  for(const obstacle of [issue.obstacle,...(issue.obstacles??[])]){
+   const index=r.sections.findIndex(a=>a.key===obstacle&&movable.has(a.key));
+   if(index>=0){blockers.add(index);priority.set(index,550);}
+  }
  }
  const boxes=r.sections.map(s=>placedBounds({...s,label_padding:undefined},2.5));
- const choices:Pose[]=[];
+ const choices:Move[]=[],considered=new Set<string>();
+ const insideSheet=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.right<=PAGE.drawing.right&&b.y>=PAGE.drawing.y&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,title);
+ const localSections=new Map<string,number[]>();
+ r.sections.forEach((a,i)=>{const list=localSections.get(a.sheet_id)??[];list.push(i);localSections.set(a.sheet_id,list);});
+ const environment=new Map([...localSections].map(([sheet,indices])=>[sheet,JSON.stringify(indices.map(i=>[r.sections[i].key,r.sections[i].position,r.sections[i].rotation]))]));
+ function signatureFor(sheet:string,poses:Pose[]){
+  return JSON.stringify([sheet,environment.get(sheet),poses.toSorted((a,b)=>a.index-b.index)]);
+ }
+ // Score every electrical edge affected by a compound move, including those
+ // from the moving subset to fixed neighbours.
+ const incident=r.schematic.sheets.flatMap(sheet=>localEdges((localSections.get(sheet.id)??[]).map(i=>r.sections[i]),r.schematic.nets));
+ const indices=new Map(r.sections.map((a,i)=>[a,i]));
+ const localEdgesBySheet=new Map<string,typeof incident>();
+ for(const e of incident){const edges=localEdgesBySheet.get(e.from.sheet_id)??[];edges.push(e);localEdgesBySheet.set(e.from.sheet_id,edges);}
+ function compound(poses:Pose[],kind:'swap'|'block',urgency:number){
+  const from=r.sections[poses[0].index],sheet=from.sheet_id,signature=signatureFor(sheet,poses);
+  if(seen.has(signature)||considered.has(signature))return;
+  considered.add(signature);
+  const after=new Map(poses.map(({index,position,rotation})=>[index,{...r.sections[index],position,rotation,label_padding:undefined}]));
+  const nextBoxes=new Map([...after].map(([index,a])=>[index,placedBounds(a,2.5)]));
+  for(const [index,b] of nextBoxes){
+   if(!insideSheet(b)||(localSections.get(sheet)??[]).some(j=>j!==index&&intersects(b,nextBoxes.get(j)??boxes[j])))return;
+  }
+  function estimate(moved:boolean){
+   const boxAt=(j:number)=>moved?nextBoxes.get(j)??boxes[j]:boxes[j];
+   let cost=0;
+   for(const edge of localEdgesBySheet.get(sheet)??[]){
+    const i=indices.get(edge.from)!,j=indices.get(edge.to)!;
+    const a=moved?after.get(i)??edge.from:edge.from,b=moved?after.get(j)??edge.to:edge.to;
+    const p=pinPosition(a,edge.pinFrom),q=pinPosition(b,edge.pinTo);
+    const dx=q.x-p.x,dy=q.y-p.y,da=pinDirection(a,edge.pinFrom),db=pinDirection(b,edge.pinTo);
+    const obstructed=(corner:Point)=>(localSections.get(sheet)??[]).filter(k=>k!==i&&k!==j&&
+     (segmentHitsBounds(p,corner,boxAt(k))||segmentHitsBounds(corner,q,boxAt(k)))).length;
+    cost+=(edge.weight??1)*(dist(p,q)+7*Number(dx!==0&&dy!==0)+10*Number(da.x*dx+da.y*dy<0)+10*Number(db.x*dx+db.y*dy>0)+
+     18*Math.min(obstructed({x:p.x,y:q.y}),obstructed({x:q.x,y:p.y})));
+   }
+   for(const [i,pins] of blockedPins){
+    const a=r.sections[i];if(a.sheet_id!==sheet)continue;
+    const trial=moved?after.get(i)??a:a;
+    for(const pin of pins){
+     const p=pinPosition(trial,pin),d=pinDirection(trial,pin),q={x:p.x+d.x*25,y:p.y+d.y*25};
+     cost+=3*Math.max(0,21-q.x,q.x-414,6-q.y,q.y-291);
+     for(const j of localSections.get(sheet)??[])if(j!==i&&segmentHitsBounds(p,q,boxAt(j)))cost+=40;
+    }
+   }
+   return cost;
+  }
+  const travel=poses.reduce((n,p)=>n+dist(p.position,r.sections[p.index].position),0);
+  const gain=estimate(false)-estimate(true)+.28*urgency-.12*travel;
+  if(gain>0)choices.push({poses,gain,signature,kind});
+ }
  for(const [index,urgency] of [...priority].sort((a,b)=>b[1]-a[1]).slice(0,20)){
   const a=r.sections[index],adj=links.get(index)??[],pins=blockedPins.get(index)??[];
-  const environment=JSON.stringify(r.sections.filter(b=>b.sheet_id===a.sheet_id).map(b=>[b.key,b.position,b.rotation]));
   const unique=new Set<string>();
   const otherBoxes=boxes.filter((_,j)=>j!==index&&r.sections[j].sheet_id===a.sheet_id);
   function estimate(trial:PlacedSection){
@@ -73,12 +126,19 @@ function proposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<
   const current=estimate(a);
   for(const rotation of turnable.has(a.key)?[a.rotation,...[0,90,180,270].filter(v=>v!==a.rotation)]:[a.rotation]){
    const zero={...a,rotation,position:{x:0,y:0}},b=placedBounds({...zero,label_padding:undefined},2.5);
-   function offer(x:number,y:number,kind:Pose['kind']='connection'){
-    const position={x:round(x),y:round(y)},signature=JSON.stringify([a.key,position.x,position.y,rotation,environment]);
+   function offer(x:number,y:number,kind:Move['kind']='connection'){
+    const position={x:round(x),y:round(y)},pose={index,position,rotation},signature=signatureFor(a.sheet_id,[pose]);
     if(seen.has(signature)||unique.has(signature)||rotation===a.rotation&&dist(position,a.position)<.01)return;
     const box:Bounds={x:b.x+x,y:b.y+y,right:b.right+x,bottom:b.bottom+y};
-    if(box.x<PAGE.drawing.x||box.right>PAGE.drawing.right||box.y<PAGE.drawing.y||box.bottom>PAGE.drawing.bottom||intersects(box,title))return;
-    if(otherBoxes.some(o=>intersects(box,o)))return;
+    if(!insideSheet(box))return;
+    const blocked=(localSections.get(a.sheet_id)??[]).filter(j=>j!==index&&intersects(box,boxes[j]));
+    if(blocked.length){
+     const j=blocked[0],peer=r.sections[j];
+     if(rotation===a.rotation&&blocked.length===1&&movable.has(peer.key)&&dist(peer.position,a.position)<=65){
+      compound([{...pose,position:peer.position},{index:j,position:a.position,rotation:peer.rotation}],'swap',urgency);
+     }
+     return;
+    }
     const candidate={...zero,position};
     const available=(trial:PlacedSection,pin:Pin)=>{
      const p=pinPosition(trial,pin),d=pinDirection(trial,pin),q={x:p.x+d.x*32,y:p.y+d.y*32};
@@ -87,7 +147,7 @@ function proposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<
     };
     const improvement=pins.reduce((n,p)=>n+available(candidate,p)-available(a,p),0);
     const gain=current-estimate(candidate)+.28*urgency+6*improvement-.12*dist(position,a.position);
-    if(gain>0){choices.push({index,position,rotation,gain,signature,kind});unique.add(signature);}
+    if(gain>0){choices.push({poses:[pose],gain,signature,kind});unique.add(signature);}
    }
    // Align the two pins; allow enough room for the captions and for local
    // fan-out instead of relying on movement on a fine exhaustive grid.
@@ -104,9 +164,28 @@ function proposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<
    if(!adj.length&&urgency>5){const dx=Math.sign((PAGE.drawing.x+PAGE.drawing.right)/2-a.position.x),dy=Math.sign((PAGE.drawing.y+PAGE.drawing.bottom)/2-a.position.y);offer(a.position.x+dx*10,a.position.y);offer(a.position.x,a.position.y+dy*10);}
   }
  }
+ // Try shifting a small connected block while preserving its internal
+ // distances. Offsets come from the same occupied sheet as single moves.
+ const ranked=[...priority].sort((a,b)=>b[1]-a[1]).slice(0,8);
+ for(const [index,urgency] of ranked){
+  const a=r.sections[index];
+  const adjacent=(localEdgesBySheet.get(a.sheet_id)??[]).flatMap(e=>e.from===a?[e.to]:e.to===a?[e.from]:[]);
+  const peers=[...new Set(adjacent)].filter(p=>movable.has(p.key)&&dist(p.position,a.position)<=55)
+   .sort((p,q)=>dist(p.position,a.position)-dist(q.position,a.position)).slice(0,2);
+  if(!peers.length)continue;
+  for(const [dx,dy] of [[-8,0],[8,0],[0,-8],[0,8],[0,-16],[0,16],[-16,0],[16,0]]){
+   compound([a,...peers].map(p=>({index:indices.get(p)!,position:{x:round(p.position.x+dx),y:round(p.position.y+dy)},rotation:p.rotation})),'block',urgency);
+  }
+ }
  choices.sort((a,b)=>b.gain-a.gain);
- const selected:Pose[]=[];
- for(const move of choices)if(!selected.some(a=>a.index===move.index||a.kind===move.kind&&r.sections[a.index].sheet_id===r.sections[move.index].sheet_id)){
+ const selected:Move[]=[];
+ const uniqueMoves=new Set<string>();
+ // Reserve a slot for a compound action whenever it is competitive.
+ const compoundMove=choices.find(move=>move.poses.length>1);
+ for(const move of [...choices.slice(0,1),...(compoundMove?[compoundMove]:[]),...choices]){
+  if(uniqueMoves.has(move.signature)||selected.some(a=>a.kind===move.kind&&
+   r.sections[a.poses[0].index].sheet_id===r.sections[move.poses[0].index].sheet_id))continue;
+  uniqueMoves.add(move.signature);
   selected.push(move);
   if(selected.length===3)break;
  }
@@ -157,6 +236,9 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
  const issues=[...issues0,...routed.issues];
  const physical=new Map(sections.map(a=>[a,printedSectionParts(a)]));
  for(const a of sections){
+  const {crowded}=printedGraphics(a.section);
+  if(crowded.length)issues.push({severity:'warning',code:'SYMBOL_TEXT_CROWDED',sheet_id:a.sheet_id,point:a.position,obstacle:a.key,
+   message:`${a.instance.designator}/${a.section.section_id}: в корпусе УГО не помещаются подписи ${crowded.join(', ')}`});
   if(physical.get(a)!.some(box=>box.x<=PAGE.frame.x+.175||box.y<=PAGE.frame.y+.175||box.right>=PAGE.frame.x+PAGE.frame.width-.175||
    box.bottom>=PAGE.frame.y+PAGE.frame.height-.175||intersects(box,title))){
    issues.push({severity:'error',code:'OUT_OF_BOUNDS',sheet_id:a.sheet_id,point:a.position,obstacle:a.key,message:`${a.instance.designator}/${a.section.section_id}: выходит за рабочее поле или заходит на штамп`});
@@ -190,37 +272,42 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
  return result;
 }
 
-export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>):Resolved{
+export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace):Resolved{
  let best=initial,tiles=baseline;
  const seen=new Set<string>(),limit=routingSettings(initial.schematic.layout).iterations;
  for(let step=1;step<limit&&movable.size;step++){
-  const moves=proposals(best,movable,turnable,seen);
+  const moves=placementProposals(best,movable,turnable,seen);
   if(!moves.length)break;
   let winner=best,winningRoutes=tiles;
   for(const move of moves){
    seen.add(move.signature);
    // Clone the project and placements together so editor references survive.
    const {schematic:s,sections}=structuredClone({schematic:best.schematic,sections:best.sections});
-   const a=sections[move.index],sheet=a.sheet_id;
-   a.position=move.position;a.rotation=move.rotation;
-   a.placement.position={...move.position};
-   if(a.placement.relative){
-    const base=s.groups.find(g=>g.tag===a.instance.tag)?.position;
-    if(base)a.placement.position={x:round(a.position.x-base.x),y:round(a.position.y-base.y)};
+   const sheet=sections[move.poses[0].index].sheet_id;
+   for(const pose of move.poses){
+    const a=sections[pose.index];
+    a.position=pose.position;a.rotation=pose.rotation;
+    a.placement.position={...pose.position};
+    if(a.placement.relative){
+     const base=s.groups.find(g=>g.tag===a.instance.tag)?.position;
+     if(base)a.placement.position={x:round(a.position.x-base.x),y:round(a.position.y-base.y)};
+    }
+    if(pose.rotation!==best.sections[pose.index].rotation){
+     a.placement.rotation=pose.rotation;
+     a.placement.autoRotation=true;
+    }
+    const box=sectionBounds(a.section,a.rotation,a.mirror,{...a.instance,label_padding:a.label_padding});
+    a.width=box.right-box.x;a.height=box.bottom-box.y;
    }
-   if(move.rotation!==best.sections[move.index].rotation){
-    a.placement.rotation=move.rotation;
-    a.placement.autoRotation=true;
-   }
-   const box=sectionBounds(a.section,a.rotation,a.mirror,{...a.instance,label_padding:a.label_padding});
-   a.width=box.right-box.x;a.height=box.bottom-box.y;
-   const update=routeSheetBatch(s,sections,[sheet]);
+   const update=routeSheetBatch(s,sections,[sheet],undefined,trace);
    const batches=s.sheets.map(sh=>sh.id===sheet?update:{
     routes:tiles.routes.filter(w=>!w.locked&&w.sheet_id===sh.id),labels:tiles.labels.filter(l=>l.sheet_id===sh.id),
     issues:tiles.issues.filter(i=>i.path==='sheets.'+sh.id)
    });
    const routed=mergeRoutedSheets(s,batches),trial=finishDrawing(s,sections,issues,routed);
-   if(betterQuality(trial.quality!,winner.quality!)){winner=trial;winningRoutes=routed;}
+   const improved=betterQuality(trial.quality!,winner.quality!);
+   trace?.({phase:'placement',sheet_id:sheet,candidate:move.kind,improved,issues:trial.issues.filter(i=>i.sheet_id===sheet||i.path==='sheets.'+sheet)});
+   if(improved){winner=trial;winningRoutes=routed;}
   }
   best=winner;tiles=winningRoutes;
  }

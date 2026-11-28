@@ -3,15 +3,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {buildSchematic,bundledDrawingFont,outlineSvgText,renderSheet} from '../packages/core/src/index.js';
 import {measureQuality} from '../packages/core/src/quality.js';
-import type {Library,Resolved,Schematic} from '../packages/core/src/types.js';
+import type {Library,Resolved,Schematic,RoutingTrial} from '../packages/core/src/types.js';
 
-const [folder, inputFile, libraryFile='examples/library.json', budget]=process.argv.slice(2);
-if(!inputFile||!folder)throw Error('node --import tsx scripts/routing-study.ts OUTPUT_DIR INPUT.json [LIBRARY.json] [1..8]');
+const [folder, inputFile, libraryFile='examples/library.json', budget, referenceFile]=process.argv.slice(2);
+if(!inputFile||!folder)throw Error('node --import tsx scripts/routing-study.ts OUTPUT_DIR INPUT.json [LIBRARY.json] [1..8] [REFERENCE.json]');
 const read=(f:string)=>JSON.parse(fs.readFileSync(f,'utf8'));
 const input:Schematic=read(inputFile),doc=read(libraryFile),lib:Library=Array.isArray(doc)?doc:doc.components;
 if(budget){const n=Number(budget);if(!Number.isInteger(n)||n<1||n>8)throw Error('Проходы: 1..8');input.layout.settings={...input.layout.settings,iterations:n};}
+if(referenceFile){
+ const reference=read(referenceFile).r as Resolved;
+ const instances=new Map(input.components.map(c=>[c.id,c]));
+ for(const section of reference.sections){
+  const component=instances.get(section.instance.id);
+  if(!component)continue;
+  const previous=component.sections[section.section.section_id];
+  component.sections[section.section.section_id]={
+   ...previous,position:{...section.position},sheet_id:section.sheet_id,rotation:section.rotation,mirror:section.mirror,
+   locked:true,relative:false
+  };
+ }
+}
 fs.mkdirSync(folder,{recursive:true});const name=path.basename(inputFile,'.json');
-const t=performance.now(),r:Resolved=await buildSchematic(input,lib),ms=Math.round(performance.now()-t);
+const trials:RoutingTrial[]=[];
+const t=performance.now(),r:Resolved=await buildSchematic(input,lib,{},undefined,event=>trials.push(event)),ms=Math.round(performance.now()-t);
+fs.writeFileSync(path.join(folder,name+'.trials.json'),JSON.stringify(trials,null,2)+'\n');
 const codes:Record<string,number>={};for(const i of r.issues)codes[i.code]=(codes[i.code]??0)+1;
 const quality=measureQuality(r);
 const expectedTerminals=r.schematic.nets.reduce((total,net)=>total+net.pins.length,0);

@@ -1,18 +1,20 @@
+import {labelBounds,labelMarkBounds} from './label-geometry.js';
+import {wireShortcuts} from './wire-shortcuts.js';
 import {betterQuality,measureQuality} from './quality.js';
 import {continuationPairs,PARALLEL_WIRE_SPACING} from './connections.js';
 import {contactPoints,parallelGap,physicalPinKey} from './conductors.js';
-import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net} from './types.js';
+import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net,RoutingTrace} from './types.js';
 import {routingLimits,routingSettings} from './types.js';
-import {PAGE,WIRING_STAMP,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,drawingTextBounds,type Bounds} from './geometry.js';
+import {PAGE,WIRING_STAMP,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
 
 
 type Endpoint={point:Point;placed:PlacedSection;pin:Pin;terminal:Terminal};
 type Segment=[Point,Point];
-type Box={owner?:PlacedSection;bounds:Bounds};
+type Box={owner?:PlacedSection;source?:string;bounds:Bounds};
 const STEP=PAGE.grid;
 export const BODY_CLEARANCE=routingLimits.bodyClearance.default;
 const LABEL_LEAD=2.4;
-export {PARALLEL_WIRE_SPACING};
+export {PARALLEL_WIRE_SPACING,labelBounds,labelMarkBounds};
 const BEND_COST=6;
 const MIN_X=21, MAX_X=414, MIN_Y=6, MAX_Y=291;
 const stamp=WIRING_STAMP;
@@ -184,21 +186,6 @@ function findPath(start:Point,end:Point,boxes:Box[],blocked:Blocked,from:number,
  return best;
 }
 
-export function labelBounds(text:string,point:Point,left:boolean,shift=0):Bounds{
- const b=drawingTextBounds(text,point.x+(left?-1:1),point.y-1.5+shift,3.5,left?'right':'left');
- return {x:b.x-.15,right:b.right+.15,y:b.y-.15,bottom:b.bottom+.15};
-}
-
-export function labelMarkBounds(point:Point,approach:NonNullable<RenderedLabel['approach']>,ground:boolean):Bounds{
- const {x,y}=point;
- if(ground)return {x:x-3.7,right:x+3.7,y:y-.2,bottom:y+3.95};
- const {x:dx,y:dy}=dirs[['right','down','left','up'].indexOf(approach)];
- return {
-  x:x-2*Math.max(0,dx)-1.25*Math.abs(dy)-.2,right:x-2*Math.min(0,dx)+1.25*Math.abs(dy)+.2,
-  y:y-2*Math.max(0,dy)-1.25*Math.abs(dx)-.2,bottom:y-2*Math.min(0,dy)+1.25*Math.abs(dx)+.2
- };
-}
-
 function terminalGraph(sections:PlacedSection[]){
  const map=new Map<string,Endpoint>();
  for(const placed of sections)for(const pin of placed.section.pins)map.set(physicalPinKey(placed.instance.id,pin.number),{point:pinPosition(placed,pin),placed,pin,terminal:{instance_id:placed.instance.id,number:pin.number}});
@@ -206,7 +193,7 @@ function terminalGraph(sections:PlacedSection[]){
 }
 const terminalKey=(t:Terminal)=>physicalPinKey(t.instance_id,t.number);
 
-export type RoutedSheets={routes:WireRoute[];labels:RenderedLabel[];issues:Issue[]};
+export type RoutedSheets={routes:WireRoute[];labels:RenderedLabel[];issues:Issue[];channelRepairs?:number};
 export type SheetRouteMemo=(id:string,calculate:()=>RoutedSheets)=>RoutedSheets;
 
 function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoints:Map<string,Endpoint>,netIds:Map<Net,number>,reserved:Set<string>,pairs:ReturnType<typeof continuationPairs>,first?:Net,contactsFirst=false,priorityPins:ReadonlySet<string>=new Set()):RoutedSheets&{retry?:Net}{
@@ -226,7 +213,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   // Reservations for possible labels help auto placement, but are not ink.
   const bodyClearance=new Map(bodies.flatMap(a=>{const b=placedBodyBounds(a,settings.bodyClearance);return b?[[a,b] as const]:[];}));
   const base:Box[]=[...bodyClearance].map(([owner,bounds])=>({owner,bounds}));
-  for(const a of bodies)for(const bounds of printedTextBounds(a))base.push({bounds});
+  for(const a of bodies)for(const bounds of printedTextBounds(a))base.push({bounds,source:a.key});
   function pinExit(e:Endpoint){
    const c=bodyClearance.get(e.placed),d=pinDirection(e.placed,e.pin),{x,y}=e.point;
    let lead=.75;
@@ -234,7 +221,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    if(c&&d.y&&x>c.x&&x<c.right)lead=Math.max(lead,d.y>0?c.bottom-y:y-c.y);
    return {x:round(x+d.x*lead),y:round(y+d.y*lead)};
   }
-  base.push({bounds:stamp});
+  base.push({bounds:stamp,source:'stamp'});
   const assignedNet=new Map(s.nets.flatMap(net=>net.pins.map(pin=>[terminalKey(pin),net.id] as const)));
   const portBoxes=bodies.flatMap(placed=>placed.section.pins.map(pin=>{
    const terminal={instance_id:placed.instance.id,number:pin.number},id=terminalKey(terminal),point=pinPosition(placed,pin);
@@ -249,12 +236,56 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const bounds={x:round(Math.min(x,xx,ax)-start),right:round(Math.max(x,xx,ax)+start),y:round(Math.min(y,yy,ay)-start),bottom:round(Math.max(y,yy,ay)+start)};
    const lead={x:Math.min(x,ax,x+d.x*3)-.8,right:Math.max(x,ax,x+d.x*3)+.8,
     y:Math.min(y,ay,y+d.y*3)-.8,bottom:Math.max(y,ay,y+d.y*3)+.8};
-   return {netId:assignedNet.get(id),id,bounds,lead};
+   return {netId:assignedNet.get(id),id,bounds,lead,source:placed.key};
   }));
   const otherPorts=(net:Net)=>portBoxes.filter(b=>b.netId!==net.id);
   const labelBoxes:Bounds[]=[];
   const sheetRoutes=locked.slice();
   const add=(r:WireRoute)=>{routes.push(r);sheetRoutes.push(r);};
+  const sectionEndpoints=[...endpoints.values()].filter(e=>e.placed.sheet_id===sheet);
+  const endpointAt=(net:string,p:Point)=>sectionEndpoints.find(e=>assignedNet.get(terminalKey(e.terminal))===net&&same(p,e.point));
+  const limits=(points:Point[],padding:number):Bounds=>({
+   x:Math.min(...points.map(p=>p.x))-padding,y:Math.min(...points.map(p=>p.y))-padding,
+   right:Math.max(...points.map(p=>p.x))+padding,bottom:Math.max(...points.map(p=>p.y))+padding
+  });
+  let repairBudget=2;
+  let channelRepairs=0;
+  function replay(wire:WireRoute,wires:WireRoute[]){
+   const net=s.nets.find(n=>n.id===wire.net_id)!;
+   const start=wire.points[0],end=wire.points.at(-1)!;
+   const a=endpointAt(net.id,start),b=endpointAt(net.id,end);
+   const from=a?pinExit(a):start,to=b?pinExit(b):end;
+   const heading=direction(start,wire.points[1]),tail=direction(wire.points.at(-2)!,end);
+   const foreign=occupied(wires,net.id),boxes=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
+   const clear=collision(boxes,foreign);
+   // A replay must stay on the same pair of vertices. Only these two contacts
+   // may still touch any same-net conductor after the move.
+   const sameNet=wires.filter(w=>w.net_id===net.id).flatMap(w=>segments(w.points));
+   const blocked:Blocked=(p,q,owner)=>clear(p,q,owner)||sameNet.some(([u,v])=>{
+    if(parallelTooClose(p,q,u,v)&&(p.x===q.x?p.x===u.x:p.y===u.y))return true;
+    return contactPoints(p,q,u,v).some(at=>!same(at,start)&&!same(at,end));
+   });
+   blocked.turn=clear.turn;
+   blocked.crossingCost=path=>(clear.crossingCost?.(path)??0)+segments(path)
+    .reduce((cost,[p,q])=>cost+wires.filter(w=>w.net_id!==net.id&&!w.locked&&segments(w.points).some(([u,v])=>hit(p,q,u,v))).length*2,0);
+   if(blocked(start,from,a?.placed)||blocked(to,end,b?.placed))return;
+   const part=findPath(from,to,[...boxes,...trackGuides(foreign)],blocked,heading,tail);
+   if(!part)return;
+   const points=withoutLoops([start,...part,end]);
+   if(points.length<2||direction(points[0],points[1])!==heading||direction(points.at(-2)!,points.at(-1)!)!==tail)return;
+   return {...wire,points};
+  }
+
+  function liftable(wire:WireRoute){
+   if(wire.locked||!wire.id.startsWith('route_'))return false;
+   const start=wire.points[0],end=wire.points.at(-1)!;
+   const parts=segments(wire.points);
+   const interior=(p:Point)=>!same(p,start)&&!same(p,end)&&parts.some(([a,b])=>pointOnSegment(p,a,b));
+   if(sectionEndpoints.some(e=>interior(e.point))||labels.some(l=>interior(l.point)))return false;
+   return !sheetRoutes.some(w=>w!==wire&&w.net_id===wire.net_id&&segments(w.points).some(([a,b])=>
+    parts.some(([u,v])=>contactPoints(a,b,u,v).some(interior))
+   ));
+  }
   // A net spanning k sheets needs k-1 reciprocal links, not k copies
   // listing all destinations. Local names remain valid for disconnected stubs.
   const pending:{net:Net;end:Endpoint;peer?:number}[]=[];
@@ -267,6 +298,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    return local.find(e=>manualLabels.has(labelKey(net.id,e.terminal,peer)))??local[index%local.length];
   }
   const density=settings.wireDensity;
+  const namedBreakCost=28+density*2.8;
+  const loadPenalty=1.8*(1-density/100);
   const plans=(first?[first,...s.nets.filter(n=>n!==first)]:s.nets).flatMap(net=>{
    const ends=net.pins.map(p=>endpoints.get(terminalKey(p))).filter((e):e is Endpoint=>!!e);
    const local=ends.filter(e=>e.placed.sheet_id===sheet);
@@ -277,7 +310,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    // A distant sheet is not a reason to split a compact circuit on this one.
    const isLabel=net.render==='label'||net.render==='auto'&&density===0;
    return [{net,local,peers,fixed,isLabel}];
-  });
+  }).sort((a,b)=>Number(b.net===first)-Number(a.net===first)||
+   Number(b.net.render==='wire')-Number(a.net.render==='wire'));
 
   function wireGroups(local:Endpoint[],net:Net){
    if(net.render!=='auto')return [local];
@@ -311,9 +345,9 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    }
    if(!peers.length&&(local.length===1||net.role==='ground'))enqueue(net,local[0]);
    if(!fixed.length&&local.length===1)continue;
-   const foreign=occupied(sheetRoutes,net.id);
+   let foreign=occupied(sheetRoutes,net.id);
    const obstacles:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   const blocked=collision(obstacles,foreign),guide=[...obstacles,...trackGuides(foreign)];
+   let blocked=collision(obstacles,foreign),guide=[...obstacles,...trackGuides(foreign)];
    function toTree(start:Point,lead:Point,heading:number,tree:Segment[],search=true){
     const goals=new Map<string,Point>();
     for(const [a,b] of tree){
@@ -392,23 +426,65 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     let bi=0;
     for(let j=1;j<remaining.length;j++)if(remaining[j].distance<remaining[bi].distance)bi=j;
     const {nearest:a,end:b}=remaining.splice(bi,1)[0],from=exits.get(b)!;
-    let path:Point[]|undefined;
-    if(!blocked(b.point,from,b.placed)&&!onForeign(b.point,foreign)){
+    let exhausted=false;
+    function findBranch(){
+     if(blocked(b.point,from,b.placed)||onForeign(b.point,foreign))return;
      const heading=direction(b.point,from);
-     if(tree.length){
-      path=toTree(b.point,from,heading,tree);
-     }else{
-      const end=exits.get(a)!;
-      if(!blocked(a.point,end,a.placed)&&!onForeign(a.point,foreign)){
-       const middle=findPath(from,end,guide,blocked,heading,opposite(direction(a.point,end)));
-       if(middle)path=withoutLoops([b.point,...middle,a.point]);
+     if(tree.length)return toTree(b.point,from,heading,tree);
+     const end=exits.get(a)!;
+     if(blocked(a.point,end,a.placed)||onForeign(a.point,foreign))return;
+     const middle=findPath(from,end,guide,blocked,heading,opposite(direction(a.point,end)),true,()=>{exhausted=true;});
+     if(middle)return withoutLoops([b.point,...middle,a.point]);
+    }
+    const channel=limits([a.point,b.point],18);
+    let path=findBranch();
+    let blockers:string[]=[];
+    if(!path&&repairBudget&&sheetRoutes.length){
+     const nearby=sheetRoutes.filter(w=>w.net_id!==net.id&&segments(w.points).some(([p,q])=>segmentHits(p,q,channel)));
+     const removable=nearby.filter(liftable);
+     const kept=sheetRoutes.filter(w=>!removable.includes(w));
+     if(removable.length){
+      repairBudget--;
+      const use=(wires:WireRoute[])=>{
+       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign);guide=[...obstacles,...trackGuides(foreign)];
+      };
+      use(kept);
+      const proposal=findBranch();
+      if(proposal){
+       const ink=[...segments(proposal)];
+       const interfering=removable.filter(w=>{
+        const occupiedWire=occupied([w],net.id),blocks=collision([],occupiedWire);
+        return ink.some(([p,q])=>blocks(p,q))||proposal.some(p=>onForeign(p,occupiedWire));
+       });
+       blockers=interfering.map(w=>w.id);
+       if(interfering.length>0&&interfering.length<=2){
+        const rest=sheetRoutes.filter(w=>!interfering.includes(w));
+        const branch={id:routeId('route',net,serial),net_id:net.id,sheet_id:sheet,points:proposal};
+        const restored:WireRoute[]=[];
+        for(const w of interfering){
+         const replacement=replay(w,[...rest,branch,...restored]);
+         if(!replacement)break;
+         restored.push(replacement);
+        }
+        if(restored.length===interfering.length){
+         for(const w of restored){
+          sheetRoutes[sheetRoutes.findIndex(old=>old.id===w.id)]=w;
+          routes[routes.findIndex(old=>old.id===w.id)]=w;
+         }
+         channelRepairs++;
+         path=proposal;
+        }
+       }
       }
+      use(sheetRoutes);
      }
+     if(!blockers.length)blockers=nearby.filter(w=>w.points.some(p=>pointOnSegment(p,b.point,from)||pointOnSegment(p,a.point,exits.get(a)!))).map(w=>w.id);
     }
     if(path&&net.render==='auto'){
      const travel=segments(path).reduce((total,[p,q])=>total+dist(p,q),0);
      const excess=travel-dist(path[0],path.at(-1)!);
-     if(travel+8*Math.max(0,path.length-2)+excess*.4>28+density*2.8){
+     const congestion=(blocked.crossingCost?.(path)??0)/4;
+     if(!blockers.length&&travel+8*Math.max(0,path.length-2)+excess*.4+loadPenalty*congestion>namedBreakCost){
       enqueue(net,a);enqueue(net,b);
       continue;
      }
@@ -420,17 +496,20 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
       add({id:routeId('route',net,serial++),net_id:net.id,sheet_id:sheet,points});
       tree.push(...segments(points));
      }
-    }else if(net.render==='auto'){
-     retry??=net;
-     enqueue(net,a);enqueue(net,b);
-     issues.push({severity:'warning',code:'AUTO_LABEL_FALLBACK',message:`${net.name||net.id}: для непроходимой ветви использованы именованные метки`});
     }else{
      retry??=net;
      const exitBlocked=blocked(b.point,from,b.placed)||onForeign(b.point,foreign);
-     const obstacle=obstacles.find(o=>o.owner&&o.owner!==b.placed&&segmentHits(b.point,from,o.bounds));
-     issues.push({severity:'error',code:'UNROUTED',sheet_id:sheet,net_id:net.id,point:b.point,pins:[a.terminal,b.terminal],
-      reason:exitBlocked?'PIN_EXIT':'CHANNEL',obstacle:obstacle?.owner?.key,
-      message:`${net.name||net.id}: ${exitBlocked?'заблокирован выход из вывода':'нет свободного канала'} между ${a.terminal.instance_id}.${a.pin.number} и ${b.terminal.instance_id}.${b.pin.number}`});
+     const obstacle=obstacles.find(o=>o.owner!==b.placed&&segmentHits(b.point,from,o.bounds));
+     const reason=exitBlocked?'PIN_EXIT':exhausted?'SEARCH_BUDGET':blockers.length?'FOREIGN_WIRE':'CHANNEL';
+     const conflict={sheet_id:sheet,net_id:net.id,point:b.point,pins:[a.terminal,b.terminal],reason,
+      obstacle:obstacle?.owner?.key??obstacle?.source??blockers[0],obstacles:blockers,bounds:channel};
+     if(net.render==='auto'){
+      enqueue(net,a);enqueue(net,b);
+      issues.push({...conflict,severity:'warning',code:'AUTO_LABEL_FALLBACK',message:`${net.name||net.id}: для непроходимой ветви использованы именованные метки`});
+     }else{
+      issues.push({...conflict,severity:'error',code:'UNROUTED',
+       message:`${net.name||net.id}: ${exitBlocked?'заблокирован выход из вывода':'нет свободного канала'} между ${a.terminal.instance_id}.${a.pin.number} и ${b.terminal.instance_id}.${b.pin.number}`});
+     }
     }
    }
    }
@@ -462,7 +541,14 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    return p.freedom-q.freedom||Number(b.peer!==undefined)-Number(a.peer!==undefined)||
     (p.vertical&&q.vertical?p.width-q.width:0);
   });
-  function place({net,end:e,peer}:typeof pending[number]):Issue|undefined{
+  type Job=typeof pending[number];
+  type Approach=NonNullable<RenderedLabel['approach']>;
+  type Candidate={point:Point;tail:Point;approach:Approach;alignLeft:boolean;textShift:number;mark:Bounds;text:Bounds;dir:number};
+  type LabelOption={label:RenderedLabel;wire:WireRoute;boxes:Bounds[];cost:number};
+  const commitLabel=(option:LabelOption)=>{
+   labels.push(option.label);labelBoxes.push(...option.boxes);add(option.wire);
+  };
+  function place({net,end:e,peer}:Job,options?:LabelOption[]):Issue|undefined{
    const dir=pinDirection(e.placed,e.pin),ground=net.role==='ground';
    const text=ground?'':(net.name||net.id)+(peer!==undefined?` (л.${peer+1})`:'');
    const textBoxes={left:labelBounds(text,{x:0,y:0},true),right:labelBounds(text,{x:0,y:0},false)};
@@ -504,9 +590,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const blocked:Blocked=(a,b,owner)=>conflicts(a,b,owner)||(!attached&&tree.some(([c,d])=>hit(a,b,c,d)!==undefined));
    blocked.turn=conflicts.turn;
    blocked.crossingCost=conflicts.crossingCost;
-   type Approach=NonNullable<RenderedLabel['approach']>;
-   type Candidate={point:Point;tail:Point;approach:Approach;alignLeft:boolean;textShift:number;mark:Bounds;text:Bounds;dir:number};
    const candidates:Candidate[]=[],seen=new Set<string>();
+   let firstFootprint:Bounds|undefined,footprintObstacle:string|undefined,markBlocked=false,textBlocked=false;
    const blockedAreas=[...base.map(o=>o.bounds),...portBoxes.map(o=>o.lead),...labelBoxes,stamp];
    function offer(p:Point,approach:Approach,alignLeft=approach==='left'){
     const point={x:round(p.x),y:round(p.y)},key=`${point.x},${point.y},${approach},${alignLeft}`;
@@ -516,12 +601,24 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     const mark=labelMarkBounds(point,approach,ground);
     const unavailable=(box:Bounds)=>box.x<20||box.right>415||box.y<5||box.bottom>292||
      blockedAreas.some(o=>intersects(box,o,.18))||allSegments.some(([a,c])=>segmentHits(a,c,box));
-    if(unavailable(mark))return;
+    if(unavailable(mark)){
+     markBlocked=true;
+     firstFootprint??=mark;
+     const object=base.find(o=>intersects(o.bounds,mark,.18));
+     footprintObstacle??=object?.owner?.key??object?.source;
+     return;
+    }
     const tail={x:round(x-axis.x*LABEL_LEAD),y:round(y-axis.y*LABEL_LEAD)};
     if(blocked(tail,point,e.placed)||onForeign(point,foreign))return;
     for(const textShift of ground?[0]:axis.y?[0,.65,1.25,-.65,5.5,8.5]:[0,.65,1.25,-.65]){
      const text=ground?mark:{x:x+b.x,right:x+b.right,y:y+b.y+textShift,bottom:y+b.bottom+textShift};
-     if(!ground&&unavailable(text))continue;
+     if(!ground&&unavailable(text)){
+      textBlocked=true;
+      firstFootprint??=text;
+      const object=base.find(o=>intersects(o.bounds,text,.18));
+      footprintObstacle??=object?.owner?.key??object?.source;
+      continue;
+     }
      candidates.push({point,tail,approach,alignLeft,textShift,mark,text,dir:directionIndex});
      if(!textShift)break;
     }
@@ -552,6 +649,13 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     for(const n of [8.75,17.5,30,50])for(const shift of [-10,10,-22.5,22.5,0])
      offer({x:lead.x-dir.x*n-dir.y*shift,y:lead.y-dir.y*n+dir.x*shift},headings[opposite(heading)]);
    }
+   function labelOption(c:Candidate,points:Point[],cost:number):LabelOption{
+    const label:RenderedLabel={net_id:net.id,sheet_id:sheet,point:c.point,text,role:net.role,pin:e.terminal,continuation:peer!==undefined,
+     ...(peer!==undefined?{peerSheet:s.sheets[peer].id,pairId:pairs.find(p=>p.net===net.id&&(p.from===sheet&&p.to===s.sheets[peer].id||p.to===sheet&&p.from===s.sheets[peer].id))!.id}:{}),
+     approach:c.approach,alignLeft:c.alignLeft,...(c.textShift?{textShift:c.textShift}:{})};
+    const ordinal=net.pins.findIndex(pin=>terminalKey(pin)===terminalKey(e.terminal))+(peer!==undefined?(peer+1)*net.pins.length:0);
+    return {label,wire:{id:routeId('label',net,ordinal),net_id:net.id,sheet_id:sheet,points},boxes:ground?[c.mark]:[c.text,c.mark],cost};
+   }
    let choice:Candidate|undefined,points:Point[]=[],bestScore=Infinity,searchBudget=false;
    if(!onForeign(e.point,foreign)&&!blocked(e.point,lead,e.placed)){
     const wrongSide=(c:Candidate)=>!ground&&(c.point.x-e.point.x)*dir.x+(c.point.y-e.point.y)*dir.y<0;
@@ -567,34 +671,84 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      let path=withoutLoops([e.point,...middle,c.point]);
      if(attached)path=stopAtTree(path.slice().reverse(),tree).reverse();
      const a=path.at(-2),b=path.at(-1);
-     if(!a||!b||!same(b,c.point)||direction(a,b)!==c.dir||dist(a,b)<LABEL_LEAD-.001)return;
+     if(!a||!b||!same(b,c.point)||direction(a,b)!==c.dir||dist(a,b)<LABEL_LEAD-.001||
+      !ground&&segments(path).some(([p,q])=>segmentHits(p,q,c.text)))return;
      const cost=segments(path).reduce((sum,[a,b])=>sum+dist(a,b),0)+9*Math.max(0,path.length-2)+shortJog(path)+sidePenalty(c)+.8*lateral(c);
+     if(options){
+      options.push(labelOption(c,path,cost));
+      options.sort((a,b)=>a.cost-b.cost);
+      if(options.length>8)options.pop();
+     }
      if(cost<bestScore){choice=c;points=path;bestScore=cost;}
     }
     let valid=0;
     for(const c of candidates){
-     if(choice&&!attached&&score(c)+LABEL_LEAD>bestScore)break;
+     if(choice&&!attached&&score(c)+LABEL_LEAD>(options?(options.at(-1)?.cost??bestScore)+16:bestScore))break;
      const previous=bestScore;tryPath(c,false);
      if(previous!==bestScore)valid++;
-     if(valid>=6)break;
+     if(options?options.length===8&&score(c)>bestScore+9:valid>=6)break;
     }
-    if(!choice)for(const c of candidates.slice(0,12)){tryPath(c,true);if(choice)break;}
+    if(!choice&&!options)for(const c of candidates.slice(0,12)){tryPath(c,true);if(choice)break;}
    }
    if(!choice){
     const blockage=boxes.find(box=>box.owner!==e.placed&&segmentHits(e.point,lead,box.bounds));
-    const reason=!inFrame(e.point)||!inFrame(lead)?'FRAME':blockage||blocked(e.point,lead,e.placed)||onForeign(e.point,foreign)?'PIN_EXIT':!candidates.length?'LABEL_FOOTPRINT':searchBudget?'SEARCH_BUDGET':'SEARCH';
-    const obstacle=blockage?.owner?.key??sheetRoutes.find(w=>w.net_id!==net.id&&segments(w.points).some(([a,b])=>hit(e.point,lead,a,b)))?.id;
-    return {severity:'error',code:'LABEL_CROWDED',sheet_id:sheet,net_id:net.id,point:e.point,pins:[e.terminal],reason,obstacle,
-     message:`${net.name||net.id}, ${e.terminal.instance_id}.${e.pin.number}: ${({FRAME:'выход за рамку',PIN_EXIT:'заблокирован выход из вывода',LABEL_FOOTPRINT:'нет места для обозначения',SEARCH_BUDGET:'исчерпан предел поиска подвода к обозначению',SEARCH:'не найден свободный подвод к обозначению'})[reason]}${obstacle?' ('+obstacle+')':''}`};
+    const reason=!inFrame(e.point)||!inFrame(lead)?'FRAME':blockage||blocked(e.point,lead,e.placed)||onForeign(e.point,foreign)?'PIN_EXIT':!candidates.length?(textBlocked?'LABEL_TEXT':markBlocked?'LABEL_MARK':'LABEL_FOOTPRINT'):searchBudget?'SEARCH_BUDGET':'SEARCH';
+    const obstacle=blockage?.owner?.key??blockage?.source??sheetRoutes.find(w=>w.net_id!==net.id&&segments(w.points).some(([a,b])=>hit(e.point,lead,a,b)))?.id??footprintObstacle;
+    return {severity:'error',code:'LABEL_CROWDED',sheet_id:sheet,net_id:net.id,point:e.point,pins:[e.terminal],reason,obstacle,bounds:firstFootprint,
+     message:`${net.name||net.id}, ${e.terminal.instance_id}.${e.pin.number}: ${({FRAME:'выход за рамку',PIN_EXIT:'заблокирован выход из вывода',LABEL_FOOTPRINT:'нет места для обозначения',LABEL_TEXT:'нет места для подписи обозначения',LABEL_MARK:'нет места для стрелки или знака',SEARCH_BUDGET:'исчерпан предел поиска подвода к обозначению',SEARCH:'не найден свободный подвод к обозначению'})[reason]}${obstacle?' ('+obstacle+')':''}`};
    }
-   labels.push({net_id:net.id,sheet_id:sheet,point:choice.point,text,role:net.role,pin:e.terminal,continuation:peer!==undefined,...(peer!==undefined?{peerSheet:s.sheets[peer].id,pairId:pairs.find(p=>p.net===net.id&&(p.from===sheet&&p.to===s.sheets[peer].id||p.to===sheet&&p.from===s.sheets[peer].id))!.id}:{}),approach:choice.approach,alignLeft:choice.alignLeft,...(choice.textShift?{textShift:choice.textShift}:{})});
-   if(!ground)labelBoxes.push(choice.text);
-   labelBoxes.push(choice.mark);
-   if(points.length>1)add({id:routeId('label',net,net.pins.findIndex(pin=>terminalKey(pin)===terminalKey(e.terminal))+(peer!==undefined?(peer+1)*net.pins.length:0)),net_id:net.id,sheet_id:sheet,points});
+   if(!options)commitLabel(labelOption(choice,points,bestScore));
   }
+
+  function matchSide(jobs:Job[]){
+   const rows=jobs.map(job=>{
+    const options:LabelOption[]=[];
+    place(job,options);
+    return options;
+   }).sort((a,b)=>a.length-b.length);
+   if(rows.some(row=>!row.length))return;
+   const all=rows.flat();
+   const graph=new Map(all.map(a=>[a,new Set<LabelOption>()]));
+   for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++)for(const a of rows[i])for(const b of rows[j]){
+    const xs=segments(a.wire.points),ys=segments(b.wire.points);
+    const clash=a.boxes.some(x=>b.boxes.some(y=>intersects(x,y,.18))||ys.some(([p,q])=>segmentHits(p,q,x)))||
+     b.boxes.some(y=>xs.some(([p,q])=>segmentHits(p,q,y)))||
+     xs.some(([p,q])=>ys.some(([u,v])=>parallelTooClose(p,q,u,v)||contactPoints(p,q,u,v).some(at=>[p,q,u,v].some(end=>same(at,end)))));
+    if(clash){graph.get(a)!.add(b);graph.get(b)!.add(a);}
+   }
+   let expanded=0,bestCost=Infinity,best:LabelOption[]|undefined;
+   const chosen:LabelOption[]=[];
+   function search(row:number,cost:number){
+    if(expanded++>=240||cost>=bestCost)return;
+    if(row===rows.length){best=chosen.slice();bestCost=cost;return;}
+    for(const option of rows[row]){
+     if(chosen.some(prior=>graph.get(prior)!.has(option)))continue;
+     chosen.push(option);search(row+1,cost+option.cost);chosen.pop();
+    }
+   }
+   search(0,0);return best;
+  }
+
   const checkpoint=()=>({routes:routes.length,ink:sheetRoutes.length,labels:labels.length,boxes:labelBoxes.length});
   const recent:{job:typeof pending[number];before:ReturnType<typeof checkpoint>}[]=[];
+  const matched=new Set<Job>(),tested=new Set<string>();
+  const sideKey=(job:Job)=>{
+   const d=pinDirection(job.end.placed,job.end.pin);
+   return JSON.stringify([job.end.placed.key,d.x,d.y]);
+  };
+  const eligible=(job:Job)=>job.net.role!=='ground'&&job.peer===undefined&&!manualLabels.has(labelKey(job.net.id,job.end.terminal))&&
+   !sheetRoutes.some(w=>w.net_id===job.net.id&&segments(w.points).some(([a,b])=>pointOnSegment(job.end.point,a,b)));
   for(const job of pending){
+   if(matched.has(job))continue;
+   const key=sideKey(job);
+   if(!tested.has(key)&&eligible(job)){
+    tested.add(key);
+    const group=pending.filter(other=>!matched.has(other)&&sideKey(other)===key&&eligible(other));
+    if(group.length>=3&&group.length<=8&&new Set(group.map(other=>other.net.id)).size===group.length){
+     const batch=matchSide(group);
+     if(batch){batch.forEach(commitLabel);group.forEach(other=>matched.add(other));recent.length=0;continue;}
+    }
+   }
    const before=checkpoint();
    let selected=job,failure=place(job);
    if(failure&&job.peer!==undefined&&!manualLabels.has(labelKey(job.net.id,job.end.terminal,job.peer))){
@@ -610,12 +764,12 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    }
    if(!failure){recent.push({job:selected,before});if(recent.length>2)recent.shift();continue;}
    const d=pinDirection(job.end.placed,job.end.pin);
-   const eligible=recent.findLastIndex(({job:prior})=>{
+   const previousSide=recent.findLastIndex(({job:prior})=>{
     const other=pinDirection(prior.end.placed,prior.end.pin);
     return prior.end.placed!==job.end.placed||other.x!==d.x||other.y!==d.y||
      manualLabels.has(labelKey(prior.net.id,prior.end.terminal,prior.peer));
    });
-   const displaced=recent.slice(eligible+1);
+   const displaced=recent.slice(previousSide+1);
    if(displaced.length&&!manualLabels.has(labelKey(job.net.id,job.end.terminal,job.peer))){
     const start=displaced[0].before;
     const savedRoutes=routes.splice(start.routes),savedInk=sheetRoutes.splice(start.ink);
@@ -638,16 +792,20 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   pending.length=0;
   }
   placeLabels();
- return {routes,labels,issues,retry};
+  const compacted=wireShortcuts(sheetRoutes,bodies,labels,settings.bodyClearance,true);
+  const compactedById=new Map(compacted.routes.map(w=>[w.id,w]));
+  for(let i=0;i<routes.length;i++)routes[i]=compactedById.get(routes[i].id)!;
+ return {routes,labels,issues,retry,...(channelRepairs?{channelRepairs}:{})};
 }
 
-export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:readonly string[],memo?:SheetRouteMemo):RoutedSheets{
+export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:readonly string[],memo?:SheetRouteMemo,trace?:RoutingTrace):RoutedSheets{
  const endpoints=terminalGraph(sections),netIds=new Map(s.nets.map((net,i)=>[net,i]));
  const reserved=new Set(s.layout.routes.filter(r=>r.locked).map(r=>r.id));
  const pairs=continuationPairs(s,new Map([...endpoints].map(([key,e])=>[key,e.placed.sheet_id])));
  const batches=sheetIds.map(sheet=>{
   const calculate=()=>{
    let best=routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs);
+   trace?.({phase:'sheet',sheet_id:sheet,candidate:'initial',issues:best.issues});
    const localSections=sections.filter(section=>section.sheet_id===sheet);
    const localSchematic={...s,sheets:s.sheets.filter(page=>page.id===sheet),nets:s.nets.map(net=>({
     ...net,pins:net.pins.filter(pin=>endpoints.get(terminalKey(pin))?.placed.sheet_id===sheet)
@@ -660,26 +818,28 @@ export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:re
    let bestQuality:ReturnType<typeof quality>|undefined;
    for(const contactsFirst of [true,false]){
     if(!best.issues.some(i=>i.severity==='error')&&!(contactsFirst&&best.retry&&s.nets.length<=80&&s.components.length<=80))break;
-    const failed=new Set(best.issues.flatMap(i=>i.pins?.map(terminalKey)??[]));
+    const failed=new Set(best.issues.filter(i=>i.severity==='error').flatMap(i=>i.pins?.map(terminalKey)??[]));
     const other=routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs,best.retry,contactsFirst,failed);
     const otherQuality=quality(other);
     bestQuality??=quality(best);
-    if(betterQuality(otherQuality,bestQuality)){best=other;bestQuality=otherQuality;}
+    const improved=betterQuality(otherQuality,bestQuality);
+    trace?.({phase:'sheet',sheet_id:sheet,candidate:contactsFirst?'contacts-first':'blocked-nets-first',improved,issues:other.issues});
+    if(improved){best=other;bestQuality=otherQuality;}
    }
-   const {routes,labels,issues}=best;return {routes,labels,issues:issues.map(issue=>({...issue,path:issue.path??'sheets.'+sheet}))};
+   const {routes,labels,issues,channelRepairs}=best;return {routes,labels,channelRepairs,issues:issues.map(issue=>({...issue,path:issue.path??'sheets.'+sheet}))};
   };
   return memo?memo(sheet,calculate):calculate();
  });
- return {routes:batches.flatMap(r=>r.routes),labels:batches.flatMap(r=>r.labels),issues:batches.flatMap(r=>r.issues)};
+ return {routes:batches.flatMap(r=>r.routes),labels:batches.flatMap(r=>r.labels),issues:batches.flatMap(r=>r.issues),channelRepairs:batches.reduce((n,b)=>n+(b.channelRepairs??0),0)};
 }
 
 export function mergeRoutedSheets(s:Schematic,batches:readonly RoutedSheets[]):RoutedSheets{
  const routes=[...s.layout.routes.filter(r=>r.locked).map(r=>structuredClone(r)),...batches.flatMap(b=>b.routes)];
  const issues=batches.flatMap(b=>b.issues);
  for(const r of routes)if(r.points.some(p=>p.x<20||p.x>415||p.y<5||p.y>292))issues.push({severity:'error',code:'ROUTE_OUT_OF_BOUNDS',message:`Маршрут ${r.id} выходит за рамку А3`});
- return {routes,labels:batches.flatMap(b=>b.labels),issues};
+ return {routes,labels:batches.flatMap(b=>b.labels),issues,channelRepairs:batches.reduce((n,b)=>n+(b.channelRepairs??0),0)};
 }
 
-export function routeSchematic(s:Schematic,sections:PlacedSection[]):RoutedSheets{
- return mergeRoutedSheets(s,[routeSheetBatch(s,sections,s.sheets.map(sh=>sh.id))]);
+export function routeSchematic(s:Schematic,sections:PlacedSection[],trace?:RoutingTrace):RoutedSheets{
+ return mergeRoutedSheets(s,[routeSheetBatch(s,sections,s.sheets.map(sh=>sh.id),undefined,trace)]);
 }

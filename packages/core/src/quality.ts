@@ -2,12 +2,13 @@ import {PAGE,placedBodyBounds,placedBounds,pinDirection,pinPosition,round,segmen
 import {distance,physicalPinKey} from './conductors.js';
 import {localEdges} from './auto-placement.js';
 import {auditConnections} from './connections.js';
-import type {Resolved} from './types.js';
+import {routingSettings,type Resolved} from './types.js';
+import {wireShortcuts} from './wire-shortcuts.js';
 
 const area=(b:{x:number;y:number;right:number;bottom:number})=>(b.right-b.x)*(b.bottom-b.y);
 
 export function measureQuality(r:Resolved,audit=auditConnections(r)){
- const {crossings,spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels}=audit;
+ const {crossings,selfLoops,danglingEnds,spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels}=audit;
  let length=0,bends=0,excessLength=0,linkedSpan=0,labelRun=0,reverseLabels=0,shortBends=0;
  const branches:number[]=[];
  for(const wire of r.routes){
@@ -66,17 +67,36 @@ export function measureQuality(r:Resolved,audit=auditConnections(r)){
    blockedCorridors+=Math.min(count({x:a.x,y:b.y}),count({x:b.x,y:a.y}));
   }
  }
+ const groups=new Map<string,typeof r.sections>();
+ for(const a of r.sections)if(a.instance.tag){
+  const list=groups.get(a.instance.tag)??[];
+  list.push(a);groups.set(a.instance.tag,list);
+ }
+ let blockFragmentation=0;
+ for(const members of groups.values()){
+  // A long edge in the minimum spanning tree marks a separated part of a
+  // functional block even when the netlist itself is electrically complete.
+  const pending=members.slice(1).map(a=>({a,gap:distance(a.position,members[0].position)+(a.sheet_id===members[0].sheet_id?0:80)}));
+  while(pending.length){
+   let closest=0;
+   for(let i=1;i<pending.length;i++)if(pending[i].gap<pending[closest].gap)closest=i;
+   const {a,gap}=pending.splice(closest,1)[0];
+   blockFragmentation+=Math.max(0,gap-35);
+   for(const item of pending)item.gap=Math.min(item.gap,distance(a.position,item.a.position)+(a.sheet_id===item.a.sheet_id?0:80));
+  }
+ }
+ const {avoidableBends}=wireShortcuts(r.routes,r.sections,r.labels,routingSettings(r.schematic.layout).bodyClearance);
  const errors=r.issues.filter(i=>i.severity==='error').length;
  const hardGeometry=r.issues.filter(i=>['OVERLAP','OUT_OF_BOUNDS','LABEL_OVERLAP','LABEL_OUT_OF_BOUNDS','LOCKED_ROUTE_CLEARANCE','LOCKED_ROUTE_OBSTACLE','ROUTE_CLEARANCE','ROUTE_OBSTACLE','ROUTE_OUT_OF_BOUNDS','NO_SPACE'].includes(i.code)).length;
  // Hard counts are compared lexicographically before the weighted engineering
  // trade-off. Millimetres are the unit; a bend costs 8 mm, a crossing 22 mm.
- const electrical=missingTerminals+disconnectedGroups+orphanLabels+ambiguousContacts+unpairedPorts+foreignPins+duplicateGrounds+missingGrounds+invalidLabels;
+ const electrical=selfLoops+danglingEnds+missingTerminals+disconnectedGroups+orphanLabels+ambiguousContacts+unpairedPorts+foreignPins+duplicateGrounds+missingGrounds+invalidLabels;
  const hard=hardGeometry+spacingViolations;
  const maxBranch=round(branches.at(-1)??0),p95Branch=round(branches[Math.max(0,Math.ceil(branches.length*.95)-1)]??0);
  const cost=round(length+8*bends+22*crossings+.6*excessLength+.08*labelRun+6*r.labels.length+.22*linkedSpan+
-  .006*envelopeArea+4*shortBends+7*reverseLabels+12*blockedCorridors+.6*p95Branch+.15*maxBranch+
+  .006*envelopeArea+10*avoidableBends+.15*blockFragmentation+4*shortBends+7*reverseLabels+12*blockedCorridors+.6*p95Branch+.15*maxBranch+
   5*r.issues.filter(i=>i.code==='AUTO_LABEL_FALLBACK').length);
- return {errors,electrical,hard,cost,length:round(length),bends,crossings,labels:r.labels.length,excessLength:round(excessLength),spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels,maxBranch,p95Branch,shortBends,reverseLabels,blockedCorridors,labelRun:round(labelRun),linkedSpan:round(linkedSpan),envelopeArea:round(envelopeArea),sectionArea:round(sectionArea),packing:round(sectionArea/(envelopeArea||1)),pageUtilization:round(envelopeArea/((boxes.size||1)*area(PAGE.drawing)))};
+ return {errors,electrical,hard,cost,length:round(length),bends,crossings,selfLoops,danglingEnds,labels:r.labels.length,excessLength:round(excessLength),spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels,maxBranch,p95Branch,avoidableBends,blockFragmentation:round(blockFragmentation),shortBends,reverseLabels,blockedCorridors,labelRun:round(labelRun),linkedSpan:round(linkedSpan),envelopeArea:round(envelopeArea),sectionArea:round(sectionArea),packing:round(sectionArea/(envelopeArea||1)),pageUtilization:round(envelopeArea/((boxes.size||1)*area(PAGE.drawing)))};
 }
 export type SchematicQuality=ReturnType<typeof measureQuality>;
 export function betterQuality(a:SchematicQuality,b:SchematicQuality){

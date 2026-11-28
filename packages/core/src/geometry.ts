@@ -22,9 +22,59 @@ export function drawingTextBounds(text:string,x:number,y:number,size=3.5,align='
  return {x:x+bounds.x,y:y+bounds.y,right:x+bounds.right,bottom:y+bounds.bottom};
 }
 const corners=(b:Bounds)=>[{x:b.x,y:b.y},{x:b.right,y:b.y},{x:b.right,y:b.bottom},{x:b.x,y:b.bottom}];
-function graphicPoints(p:Primitive):Point[]{let pts:Point[]=[];const x=p.x??0,y=p.y??0;if(p.kind==='group')pts=(p.children??[]).flatMap(graphicPoints);else if(p.kind==='line')pts=[{x,y},{x:p.x2??x,y:p.y2??y}];else if(p.kind==='rectangle')pts=corners({x,y,right:x+(p.width??0),bottom:y+(p.height??0)});else if(p.kind==='circle'||p.kind==='arc'){const r=p.r??0;pts=corners({x:x-r,y:y-r,right:x+r,bottom:y+r});}else if(p.kind==='text'){pts=corners(drawingTextBounds(p.text??'',x,y,3.5,p.align));}else pts=p.points??[];return pts.map(a=>{const t=transform(a,p.rotation,p.mirror);return p.kind==='group'?transform({x:a.x+x,y:a.y+y},p.rotation,p.mirror):t;});}
+function graphicPoints(p:PrintedPrimitive):Point[]{let pts:Point[]=[];const x=p.x??0,y=p.y??0;if(p.kind==='group')pts=(p.children??[]).flatMap(graphicPoints);else if(p.kind==='line')pts=[{x,y},{x:p.x2??x,y:p.y2??y}];else if(p.kind==='rectangle')pts=corners({x,y,right:x+(p.width??0),bottom:y+(p.height??0)});else if(p.kind==='circle'||p.kind==='arc'){const r=p.r??0;pts=corners({x:x-r,y:y-r,right:x+r,bottom:y+r});}else if(p.kind==='text'){pts=corners(drawingTextBounds(p.text??'',x,y,p.textHeight??3.5,p.align));}else pts=p.points??[];return pts.map(a=>{const t=transform(a,p.rotation,p.mirror);return p.kind==='group'?transform({x:a.x+x,y:a.y+y},p.rotation,p.mirror):t;});}
+export type PrintedPrimitive=Primitive&{textHeight?:number};
+type PrintedGraphics={graphics:PrintedPrimitive[];crowded:string[]};
+const printCache=new WeakMap<Section,PrintedGraphics>();
+
+/** Reflow captions inside a plain rectangular case for print. The stored
+ * component definition remains the author's editable drawing. */
+export function printedGraphics(section:Section):PrintedGraphics{
+ const cached=printCache.get(section);if(cached)return cached;
+ const rectangle=section.graphics.filter(p=>p.kind==='rectangle'&&!p.rotation&&!p.mirror)
+  .sort((a,b)=>(b.width??0)*(b.height??0)-(a.width??0)*(a.height??0))[0];
+ const result:PrintedGraphics={graphics:section.graphics.slice(),crowded:[]};
+ printCache.set(section,result);
+ if(!rectangle)return result;
+ const x=rectangle.x??0,y=rectangle.y??0;
+ const body={x:x+.45,y:y+.45,right:x+(rectangle.width??0)-.45,bottom:y+(rectangle.height??0)-.45};
+ const captions=section.graphics.map((p,index)=>({p,index})).filter(({p})=>p.kind==='text'&&p.text?.trim()&&
+  !p.rotation&&!p.mirror&&(p.x??0)>=x&&(p.x??0)<=body.right+.45&&(p.y??0)>=y&&(p.y??0)<=body.bottom+.45);
+ const row=(p:Primitive)=>p.align!=='center'&&section.pins.some(pin=>Math.abs(pin.y-(p.y??0))<.01);
+ captions.sort((a,b)=>Number(row(b.p))-Number(row(a.p))||a.index-b.index);
+ const used:Bounds[]=[];
+ for(const {p,index} of captions){
+  const px=p.x??0,py=p.y??0,align=p.align;
+  const original=drawingTextBounds(p.text!,px,py,3.5,align);
+  const fits=(b:Bounds)=>b.x>=body.x-.001&&b.right<=body.right+.001&&b.y>=body.y-.001&&b.bottom<=body.bottom+.001&&
+   !used.some(a=>intersects(b,a,.699));
+  if(fits(original)){used.push(original);continue;}
+  let choice:{p:PrintedPrimitive;bounds:Bounds;cost:number}|undefined;
+  for(const size of [3.5,3,2.5]){
+   const b=drawingTextBounds(p.text!,0,0,size,align);
+   const sx=[px,body.x-b.x,body.right-b.right];
+   const sy=[py,body.y-b.y,body.bottom-b.bottom];
+   for(const box of used){
+    sx.push(box.x-b.right-.7,box.right-b.x+.7);
+    sy.push(box.y-b.bottom-.7,box.bottom-b.y+.7);
+   }
+   for(const atY of sy)for(const atX of sx){
+    const pos={x:round(atX),y:round(atY)},box=drawingTextBounds(p.text!,pos.x,pos.y,size,align);
+    if(!fits(box))continue;
+    const isRow=row(p);
+    const rowPenalty=isRow?0:2*used.filter(a=>a.y<box.bottom+.7&&a.bottom+.7>box.y).length;
+    const cost=(isRow?1:3)*Math.abs(px-pos.x)+(isRow?4:1)*Math.abs(py-pos.y)+rowPenalty+18*(3.5-size);
+    if(!choice||cost<choice.cost)choice={p:{...p,...pos,...(size<3.5?{textHeight:size}:{})},bounds:box,cost};
+   }
+   if(choice&&choice.cost<(3.5-size+.5)*18)break;
+  }
+  if(choice){result.graphics[index]=choice.p;used.push(choice.bounds);}
+  else{result.crowded.push(p.text!);used.push(drawingTextBounds(p.text!,px,py,3.5,align));}
+ }
+ return result;
+}
 function symbolPoints(s:Section):Point[]{
- const pts=s.graphics.flatMap(graphicPoints);
+ const pts=printedGraphics(s).graphics.flatMap(graphicPoints);
  for(const p of s.pins){
   pts.push({x:p.x,y:p.y});
   const d={left:{x:1,y:0},right:{x:-1,y:0},top:{x:0,y:1},bottom:{x:0,y:-1}}[p.side];
@@ -103,7 +153,7 @@ export function segmentHitsBounds(a:Point,b:Point,box:Bounds){
 }
 /** Graphics only. Pin leads are not a solid case between terminal tips. */
 export function placedBodyBounds(s:PlacedSection,padding=0):Bounds|undefined{
- const pts=s.section.graphics.flatMap(graphicPoints);
+ const pts=printedGraphics(s.section).graphics.flatMap(graphicPoints);
  if(!pts.length)return undefined;
  const b=pointBounds(pts.map(p=>transform(p,s.rotation,s.mirror)));
  return {x:round(s.position.x+b.x-padding),y:round(s.position.y+b.y-padding),right:round(s.position.x+b.right+padding),bottom:round(s.position.y+b.bottom+padding)};

@@ -12,8 +12,8 @@ function add(s:Schematic,id:string,sheet:string,x:number,y:number,rotation=0){
 }
 
 test('one pin on each of four sheets has reciprocal point-to-point contacts, including two at intermediate pins',async()=>{
- const s=emptySchematic();s.sheets=['a','b','c','d'].map(id=>({id}));
- const pins=s.sheets.map((sh,i)=>add(s,'dev'+i,sh.id,125,80));s.nets=[{id:'data',render:'auto',pins}];
+ const s=emptySchematic();s.sheets=['a','b','blank','c','d'].map(id=>({id}));
+ const pins=s.sheets.filter(sheet=>sheet.id!=='blank').map((sh,i)=>add(s,'dev'+i,sh.id,125,80));s.nets=[{id:'data',render:'auto',pins}];
  const r=await buildSchematic(s,lib);
  assert.deepEqual(r.issues,[]);assert.deepEqual(r.schematic.nets,s.nets);
  assert.deepEqual(r.labels.map(l=>[l.sheet_id,l.peerSheet]),[['a','b'],['b','a'],['b','c'],['c','b'],['c','d'],['d','c']]);
@@ -98,6 +98,11 @@ test('adjacent pin labels fit with straight leads on all rotations and both refl
    const [a,b]=route.points.slice(-2);
    assert.deepEqual(b,label.point);
    assert.equal(label.approach,a.x===b.x?(a.y<b.y?'down':'up'):(a.x<b.x?'right':'left'));
+   if(a.x===b.x){
+    const base=b.y+(a.y<b.y?-2:2);
+    const svg=new TextDecoder().decode(exportSheets(r,{textMode:'editable',sheetId:'sheet_1'}).bytes);
+    assert.ok(svg.includes(`L ${b.x} ${b.y} L ${b.x+(a.y<b.y?-1.25:1.25)} ${base}`));
+   }
   }
  }
 });

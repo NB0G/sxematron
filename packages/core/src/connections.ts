@@ -31,10 +31,19 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
  const report=(code:string,sheet:string,net:string,message:string,point?:Point,pins?:Terminal[],obstacle?:string)=>{
   issues.push({severity:'error',code,path:'sheets.'+sheet,sheet_id:sheet,net_id:net,point,pins,obstacle,message});
  };
- let crossings=0,spacingViolations=0,ambiguousContacts=0;
+ let crossings=0,spacingViolations=0,ambiguousContacts=0,selfLoops=0;
  const diagnosed=new Set<string>();
  for(const [sheet,page] of pages)visitPairs(page,PARALLEL_WIRE_SPACING,(a,b)=>{
-  if(a.index===b.index)return;
+  if(a.index===b.index){
+   if(!a.wire.locked){
+    const intersection=contactPoints(a.a,a.b,b.a,b.b);
+    if(intersection.length&&!same(a.b,b.a)&&!same(a.a,b.b)&&!diagnosed.has(a.wire.id)){
+     selfLoops++;diagnosed.add(a.wire.id);
+     report('WIRE_SELF_LOOP',sheet,a.wire.net_id,`Маршрут ${a.wire.id}: петля проводника`,intersection[0],undefined,a.wire.id);
+    }
+   }
+   return;
+  }
   const sameNet=a.wire.net_id===b.wire.net_id;
   const [p,q,u,v]=[a.a,a.b,b.a,b.b];
   const contact=contactPoints(p,q,u,v)[0],gap=parallelGap(p,q,u,v);
@@ -62,12 +71,12 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
  const contacts=(sheet:string,point:Point)=>(pages.get(sheet)??[]).filter(p=>pointOnSegment(point,p.a,p.b));
  const covered=new Map<string,{index:number;sheet:string;pin:Terminal;point:Point}[]>();
  let missingTerminals=0,orphanLabels=0,disconnectedGroups=0,unpairedPorts=0,foreignPins=0,duplicateGrounds=0,invalidLabels=0;
- const expected=new Map<string,{owner:PlacedSection;point:Point}>();
+ const expected=new Map<string,{owner:PlacedSection;sheet:string;point:Point;netId:string}>();
  for(const a of r.sections)for(const p of a.section.pins){
   const pin={instance_id:a.instance.id,number:p.number},key=physicalPinKey(pin.instance_id,pin.number);
   const point=pinPosition(a,p),net=netByPin.get(key),segments=contacts(a.sheet_id,point);
   locations.set(key,a.sheet_id);
-  if(net)expected.set(key,{owner:a,point});
+  if(net)expected.set(key,{owner:a,sheet:a.sheet_id,point,netId:net.id});
   const lead=pinLead(a,p);
   const wrong=(pages.get(a.sheet_id)??[]).find(s=>s.wire.net_id!==net?.id&&contactPoints(s.a,s.b,...lead).length);
   if(wrong){
@@ -92,7 +101,7 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
  }
  const physicalRoots=parents.map((_,index)=>root(index));
  const pairs=continuationPairs(r.schematic,locations),byPair=new Map(pairs.map(pair=>[pair.id,pair]));
- const portEnds=new Map<string,Map<string,number[]>>(),verifiedPorts=new Set<string>();
+ const portEnds=new Map<string,Map<string,{index:number;point:Point;pin?:Terminal}[]>>(),verifiedPorts=new Set<string>();
  const named=new Map<string,number>();
  const grounds=new Map<number,number>();
  const groundNet=r.schematic.nets.find(net=>net.role==='ground')?.id;
@@ -123,8 +132,8 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
     unpairedPorts++;
     report('INVALID_PORT',sheet,net,`${net}: неизвестный межлистовой переход на ${peerSheet??'неуказанный лист'}`,point);
    }else{
-    const ends=portEnds.get(key)??new Map<string,number[]>();
-    const list=ends.get(sheet)??[];list.push(wire.index);ends.set(sheet,list);portEnds.set(key,ends);
+    const ends=portEnds.get(key)??new Map();
+    const list=ends.get(sheet)??[];list.push({index:wire.index,point,pin:label.pin});ends.set(sheet,list);portEnds.set(key,ends);
    }
   }
  }
@@ -141,9 +150,26 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
  for(const index of grounds.keys()){if(earth===undefined)earth=index;else join(earth,index);}
  for(const pair of pairs){
   const ends=portEnds.get(pair.id),from=ends?.get(pair.from),to=ends?.get(pair.to);
-  if(from?.length===1&&to?.length===1){join(from[0],to[0]);verifiedPorts.add(pair.id);continue;}
+  if(from?.length===1&&to?.length===1){join(from[0].index,to[0].index);verifiedPorts.add(pair.id);continue;}
   unpairedPorts++;
-  report('UNPAIRED_PORT',pair.from,pair.net,`${pair.net}: требуется по одному подключённому переходу между ${pair.from} и ${pair.to}`,undefined,undefined,pair.to);
+  const visible=from?.[0];
+  report('UNPAIRED_PORT',pair.from,pair.net,`${pair.net}: требуется по одному подключённому переходу между ${pair.from} и ${pair.to}`,visible?.point,visible?.pin?[visible.pin]:undefined,pair.to);
+ }
+ // An automatically drawn open end must be a pin, a symbol, or an actual
+ // attachment to another conductor segment. Manual open ends stay editable.
+ let danglingEnds=0;
+ const isConnector=new Set<string>();
+ const coordinate=(sheet:string,net:string,p:Point)=>JSON.stringify([sheet,net,p.x,p.y]);
+ for(const terminal of expected.values())isConnector.add(coordinate(terminal.sheet,terminal.netId,terminal.point));
+ for(const label of r.labels)isConnector.add(coordinate(label.sheet_id,label.net_id,label.point));
+ for(const [i,wire] of r.routes.entries()){
+  if(wire.locked||wire.points.length<2)continue;
+  for(const point of [wire.points[0],wire.points.at(-1)!]){
+   if(isConnector.has(coordinate(wire.sheet_id,wire.net_id,point))||
+    contacts(wire.sheet_id,point).some(part=>part.index!==i&&part.wire.net_id===wire.net_id))continue;
+   danglingEnds++;
+   report('DANGLING_WIRE',wire.sheet_id,wire.net_id,`Маршрут ${wire.id}: свободный конец автоматического проводника`,point,undefined,wire.id);
+  }
  }
  for(const [net,terminals] of covered){
   const first=terminals[0],seen=new Set([root(first.index)]);
@@ -154,5 +180,5 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
    report('DRAWING_DISCONNECTED',item.sheet,net,`${net}: выводы ${item.pin.instance_id}.${item.pin.number} и ${first.pin.instance_id}.${first.pin.number} разделены`,item.point,[item.pin,first.pin]);
   }
  }
- return {issues,expected,verifiedPorts,crossings,spacingViolations,ambiguousContacts,missingTerminals,orphanLabels,disconnectedGroups,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels};
+ return {issues,expected,verifiedPorts,crossings,selfLoops,danglingEnds,spacingViolations,ambiguousContacts,missingTerminals,orphanLabels,disconnectedGroups,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels};
 }

@@ -1,11 +1,11 @@
-import type {ComponentDefinition,Instance,Library,PlacedSection,Resolved,Schematic,Issue,Placement} from './types.js';
+import type {ComponentDefinition,Instance,Library,PlacedSection,Resolved,Schematic,Issue,Placement,Point,RoutingTrace} from './types.js';
 import {expandRepeats,isRotationLocked,validateSchematic} from './validation.js';
 import {PAGE,placedBounds,sectionBounds,intersects,round,pinPosition,pinDirection,printedSectionParts,segmentHitsBounds,type Bounds} from './geometry.js';
 import {standardBuiltInSymbol} from './gost-symbols.js';
 import {MAX_SCHEMATIC_SHEETS} from './schemas.js';
 import {chooseAutoShape,compactOrigins,pinNets,placementGroups,localEdges,type LayoutElk} from './auto-placement.js';
 import {finishDrawing,refineDrawing} from './optimization.js';
-import {labelBounds,routeSchematic,type RoutedSheets} from './routing.js';
+import {labelBounds,labelMarkBounds,routeSchematic,type RoutedSheets} from './routing.js';
 export type LayoutOptions={reset?:boolean;reflow?:boolean};
 async function createElk():Promise<LayoutElk>{
  const {default:Elk}=await import('elkjs/lib/elk.bundled.js');
@@ -17,7 +17,7 @@ export function assignDesignators(s:Schematic,lib:Library,reset=false){const use
 export function renumberByPosition(s:Schematic){const anchor=(c:Instance)=>Object.values(c.sections).filter(p=>p.position).map(p=>({sheet:Math.max(0,s.sheets.findIndex(sh=>sh.id===p.sheet_id)),x:p.position!.x,y:p.position!.y})).sort((a,b)=>a.sheet-b.sheet||a.y-b.y||a.x-b.x)[0]??{sheet:1e6,x:1e6,y:1e6};s.components.sort((a,b)=>{const x=anchor(a),y=anchor(b);return x.sheet-y.sheet||x.y-y.y||x.x-y.x;});for(const c of s.components)delete c.designator;}
 export function emptySchematic():Schematic{return{format_version:'1.0',document:{title:'Схема электрическая принципиальная',designation:''},sheets:[{id:'sheet_1'}],groups:[],components:[],nets:[],layout:{mode:'mixed',unit:'mm',routes:[],labels:[]}};}
 let sequence=0;export function newId(prefix='id'){return `${prefix}_${Date.now().toString(36)}_${(++sequence).toString(36)}`;}
-export async function buildSchematic(input:Schematic,lib:Library,options:LayoutOptions={},route:(s:Schematic,sections:PlacedSection[])=>RoutedSheets|Promise<RoutedSheets>=routeSchematic):Promise<Resolved>{
+export async function buildSchematic(input:Schematic,lib:Library,options:LayoutOptions={},route?:((s:Schematic,sections:PlacedSection[])=>RoutedSheets|Promise<RoutedSheets>),trace?:RoutingTrace):Promise<Resolved>{
  lib=lib.map(standardBuiltInSymbol);
  const issues=validateSchematic(input,lib);if(issues.some(i=>i.severity==='error'))return{schematic:structuredClone(input),sections:[],routes:[],labels:[],issues};
  const expanded=expandRepeats(input),s=expanded.schematic;issues.push(...expanded.issues);assignDesignators(s,lib);
@@ -100,9 +100,42 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   }
   edgeRoom.set(a,box);return box;
  }
- function free(a:PlacedSection,sheet:string,pos:{x:number;y:number},reserve=true){
-  const b=boundsAt(a,pos);
-  if(reserve&&!a.placement.position){
+ // Shape selection uses rough spacing. If the rough footprints cannot
+ // fit, try the independent annotation rectangles at each actual pin.
+ const pinRooms=new WeakMap<PlacedSection,{rotation:number;choices:Bounds[][][]}>();
+ function portChoices(a:PlacedSection){
+  const cached=pinRooms.get(a);
+  if(cached?.rotation===a.rotation)return cached.choices;
+  const zero={...a,position:{x:0,y:0}};
+  const choices=a.section.pins.flatMap(pin=>{
+   const net=byPin.get(a.instance.id+'\0'+pin.number);
+   if(!net||net.render==='wire'&&net.pins.length>1&&(pageCount.get(net)??0)<=1)return [];
+   const p=pinPosition(zero,pin),d=pinDirection(zero,pin);
+   const heading=d.x===1?'right':d.x===-1?'left':d.y===1?'down':'up';
+   const ground=net.role==='ground',text=(net.name||net.id)+((pageCount.get(net)??0)>1?` (л.${s.sheets.length})`:'');
+   const candidates:Bounds[][]=[];
+   for(const gap of [5,10,18,28])for(const side of [false,true]){
+    const at=ground?{x:p.x+7*d.x,y:p.y+gap}:{x:p.x+gap*d.x,y:p.y+gap*d.y};
+    const mark=labelMarkBounds(at,ground?'down':heading,ground);
+    candidates.push(ground?[mark]:[mark,labelBounds(text,at,side)]);
+   }
+   return [candidates];
+  });
+  pinRooms.set(a,{rotation:a.rotation,choices});return choices;
+ }
+ const hardBounds=(a:PlacedSection,p:Point)=>placedBounds({...a,label_padding:undefined,position:p},2.5);
+ const inField=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.y>=PAGE.drawing.y&&b.right<=PAGE.drawing.right&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,stamp);
+ function roomForPorts(a:PlacedSection,position:Point,obstacles:Bounds[]){
+  const ink=[...obstacles,...printedSectionParts({...a,position})];
+  return portChoices(a).every(options=>options.some(candidate=>candidate.every(box=>{
+   const b={x:box.x+position.x,y:box.y+position.y,right:box.right+position.x,bottom:box.bottom+position.y};
+   return b.x>=20&&b.y>=5&&b.right<=415&&b.bottom<=292&&!intersects(b,stamp)&&!ink.some(o=>intersects(b,o));
+  })));
+ }
+ function free(a:PlacedSection,sheet:string,pos:Point,reserve:boolean|'ports'=true){
+  const b=reserve==='ports'?hardBounds(a,pos):boundsAt(a,pos);
+  if(!inField(b))return false;
+  if(reserve===true&&!a.placement.position){
    const room=marginFromFrame(a);
    if(room.x+pos.x<22||room.right+pos.x>413||room.y+pos.y<7||room.bottom+pos.y>290)return false;
   }
@@ -111,12 +144,91 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
    const ink=printedSectionParts({...a,position:pos});
    if(manual.some(w=>w.points.slice(1).some((p,i)=>ink.some(box=>segmentHitsBounds(w.points[i],p,box)))))return false;
   }
-  return b.x>=PAGE.drawing.x&&b.y>=PAGE.drawing.y&&b.right<=PAGE.drawing.right&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,stamp)&&!assigned.some(other=>{
+  if(reserve==='ports'){
+   const neighbors=assigned.filter(other=>other.sheet_id===sheet),boxes=neighbors.map(other=>hardBounds(other,other.position));
+   return !boxes.some(o=>intersects(b,o))&&roomForPorts(a,pos,boxes)&&
+    neighbors.every((other,i)=>!intersects(boxes[i],b,30)||roomForPorts(other,other.position,[b,...boxes.filter((_,j)=>i!==j)]));
+  }
+  return !assigned.some(other=>{
    if(other.sheet_id!==sheet)return false;
    let box=obstacleBounds.get(other);
    if(!box){box=boundsAt(other,other.position);obstacleBounds.set(other,box);}
    return intersects(b,box);
   });
+ }
+ function fitOn(a:PlacedSection,sheet:string,reserve:boolean|'ports'=true,precise=false){
+   const neighbors=assigned.filter(section=>section.sheet_id===sheet);
+   const related=localEdges([a,...neighbors],s.nets).filter(edge=>edge.from===a||edge.to===a);
+   const rotations=turnable.has(a.key)?[...new Set([a.rotation,0,90,180,270])]:[a.rotation];
+   const previous=a.rotation;
+   for(const rotation of rotations){
+    a.rotation=rotation;
+    localBounds.delete(a);edgeRoom.delete(a);
+    const b=reserve==='ports'?hardBounds(a,{x:0,y:0}):boundsAt(a,{x:0,y:0}),points:{x:number;y:number}[]=[];
+    const connections=related.map(edge=>{
+     const pin=edge.from===a?edge.pinFrom:edge.pinTo;
+     const peer=edge.from===a?edge.to:edge.from,other=edge.from===a?edge.pinTo:edge.pinFrom;
+     const p=pinPosition(peer,other),q=pinPosition({...a,position:{x:0,y:0}},pin),out=pinDirection(peer,other);
+     return {p,q,out,weight:edge.weight??1};
+    });
+    for(const {p,q,out} of connections)for(const gap of [16,23,32,45])for(const shift of [0,10,-10,20,-20,32,-32]){
+     points.push({x:p.x+out.x*gap-q.x-out.y*shift,y:p.y+out.y*gap-q.y+out.x*shift});
+    }
+    const span=(point:{x:number;y:number})=>connections.reduce((score,{p,q,weight})=>{
+     const dx=p.x-q.x-point.x,dy=p.y-q.y-point.y;
+     return score+weight*(Math.abs(dx)+Math.abs(dy)+8*Number(dx!==0&&dy!==0));
+    },0);
+    points.sort((a,b)=>span(a)-span(b));
+    if(precise){
+     const xs=new Set([PAGE.drawing.x-b.x,PAGE.drawing.right-b.right,stamp.x-b.right]);
+     const ys=new Set([PAGE.drawing.y-b.y,PAGE.drawing.bottom-b.bottom,stamp.y-b.bottom]);
+     for(const peer of neighbors){
+      const o=boundsAt(peer,peer.position);
+      xs.add(o.x-b.right);xs.add(o.right-b.x);ys.add(o.y-b.bottom);ys.add(o.bottom-b.y);
+     }
+     const nearest=(values:Set<number>,origin:number)=>[...values].sort((a,b)=>Math.abs(a-origin)-Math.abs(b-origin)).slice(0,120);
+     for(const y of nearest(ys,a.position.y))for(const x of nearest(xs,a.position.x))points.push({x,y});
+    }
+    for(const pos of [...points,...fine.map(({x,y})=>({x:x-b.x,y:y-b.y}))]){
+     const p={x:round(pos.x),y:round(pos.y)};
+     if(!free(a,sheet,p,reserve))continue;
+     a.position=p;a.sheet_id=sheet;
+     const box=sectionBounds(a.section,rotation,a.mirror,{...a.instance,label_padding:a.label_padding});
+     a.width=box.right-box.x;a.height=box.bottom-box.y;
+     assigned.push(a);return true;
+    }
+   }
+   a.rotation=previous;localBounds.delete(a);edgeRoom.delete(a);
+   return false;
+  }
+ /** Reversible packing from the existing anchors. The small trial frees
+  * the immediate electrical neighbourhood before considering the entire page. */
+ function repackSheet(unplaced:PlacedSection,sheet:string){
+  const movableHere=assigned.filter(a=>a.sheet_id===sheet&&movable.has(a.key));
+  const connected=new Set(localEdges([unplaced,...movableHere],s.nets).flatMap(e=>e.from===unplaced?[e.to]:e.to===unplaced?[e.from]:[]));
+  const neighborhood=movableHere.slice().sort((a,b)=>Number(connected.has(b))-Number(connected.has(a))||
+   Math.abs(a.position.x-unplaced.position.x)+Math.abs(a.position.y-unplaced.position.y)-
+   Math.abs(b.position.x-unplaced.position.x)-Math.abs(b.position.y-unplaced.position.y)||a.key.localeCompare(b.key)).slice(0,5);
+  const trials=[neighborhood,movableHere];
+  for(const subset of trials){
+   const trial=[unplaced,...subset],original=assigned.slice();
+   const poses=trial.map(a=>({position:a.position,rotation:a.rotation,sheet_id:a.sheet_id,label_padding:a.label_padding,width:a.width,height:a.height}));
+   const releases=new Set(subset);
+   const order=trial.slice().sort((a,b)=>b.width*b.height-a.width*a.height||a.key.localeCompare(b.key));
+   for(const ordered of [order,[unplaced,...order.filter(a=>a!==unplaced)]]){
+    assigned.splice(0,assigned.length,...original.filter(a=>!releases.has(a)));
+    for(const a of trial){a.label_padding=undefined;localBounds.delete(a);obstacleBounds.delete(a);}
+    const failed=ordered.find(a=>!fitOn(a,sheet,false,true));
+    if(!failed)return true;
+    trace?.({phase:'placement',sheet_id:sheet,candidate:subset===neighborhood?'repack-neighborhood':'repack-sheet',improved:false,
+     issues:[{severity:'error',code:'NO_SPACE',sheet_id:sheet,reason:'NO_SPACE',obstacle:failed.key,message:`Нет позиции для ${failed.key}`}]});
+    for(const [i,a] of trial.entries()){
+     Object.assign(a,poses[i]);localBounds.delete(a);edgeRoom.delete(a);obstacleBounds.delete(a);
+    }
+   }
+   assigned.splice(0,assigned.length,...original);
+  }
+  return false;
  }
  for(const rawList of groups){
  // Valid soft positions are retained first; invalid hints remain eligible for relocation.
@@ -202,56 +314,22 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
    if(free(a,sh,a.position)){a.sheet_id=sh;assigned.push(a);continue;}
   }
   const choices=target?[target]:s.sheets.map(sh=>sh.id);
-  function fitOn(sheet:string,reserve=true){
-   const neighbors=assigned.filter(section=>section.sheet_id===sheet);
-   const related=localEdges([a,...neighbors],s.nets).filter(edge=>edge.from===a||edge.to===a);
-   const rotations=turnable.has(a.key)?[...new Set([a.rotation,0,90,180,270])]:[a.rotation];
-   const previous=a.rotation;
-   for(const rotation of rotations){
-    a.rotation=rotation;
-    localBounds.delete(a);edgeRoom.delete(a);
-    const b=boundsAt(a,{x:0,y:0}),points:{x:number;y:number}[]=[];
-    const connections=related.map(edge=>{
-     const pin=edge.from===a?edge.pinFrom:edge.pinTo;
-     const peer=edge.from===a?edge.to:edge.from,other=edge.from===a?edge.pinTo:edge.pinFrom;
-     const p=pinPosition(peer,other),q=pinPosition({...a,position:{x:0,y:0}},pin),out=pinDirection(peer,other);
-     return {p,q,out,weight:edge.weight??1};
-    });
-    for(const {p,q,out} of connections)for(const gap of [16,23,32,45])for(const shift of [0,10,-10,20,-20,32,-32]){
-     points.push({x:p.x+out.x*gap-q.x-out.y*shift,y:p.y+out.y*gap-q.y+out.x*shift});
-    }
-    const span=(point:{x:number;y:number})=>connections.reduce((score,{p,q,weight})=>{
-     const dx=p.x-q.x-point.x,dy=p.y-q.y-point.y;
-     return score+weight*(Math.abs(dx)+Math.abs(dy)+8*Number(dx!==0&&dy!==0));
-    },0);
-    points.sort((a,b)=>span(a)-span(b));
-    for(const pos of [...points,...fine.map(({x,y})=>({x:x-b.x,y:y-b.y}))]){
-     const p={x:round(pos.x),y:round(pos.y)};
-     if(!free(a,sheet,p,reserve))continue;
-     a.position=p;a.sheet_id=sheet;
-     const box=sectionBounds(a.section,rotation,a.mirror,{...a.instance,label_padding:a.label_padding});
-     a.width=box.right-box.x;a.height=box.bottom-box.y;
-     assigned.push(a);return true;
-    }
-   }
-   a.rotation=previous;localBounds.delete(a);edgeRoom.delete(a);
-   return false;
-  }
-  done=choices.some(sheet=>fitOn(sheet));
+  done=choices.some(sheet=>fitOn(a,sheet));
   if(!done&&a.label_padding){
    a.label_padding=undefined;localBounds.delete(a);
-   done=choices.some(sheet=>fitOn(sheet,false));
+   done=choices.some(sheet=>fitOn(a,sheet,'ports',true))||choices.some(sheet=>fitOn(a,sheet,false));
   }
+  if(!done&&target)done=repackSheet(a,target);
   if(!done&&!target&&s.sheets.length<MAX_SCHEMATIC_SHEETS){
    while(sheetIds.has(`sheet_auto_${nextSheet}`))nextSheet++;
    const id=`sheet_auto_${nextSheet}`;
-   if(fitOn(id)){s.sheets.push({id});sheetIds.add(id);nextSheet++;done=true;}
+   if(fitOn(a,id)){s.sheets.push({id});sheetIds.add(id);nextSheet++;done=true;}
   }
   if(!done)issues.push({severity:'error',code:'NO_SPACE',sheet_id:target||undefined,obstacle:a.key,message:`${a.instance.designator}/${a.section.section_id}: нет места на заданном листе`});
  }
  }
  const placed=sections.filter(a=>assigned.includes(a));
  for(const a of placed){const group=s.groups.find(g=>g.tag===a.instance.tag);const p=a.placement;p.sheet_id=a.sheet_id;if(a.rotation!==(p.rotation??0)){p.rotation=a.rotation;p.autoRotation=true;}if(p.relative&&group?.position)p.position={x:round(a.position.x-group.position.x),y:round(a.position.y-group.position.y)};else{p.position={...a.position};delete p.relative;}}
- const routed=await route(s,placed);
- return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable);
+ const routed=await (route?route(s,placed):routeSchematic(s,placed,trace));
+ return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable,trace);
 }
