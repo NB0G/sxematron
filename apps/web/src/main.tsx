@@ -11,6 +11,7 @@ import './styles.css';
 type Page='schematic'|'library'|'builder'|'docs';
 const referenceFiles=[
  {name:'dd-emg-4ch.json',title:'Эталонная схема DD-ЭМГ'},
+ {name:'dd-emg-4ch-auto.json',title:'DD-ЭМГ для автопостроения'},
  {name:'INSTRUCTIONS.md',title:'Инструкция по эталонной схеме'},
  {name:'library-additions.json',title:'Компоненты для эталонной схемы'}
 ];

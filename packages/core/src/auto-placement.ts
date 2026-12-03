@@ -1,6 +1,6 @@
 import type {Bounds} from './geometry.js';
-import {PAGE,intersects,pinDirection,pinPosition,sectionBounds,segmentHitsBounds} from './geometry.js';
-import type {Net,Pin,PlacedSection,Point} from './types.js';
+import {PAGE,intersects,pinDirection,pinPosition,round,sectionBounds,segmentHitsBounds} from './geometry.js';
+import {groupTag,type Net,type Pin,type PlacedSection,type Point} from './types.js';
 
 type ElkNode={id:string;width:number;height:number;x?:number;y?:number};
 export type AutoEdge={from:PlacedSection;to:PlacedSection;pinFrom:Pin;pinTo:Pin;weight?:number};
@@ -25,13 +25,13 @@ export function placementGroups(sections:PlacedSection[],nets:Net[]):PlacedSecti
   if(a!==b&&size<=limit){parents.set(b,a);sizes.set(a,size);}
  }
  for(const a of sections){
-  const key=a.sheet_id+'|'+(a.instance.tag!==undefined?'tag:'+a.instance.tag:'id:'+a.instance.id);
+  const tag=groupTag(a),key=a.sheet_id+'|'+(tag!==undefined?'tag:'+tag:'id:'+a.instance.id);
   const prev=first.get(key);if(prev)join(prev,a,Infinity);else first.set(key,a);
   for(const p of a.section.pins)terminals.set(terminal(a.instance.id,p.number),a);
  }
  for(const n of nets){
   if(rail(n)||n.pins.length>6)continue;
-  const connected=n.pins.map(p=>terminals.get(terminal(p.instance_id,p.number))).filter((a):a is PlacedSection=>!!a&&!a.instance.tag);
+  const connected=n.pins.map(p=>terminals.get(terminal(p.instance_id,p.number))).filter((a):a is PlacedSection=>!!a&&!groupTag(a));
   for(let i=1;i<connected.length;i++)if(connected[0].sheet_id===connected[i].sheet_id)join(connected[0],connected[i],12);
  }
  const groups=new Map<PlacedSection,PlacedSection[]>();
@@ -41,18 +41,22 @@ export function placementGroups(sections:PlacedSection[],nets:Net[]):PlacedSecti
 
 export function localEdges(list:PlacedSection[],nets:Net[]):AutoEdge[]{
  const terminals=new Map(list.flatMap(a=>a.section.pins.map(pin=>[terminal(a.instance.id,pin.number),{a,pin}] as const)));
+ const byPin=pinNets(nets);
  return nets.flatMap(net=>{
   const pins=net.pins.flatMap(p=>terminals.get(terminal(p.instance_id,p.number))??[])
    .sort((a,b)=>a.a.key.localeCompare(b.a.key)||a.pin.number.localeCompare(b.pin.number));
   const participants=new Set(pins.map(end=>end.a)).size;
   if(rail(net)||participants<2||pins.length>24)return [];
   const weight=1/Math.sqrt(participants-1),edges:AutoEdge[]=[];
-  const tree=[pins[0]],remaining=new Set(pins.slice(1));
+  const tapPins=new Set(pins.filter(({a,pin})=>railTap(a,byPin)?.pin===pin));
+  const root=pins.find(pin=>!tapPins.has(pin))??pins[0];
+  const tree=[root],remaining=new Set(pins.filter(pin=>pin!==root));
   while(remaining.size){
    let cost=Infinity,source=tree[0],target=remaining.values().next().value!;
    for(const a of tree)for(const b of remaining){
     const p=pinPosition(a.a,a.pin),q=pinPosition(b.a,b.pin),da=pinDirection(a.a,a.pin),db=pinDirection(b.a,b.pin);
-    const d=Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+8*Number(da.x===db.x&&da.y===db.y);
+    const d=Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+8*Number(da.x===db.x&&da.y===db.y)+
+     1000*Number(tapPins.has(b))+1000*Number(tapPins.has(a));
     if(d<cost){cost=d;source=a;target=b;}
    }
    remaining.delete(target);tree.push(target);
@@ -65,7 +69,72 @@ export function localEdges(list:PlacedSection[],nets:Net[]):AutoEdge[]{
  });
 }
 
-function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[],boxes:Bounds[],gap:number):Point[]|undefined{
+/** A rail-connected tap belongs on the side from which its signal pin
+ * faces the through connection. Sections carrying other signals stay in the
+ * main circuit. */
+function railTap(a:PlacedSection,byPin:Map<string,Net>){
+ const connected=a.section.pins.flatMap(pin=>{
+  const net=byPin.get(terminal(a.instance.id,pin.number));
+  return net?[{pin,net}]:[];
+ });
+ const signal=connected.filter(({net})=>!rail(net));
+ return signal.length===1&&connected.length>1&&signal[0].net.pins.length>=3?signal[0]:undefined;
+}
+
+function tapTargets(list:PlacedSection[],byPin:Map<string,Net>){
+ const taps=list.map(a=>railTap(a,byPin));
+ const terminals=new Map(list.flatMap((a,i)=>a.section.pins.map(pin=>[terminal(a.instance.id,pin.number),{i,pin}] as const)));
+ return taps.map(tap=>tap&&{
+  pin:tap.pin,
+  peers:tap.net.pins.flatMap(p=>{
+   const peer=terminals.get(terminal(p.instance_id,p.number));
+   return peer&&!taps[peer.i]?[peer]:[];
+  })
+ });
+}
+
+function throughLine(poses:PlacedSection[],peers:{i:number;pin:Pin}[],available:(i:number)=>boolean){
+ const endpoints=peers.filter(({i})=>available(i)).map(({i,pin})=>({
+  p:pinPosition(poses[i],pin),dx:pinDirection(poses[i],pin).x
+ }));
+ for(const a of endpoints)for(const b of endpoints){
+  if(a.dx===1&&b.dx===-1&&a.p.x<b.p.x&&Math.abs(a.p.y-b.p.y)<.01)
+   return {left:a.p.x,right:b.p.x,y:a.p.y};
+ }
+}
+
+function parallelBranches(list:PlacedSection[],byPin:Map<string,Net>,taps:ReturnType<typeof tapTargets>){
+ const terminals=new Map(list.flatMap((a,i)=>a.section.pins.map(pin=>[terminal(a.instance.id,pin.number),{i,pin}] as const)));
+ const peers=(i:number,pin:Pin)=>{
+  const net=byPin.get(terminal(list[i].instance.id,pin.number));
+  return !net||rail(net)||net.render==='label'?[]:net.pins.flatMap(p=>{
+   const peer=terminals.get(terminal(p.instance_id,p.number));
+   return peer&&peer.i!==i&&!taps[peer.i]?[peer]:[];
+  });
+ };
+ for(const [i,a] of list.entries()){
+  const paths=a.section.pins.flatMap(pin=>{
+   if(pinDirection(a,pin).x!==1)return [];
+   const [first,...rest]=peers(i,pin);
+   if(!first||rest.length||list[first.i].section.pins.length!==2||pinDirection(list[first.i],first.pin).x!==-1)return [];
+   const out=list[first.i].section.pins.find(p=>p!==first.pin)!;
+   if(pinDirection(list[first.i],out).x!==1)return [];
+   const [last,...others]=peers(first.i,out);
+   if(!last||others.length||last.i===i||pinDirection(list[last.i],last.pin).x!==-1)return [];
+   return [{pin,first,out,last}];
+  });
+  const distinct=paths.filter((path,j)=>paths.findIndex(p=>p.first.i===path.first.i||p.last.i===path.last.i)===j);
+  if(distinct.length>=2){
+   const ordered=distinct.sort((a,b)=>a.pin.y-b.pin.y);
+   const upper=ordered[0].pin.y,lower=ordered.at(-1)!.pin.y;
+   const others=a.section.pins.filter(pin=>pinDirection(a,pin).x===1&&byPin.has(terminal(a.instance.id,pin.number)));
+   const above=others.filter(pin=>pin.y<upper).length,below=others.filter(pin=>pin.y>lower).length;
+   return {root:i,paths:ordered,outer:below>above?'bottom':above>below?'top':undefined};
+  }
+ }
+}
+
+function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[],boxes:Bounds[],gap:number,taps:ReturnType<typeof tapTargets>,branches?:ReturnType<typeof parallelBranches>,incoming?:ReadonlySet<string>):Point[]|undefined{
  const adjacent=list.map(a=>edges.flatMap(edge=>edge.from===a?[{pin:edge.pinFrom,peer:list.indexOf(edge.to),other:edge.pinTo,weight:edge.weight??1}]:
   edge.to===a?[{pin:edge.pinTo,peer:list.indexOf(edge.from),other:edge.pinFrom,weight:edge.weight??1}]:[]));
  const poses=list.map((section,i)=>({...section,rotation:rotations[i],position:{x:0,y:0}}));
@@ -75,16 +144,52 @@ function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[]
  function world(i:number,p:Point):Bounds{
   const b=boxes[i];return {x:p.x+b.x,y:p.y+b.y,right:p.x+b.right,bottom:p.y+b.bottom};
  }
+ if(branches){
+  const {root,paths}=branches;
+  const rootBox=boxes[root];
+  const starts=paths.map(({first,out,last})=>{
+   const a=poses[first.i],b=poses[last.i];
+   const input=pinPosition(a,first.pin),output=pinPosition(a,out),sink=pinPosition(b,last.pin);
+   return {first,last,input,output,sink};
+  });
+  const incomingX=rootBox.right+13-Math.min(...starts.map(({first,input})=>boxes[first.i].x-input.x));
+  const outgoingX=Math.max(...starts.map(({first,input})=>incomingX-input.x+boxes[first.i].right))+48-
+   Math.min(...starts.map(({last,sink})=>boxes[last.i].x-sink.x));
+  const row=Math.max(38,...starts.map(({first,last})=>Math.max(boxes[first.i].bottom-boxes[first.i].y,boxes[last.i].bottom-boxes[last.i].y)+10));
+  const middle=branches.outer==='bottom'?paths.length-1:branches.outer==='top'?0:(paths.length-1)/2;
+  const center=Number.isInteger(middle)?pinPosition(poses[root],paths[middle].pin).y:
+   paths.reduce((sum,path)=>sum+pinPosition(poses[root],path.pin).y,0)/paths.length;
+  const origin=round(center-row*middle);
+  occupied.set(root,world(root,{x:0,y:0}));remaining.delete(root);
+  for(const [j,{first,last,input,output,sink}] of starts.entries()){
+   const y=origin+row*j;
+   for(const [i,p] of [[first.i,{x:incomingX-input.x,y:y-input.y}],[last.i,{x:outgoingX-sink.x,y:y+output.y-input.y-sink.y}]] as const){
+    const box=world(i,p);
+    if(!remaining.has(i)||[...occupied.values()].some(other=>intersects(box,other,margin)))return;
+    occupied.set(i,box);remaining.delete(i);poses[i].position=p;
+   }
+  }
+ }
  while(remaining.size){
   const i=[...remaining].sort((a,b)=>{
-   const degree=(j:number)=>adjacent[j].reduce((n,e)=>n+e.weight*(occupied.has(e.peer)?100:1),0);
-   return degree(b)-degree(a)||list[a].key.localeCompare(list[b].key);
+   const degree=(j:number)=>Number(!occupied.size&&incoming?.has(list[j].key))*20+adjacent[j].reduce((n,e)=>n+e.weight*(occupied.has(e.peer)?100:1),0);
+   return Number(!!taps[a])-Number(!!taps[b])||
+    (taps[a]&&taps[b]?list[b].section.pins.length-list[a].section.pins.length:0)||degree(b)-degree(a)||list[a].key.localeCompare(list[b].key);
   })[0];
   remaining.delete(i);
   const attached=adjacent[i].filter(e=>occupied.has(e.peer));
   const candidates:Point[]=[];
   const add=(x:number,y:number)=>candidates.push({x,y});
   const b=boxes[i];
+  const tap=taps[i];
+  const tip=tap&&pinPosition(poses[i],tap.pin);
+  const dy=tap?pinDirection(poses[i],tap.pin).y:0;
+  const line=tap&&dy&&throughLine(poses,tap.peers,peer=>occupied.has(peer));
+  if(line&&tip){
+   for(const ratio of [.5,.25,.75,.05,.95,.1,.9])for(const distance of [4,8,14,22]){
+    add(line.left+(line.right-line.left)*ratio-tip.x,line.y-dy*distance-tip.y);
+   }
+  }
   for(const edge of attached){
    const a=poses[edge.peer],p=pinPosition(a,edge.other),from=pinDirection(a,edge.other);
    const q=pinPosition(poses[i],edge.pin);
@@ -105,14 +210,20 @@ function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[]
   let best:Point|undefined,cost=Infinity;
   for(const p of candidates){
    const test=world(i,p);
-   if([...occupied.values()].some(o=>intersects(test,o,margin)))continue;
+   if([...occupied.values()].some(o=>intersects(test,o,line?1:margin)))continue;
    const trial={...poses[i],position:p};
-   let score=.09*(Math.abs(p.x)+Math.abs(p.y));
+    let score=.09*Math.abs(p.x)+(incoming?1.65:.09)*Math.abs(p.y);
    for(const edge of attached){
     const a=poses[edge.peer],q=pinPosition(a,edge.other),u=pinPosition(trial,edge.pin);
     const d=pinDirection(trial,edge.pin),v=pinDirection(a,edge.other),dx=q.x-u.x,dy=q.y-u.y;
     const blockers=(corner:Point)=>[...occupied].filter(([index,box])=>index!==edge.peer&&(segmentHitsBounds(u,corner,box)||segmentHitsBounds(corner,q,box))).length;
-    score+=edge.weight*(Math.abs(dx)+Math.abs(dy)+8*Number(dx!==0&&dy!==0)+12*Number(d.x*dx+d.y*dy<0)+12*Number(v.x*dx+v.y*dy>0)+16*Math.min(blockers({x:u.x,y:q.y}),blockers({x:q.x,y:u.y})));
+    score+=edge.weight*(Math.abs(dx)+Math.abs(dy)+14*Number(dx!==0&&dy!==0)+12*Number(d.x*dx+d.y*dy<0)+12*Number(v.x*dx+v.y*dy>0)+16*Math.min(blockers({x:u.x,y:q.y}),blockers({x:q.x,y:u.y})));
+   }
+   if(line&&tip){
+    const x=p.x+tip.x,y=p.y+tip.y,leg=(line.y-y)*dy;
+    const trunk={x,y:line.y};
+    score+=leg<3||x<line.left||x>line.right?176:1.75*leg+
+     ([...occupied.values()].some(box=>segmentHitsBounds({x,y},trunk,box))?65:0);
    }
    if(score<cost){cost=score;best=p;}
   }
@@ -143,10 +254,12 @@ function rotation(a:PlacedSection,vertical:boolean,byPin:Map<string,Net>,turnabl
 
 function bounds(a:PlacedSection,r:number){return sectionBounds(a.section,r,a.mirror,{...a.instance,label_padding:a.label_padding});}
 
-export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,elk:()=>Promise<LayoutElk>,hardGroup:boolean):Promise<{shape:AutoShape;elkFailed:boolean}>{
+export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,elk:()=>Promise<LayoutElk>,hardGroup:boolean,flow?:{incoming:ReadonlySet<string>;outgoing:ReadonlySet<string>;rowHeight:number}):Promise<{shape:AutoShape;elkFailed:boolean}>{
  const index=new Map(list.map((a,i)=>[a,i]));
  let best:AutoShape|undefined, bestCost=Infinity, elkFailed=false;
  const gap=7;
+ const taps=tapTargets(list,byPin);
+ const branches=hardGroup?undefined:parallelBranches(list,byPin,taps);
  function candidate(rotations:number[],boxes:Bounds[],positions:Point[],bias=1){
   if(positions.length!==list.length)return;
   const offsets=positions.map((p,i)=>({x:p.x-boxes[i].x,y:p.y-boxes[i].y}));
@@ -154,6 +267,12 @@ export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPi
   const height=Math.max(...positions.map((p,i)=>p.y+boxes[i].bottom-boxes[i].y));
   const max=Math.max(width,height),min=Math.min(width,height);
   let cost=width+height+.38*max+.12*(max-min);
+  if(flow){
+   const inputs=list.flatMap((a,i)=>flow.incoming.has(a.key)?[positions[i].x]:[]);
+   const outputs=list.flatMap((a,i)=>flow.outgoing.has(a.key)?[positions[i].x]:[]);
+   for(const input of inputs)for(const output of outputs)if(input>output)cost+=.8*(input-output+24);
+   cost+=45*Math.max(0,height-flow.rowHeight);
+  }
   cost+=10*Math.max(0,width-(PAGE.drawing.right-PAGE.drawing.x-10),height-(PAGE.drawing.bottom-PAGE.drawing.y-10));
   for(const edge of edges){
    const i=index.get(edge.from)!,j=index.get(edge.to)!;
@@ -163,7 +282,17 @@ export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPi
    const blockers=(corner:Point)=>positions.filter((o,k)=>k!==i&&k!==j&&[
     [p,corner],[corner,q]
    ].some(([u,v])=>segmentHitsBounds(u,v,{x:o.x,y:o.y,right:o.x+boxes[k].right-boxes[k].x,bottom:o.y+boxes[k].bottom-boxes[k].y}))).length;
-   cost+=(edge.weight??1)*(.85*(Math.abs(dx)+Math.abs(dy))+9*Number(dp.x*dx+dp.y*dy<-.01)+9*Number(dq.x*dx+dq.y*dy>.01)+20*Math.min(blockers({x:p.x,y:q.y}),blockers({x:q.x,y:p.y})));
+   cost+=(edge.weight??1)*(.85*(Math.abs(dx)+Math.abs(dy))+10*Number(Math.abs(dx)>.01&&Math.abs(dy)>.01)+18*Number(dp.x*dx+dp.y*dy<-.01)+18*Number(dq.x*dx+dq.y*dy>.01)+20*Math.min(blockers({x:p.x,y:q.y}),blockers({x:q.x,y:p.y})));
+  }
+  const poses=list.map((a,i)=>({...a,position:offsets[i],rotation:rotations[i]}));
+  for(const [i,tap] of taps.entries()){
+   if(!tap||tap.peers.length<2)continue;
+   const pose=poses[i],dy=pinDirection(pose,tap.pin).y;
+   if(!dy)continue;
+   const p=pinPosition(pose,tap.pin),line=throughLine(poses,tap.peers,()=>true);
+   if(!line){cost+=40;continue;}
+   const leg=(line.y-p.y)*dy;
+   cost+=leg<3||p.x<line.left||p.x>line.right?176:1.75*leg;
   }
   cost*=bias;
   if(cost<bestCost){best={rotations,offsets};bestCost=cost;}
@@ -176,8 +305,16 @@ export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPi
   // A balanced shelf is bounded and remains available when layered ELK
   // gives a pipeline longer than the page.
   if(!hardGroup){
-   const proximity=edges.length&&list.length<=80?orientedStarts(list,edges,rotations,boxes,gap):undefined;
+   const proximity=edges.length&&list.length<=80?orientedStarts(list,edges,rotations,boxes,gap,taps):undefined;
    if(proximity)candidate(rotations,boxes,proximity);
+   if(flow&&edges.length&&list.length<=80){
+    const row=orientedStarts(list,edges,rotations,boxes,gap,taps,undefined,flow.incoming);
+    if(row&&Math.max(...row.map((p,i)=>p.x+sizes[i].w))<155)candidate(rotations,boxes,row,.85);
+   }
+   if(branches&&!vertical){
+    const parallel=orientedStarts(list,edges,rotations,boxes,gap,taps,branches);
+    if(parallel)candidate(rotations,boxes,parallel,.67);
+   }
    const total=sizes.reduce((n,p)=>n+(p.w+gap)*(p.h+gap),0);
    for(const factor of [1,1.35]){
     const rowWidth=Math.max(Math.sqrt(total)*factor,...sizes.map(s=>s.w));

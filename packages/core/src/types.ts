@@ -4,11 +4,11 @@ export type Pin={number:string;x:number;y:number;side:'left'|'right'|'top'|'bott
 export type Section={section_id:string;graphics:Primitive[];pins:Pin[];sheetDrawing?:{crowded:string[]}};
 export type Variant={variant_code:string;name:string;sections:Section[]};
 export type ComponentDefinition={format_version:'1.0';component_code:string;name:string;category:string;positional_prefix:string;description?:string;rotationLocked?:boolean;physical_pins:{number:string}[];variants:Variant[]};
-export type Placement={sheet_id?:string;position?:Point;locked?:boolean;rotation?:number;autoRotation?:boolean;mirror?:boolean;relative?:boolean};
+export type Placement={sheet_id?:string;tag?:string;position?:Point;locked?:boolean;rotation?:number;autoRotation?:boolean;mirror?:boolean;relative?:boolean};
 export type Instance={id:string;component_code:string;variant_code:string;value?:string;tag?:string;designator?:string;definition_fingerprint?:string;sections:Record<string,Placement>};
 export type Terminal={instance_id:string;number:string};
 export type Net={id:string;name?:string;render:'wire'|'label'|'auto';role?:'signal'|'positive_supply'|'negative_supply'|'ground';pins:Terminal[]};
-export type Group={id:string;tag:string;sheet_id?:string;position?:Point;locked?:boolean;order?:number};
+export type Group={id:string;tag:string;sheet_id?:string;position?:Point;locked?:boolean;order?:number;flow?:'input'|'branch'|'output'|'support'};
 export type Sheet={id:string;title?:string};
 export type WireRoute={id:string;net_id:string;sheet_id:string;points:Point[];locked?:boolean};
 export type LabelPosition={peerSheet?:string;net_id:string;instance_id:string;number:string;position:Point;locked?:boolean};
@@ -28,6 +28,7 @@ export type PlacedSection={key:string;instance:Instance;section:Section;placemen
 export type Resolved={quality?:import('./quality.js').SchematicQuality;schematic:Schematic;sections:PlacedSection[];routes:WireRoute[];issues:Issue[];labels:RenderedLabel[]};
 export type RenderedLabel={net_id:string;sheet_id:string;point:Point;text:string;role?:Net['role'];pin?:Terminal;continuation?:boolean;unpaired?:boolean;peerSheet?:string;pairId?:string;approach?:'left'|'right'|'down'|'up';alignLeft?:boolean;textShift?:number};
 export type Library=ComponentDefinition[];
+export const groupTag=(a:Pick<PlacedSection,'placement'|'instance'>)=>a.placement.tag??a.instance.tag;
 
 
 export type RoutingSettings={iterations?:number;bodyClearance?:number;wireDensity?:number};

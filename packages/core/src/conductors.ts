@@ -1,4 +1,4 @@
-import {pointOnSegment, round, same} from './geometry.js';
+import {pointOnSegment, round} from './geometry.js';
 import type {Point, WireRoute} from './types.js';
 
 export type Conductor = {a:Point; b:Point; wire:WireRoute; index:number};
@@ -11,8 +11,8 @@ export function conductors(routes:readonly WireRoute[]):Conductor[]{
   const parts:Conductor[]=[];
   for(let i=1;i<points.length;i++){
    const a=points[i-1],b=points[i],last=parts.at(-1);
-   if(same(a,b))continue;
-   if(last&&same(a,last.b)&&pointOnSegment(a,last.a,b))last.b=b;
+   if(a.x===b.x&&a.y===b.y)continue;
+   if(last&&((last.a.x===a.x&&a.x===b.x)||(last.a.y===a.y&&a.y===b.y))&&pointOnSegment(a,last.a,b))last.b=b;
    else parts.push({a,b,wire,index});
   }
   return parts;

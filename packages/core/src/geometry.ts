@@ -200,7 +200,18 @@ export function intersects(a:Bounds,b:Bounds,gap=0){return a.x<b.right+gap&&a.ri
 export function inside(p:Point,b:Bounds){return p.x>b.x&&p.x<b.right&&p.y>b.y&&p.y<b.bottom;}
 export function pinPosition(s:PlacedSection,p:Pin):Point{const t=transform(p,s.rotation,s.mirror);return{x:round(t.x+s.position.x),y:round(t.y+s.position.y)};}
 export function pinDirection(s:Pick<PlacedSection,'rotation'|'mirror'>,p:Pin):Point{return transform({left:{x:-1,y:0},right:{x:1,y:0},top:{x:0,y:-1},bottom:{x:0,y:1}}[p.side],s.rotation,s.mirror);}
-export function simplify(points:Point[]):Point[]{const out:Point[]=[];for(const p of points){if(out.length&&same(out[out.length-1],p))continue;const a=out.at(-2),b=out.at(-1);if(a&&b&&((a.x===b.x&&b.x===p.x)||(a.y===b.y&&b.y===p.y)))out.pop();out.push({x:round(p.x),y:round(p.y)});}return out;}
+export function simplify(points:Point[]):Point[]{
+ const out:Point[]=[];
+ for(const raw of points){
+  const p={x:round(raw.x),y:round(raw.y)},a=out.at(-2),b=out.at(-1);
+  if(b&&p.x===b.x&&p.y===b.y)continue;
+  if(a&&b&&((a.x===b.x&&b.x===p.x)||(a.y===b.y&&b.y===p.y)))out.pop();
+  out.push(p);
+ }
+ return out;
+}
 export function pointOnSegment(p:Point,a:Point,b:Point){return (Math.abs(a.x-b.x)<.001&&Math.abs(p.x-a.x)<.001&&p.y>=Math.min(a.y,b.y)-.001&&p.y<=Math.max(a.y,b.y)+.001)||(Math.abs(a.y-b.y)<.001&&Math.abs(p.y-a.y)<.001&&p.x>=Math.min(a.x,b.x)-.001&&p.x<=Math.max(a.x,b.x)+.001);}
 
 export const WIRING_STAMP:Bounds={x:PAGE.stamp.x-1,y:PAGE.stamp.y-1,right:415,bottom:292};
+
+export const WIRING_TOP_LEFT:Bounds={x:20,y:5,right:90,bottom:19};

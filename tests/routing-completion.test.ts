@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildSchematic,emptySchematic,exportSheets,renderSheet} from '../packages/core/src/index.js';
-import {drawingTextBounds,intersects,pinPosition,placedBodyBounds,pointOnSegment,printedGraphics,segmentHitsBounds} from '../packages/core/src/geometry.js';
+import {drawingTextBounds,intersects,pinPosition,placedBodyBounds,pointOnSegment,printedGraphics,simplify,segmentHitsBounds} from '../packages/core/src/geometry.js';
 import {placementProposals,refineDrawing} from '../packages/core/src/optimization.js';
 import {mergeRoutedSheets,routeSheetBatch} from '../packages/core/src/routing.js';
+import {conductors} from '../packages/core/src/conductors.js';
 import {wireShortcuts} from '../packages/core/src/wire-shortcuts.js';
 import type {Library,Point,Schematic,WireRoute,RoutingTrial} from '../packages/core/src/types.js';
 
@@ -211,5 +212,49 @@ test('an unrelated large body cannot split a compact connector-to-input chain',a
   s.components.reverse();
   s.components.forEach((c,i)=>{c.designator='X'+(i+1);});
   s.nets.forEach(net=>net.pins.reverse());
+ }
+});
+
+test('rounding preserves both axes in a one-micron jog',async()=>{
+ const original=[{x:40,y:61.25},{x:70,y:61.25},{x:70,y:61.251},{x:95,y:61.251}];
+ assert.deepEqual(simplify(original),original);
+ const wire:WireRoute={id:'jog',net_id:'signal',sheet_id:'sheet_1',points:original};
+ assert.deepEqual(conductors([wire]).map(({a,b})=>[a,b]),original.slice(1).map((b,i)=>[original[i],b]));
+ const s=emptySchematic();
+ add(s,'a','GEN_R',{x:40,y:60});add(s,'b','GEN_R',{x:100,y:60.001});
+ s.nets=[{id:'signal',render:'wire',pins:[{instance_id:'a',number:'2'},{instance_id:'b',number:'1'}]}];
+ const r=await buildSchematic(s,lib);
+ assert.deepEqual(r.issues,[]);
+ assert.ok(r.routes.every(w=>w.points.slice(1).every((p,i)=>p.x===w.points[i].x||p.y===w.points[i].y)));
+});
+
+test('rail taps approach a horizontal signal from the side their pin faces',async()=>{
+ for(const side of ['bottom','top'] as const){
+  const tap=model('TAP',10,5);
+  const section=tap.variants[0].sections[0];
+  tap.physical_pins.push({number:'3'});
+  section.pins.push({number:'3',x:5,y:side==='bottom'?17:-12,side,length:12});
+  const s=emptySchematic();
+  s.layout.settings={iterations:1};
+  add(s,'source','GEN_R');add(s,'load','GEN_R');add(s,'tap','TAP');
+  s.nets=[
+   {id:'signal',render:'wire',pins:[{instance_id:'source',number:'2'},{instance_id:'load',number:'1'},{instance_id:'tap',number:'3'}]},
+   {id:'positive',role:'positive_supply',render:'label',pins:[{instance_id:'tap',number:'1'}]},
+   {id:'negative',role:'negative_supply',render:'label',pins:[{instance_id:'tap',number:'2'}]}
+  ];
+  const r=await buildSchematic(s,[...lib,tap]);
+  assert.deepEqual(r.issues,[], JSON.stringify({side,sections:r.sections.map(a=>[a.key,a.position,a.rotation]),routes:r.routes}));
+  const a=r.sections.find(a=>a.instance.id==='tap')!;
+  const tip=pinPosition(a,a.section.pins.find(p=>p.number==='3')!);
+  const branch=r.routes.find(w=>w.net_id==='signal'&&w.points[0].x===tip.x&&w.points[0].y===tip.y)!;
+  assert.ok(branch);
+  assert.equal(branch.points.length,2);
+  assert.equal(branch.points[1].x,tip.x);
+  assert.ok((branch.points[1].y-tip.y)*(side==='bottom'?1:-1)>0);
+  assert.ok(Math.abs(branch.points[1].y-tip.y)<25);
+  const locked={x:180,y:170};
+  s.components[2].sections.BODY={sheet_id:'sheet_1',position:locked,locked:true,rotation:0};
+  const fixed=await buildSchematic(s,[...lib,tap],{reflow:true});
+  assert.deepEqual(fixed.sections.find(a=>a.instance.id==='tap')?.position,locked);
  }
 });

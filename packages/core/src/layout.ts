@@ -1,6 +1,7 @@
+import {groupTag} from './types.js';
 import type {ComponentDefinition,Instance,Library,PlacedSection,Resolved,Schematic,Issue,Placement,Point,RoutingTrace} from './types.js';
 import {expandRepeats,isRotationLocked,validateSchematic} from './validation.js';
-import {PAGE,placedBounds,sectionBounds,sheetSection,intersects,round,pinPosition,pinDirection,printedSectionParts,segmentHitsBounds,type Bounds} from './geometry.js';
+import {PAGE,WIRING_TOP_LEFT,placedBounds,sectionBounds,sheetSection,intersects,round,pinPosition,pinDirection,printedSectionParts,segmentHitsBounds,type Bounds} from './geometry.js';
 import {standardBuiltInSymbol} from './gost-symbols.js';
 import {MAX_SCHEMATIC_SHEETS} from './schemas.js';
 import {chooseAutoShape,compactOrigins,pinNets,placementGroups,localEdges,type LayoutElk} from './auto-placement.js';
@@ -28,7 +29,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   const anchored=new Set([...s.nets.filter(n=>lockedNets.has(n.id)).flatMap(n=>n.pins.map(p=>p.instance_id)),...(s.layout.labels??[]).map(l=>l.instance_id)]);
   const fixedGroups=new Set(s.groups.filter(g=>g.locked&&g.position).map(g=>g.tag));
   for(const c of s.components)for(const p of Object.values(c.sections)){
-   if(anchored.has(c.id)||c.tag&&fixedGroups.has(c.tag)){if(p.position)reflowAnchors.add(p);}
+   if(anchored.has(c.id)||fixedGroups.has(p.tag??c.tag??'')){if(p.position)reflowAnchors.add(p);}
    else if(!p.locked){
     delete p.position;
     if(p.autoRotation){delete p.rotation;delete p.autoRotation;}
@@ -42,7 +43,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  const where=new Map<string,string>();
  for(const c of s.components){
   const variant=lib.find(d=>d.component_code===c.component_code)?.variants.find(v=>v.variant_code===c.variant_code);
-  for(const sec of variant?.sections??[]){const sh=c.sections[sec.section_id]?.sheet_id??groupSheets.get(c.tag??'');if(sh)for(const p of sec.pins)where.set(c.id+'\0'+p.number,sh);}
+  for(const sec of variant?.sections??[]){const p=c.sections[sec.section_id];const sh=p?.sheet_id??groupSheets.get(p?.tag??c.tag??'');if(sh)for(const p of sec.pins)where.set(c.id+'\0'+p.number,sh);}
  }
  const pageCount=new Map(s.nets.map(n=>[n,new Set(n.pins.map(p=>where.get(p.instance_id+'\0'+p.number)).filter(Boolean)).size]));
  const widths=new Map<string,number>();
@@ -55,16 +56,25 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   return width;
  }
  const sections:PlacedSection[]=[];
- for(const c of s.components){const d=lib.find(d=>d.component_code===c.component_code)!;const f=fingerprint(d);if(c.definition_fingerprint&&c.definition_fingerprint!==f)issues.push({severity:'warning',code:'DEFINITION_CHANGED',message:`${c.designator}: библиотечное определение изменено; используется текущее`});c.definition_fingerprint=f;const v=d.variants.find(v=>v.variant_code===c.variant_code)!;for(const sourceSection of v.sections){const section=sheetSection(sourceSection);const p=c.sections[section.section_id]??{};c.sections[section.section_id]=p;const group=s.groups.find(g=>g.tag===c.tag);if(group?.locked&&group.position&&p.position)p.locked=true;const pos=p.position?{x:p.position.x+(p.relative?(group?.position?.x??0):0),y:p.position.y+(p.relative?(group?.position?.y??0):0)}:{x:0,y:0};const label_padding:Partial<Record<'left'|'right'|'top'|'bottom',number>>={};for(const pin of section.pins){const net=byPin.get(c.id+'\0'+pin.number);if(!net||net.render==='wire'&&net.pins.length>1)continue;const extent=labelExtent(net);if(pin.side==='left'||pin.side==='right')label_padding[pin.side]=Math.max(label_padding[pin.side]??0,extent);else{label_padding[pin.side]=Math.max(label_padding[pin.side]??0,net.role==='ground'?9:12);}}const b=sectionBounds(section,p.rotation,p.mirror,{...c,label_padding});sections.push({label_padding,key:`${c.id}/${section.section_id}`,instance:c,section,placement:p,sheet_id:p.sheet_id??group?.sheet_id??'',position:pos,rotation:p.rotation??0,mirror:p.mirror??false,width:b.right-b.x,height:b.bottom-b.y});}}
+ for(const c of s.components){const d=lib.find(d=>d.component_code===c.component_code)!;const f=fingerprint(d);if(c.definition_fingerprint&&c.definition_fingerprint!==f)issues.push({severity:'warning',code:'DEFINITION_CHANGED',message:`${c.designator}: библиотечное определение изменено; используется текущее`});c.definition_fingerprint=f;const v=d.variants.find(v=>v.variant_code===c.variant_code)!;for(const sourceSection of v.sections){const section=sheetSection(sourceSection);const p=c.sections[section.section_id]??{};c.sections[section.section_id]=p;const group=s.groups.find(g=>g.tag===(p.tag??c.tag));if(group?.locked&&group.position&&p.position)p.locked=true;const pos=p.position?{x:p.position.x+(p.relative?(group?.position?.x??0):0),y:p.position.y+(p.relative?(group?.position?.y??0):0)}:{x:0,y:0};const label_padding:Partial<Record<'left'|'right'|'top'|'bottom',number>>={};for(const pin of section.pins){const net=byPin.get(c.id+'\0'+pin.number);if(!net||net.render==='wire'&&net.pins.length>1)continue;const extent=labelExtent(net);if(pin.side==='left'||pin.side==='right')label_padding[pin.side]=Math.max(label_padding[pin.side]??0,extent);else{label_padding[pin.side]=Math.max(label_padding[pin.side]??0,net.role==='ground'?9:12);}}const b=sectionBounds(section,p.rotation,p.mirror,{...c,label_padding});sections.push({label_padding,key:`${c.id}/${section.section_id}`,instance:c,section,placement:p,sheet_id:p.sheet_id??group?.sheet_id??'',position:pos,rotation:p.rotation??0,mirror:p.mirror??false,width:b.right-b.x,height:b.bottom-b.y});}}
  // Never move an imported position, manual wire endpoint or explicit label
  // anchor during feedback. Reflow above deliberately releases only soft poses.
  const handNets=new Set(s.layout.routes.filter(r=>r.locked).map(r=>r.net_id));
  const anchoredIds=new Set([...s.nets.filter(n=>handNets.has(n.id)).flatMap(n=>n.pins.map(p=>p.instance_id)),...(s.layout.labels??[]).map(l=>l.instance_id)]);
  const fixedTags=new Set(s.groups.filter(g=>g.locked).map(g=>g.tag));
- const movable=new Set(sections.filter(a=>!a.placement.position&&!a.placement.locked&&!anchoredIds.has(a.instance.id)&&!fixedTags.has(a.instance.tag??'')).map(a=>a.key));
+ const movable=new Set(sections.filter(a=>!a.placement.position&&!a.placement.locked&&!anchoredIds.has(a.instance.id)&&!fixedTags.has(groupTag(a)??'')).map(a=>a.key));
  const turnable=new Set(sections.filter(a=>a.placement.rotation===undefined&&!isRotationLocked(lib.find(d=>d.component_code===a.instance.component_code)!,a.section)).map(a=>a.key));
  const assigned=sections.filter(a=>(a.placement.locked||reflowAnchors.has(a.placement))&&a.placement.position);for(const a of assigned)if(!a.sheet_id)a.sheet_id=s.sheets[0].id;
- const unplaced=sections.filter(a=>!assigned.includes(a)),groups=placementGroups(unplaced,s.nets);
+ const unplaced=sections.filter(a=>!assigned.includes(a));
+ const groupsByTag=new Map<string,Schematic['groups'][number]>();
+ for(const group of s.groups)if(!groupsByTag.has(group.tag))groupsByTag.set(group.tag,group);
+ const flowOrder={input:0,branch:1,output:2,support:3};
+ const groupOf=(a:PlacedSection)=>groupsByTag.get(groupTag(a)??'');
+ const groups=placementGroups(unplaced,s.nets).sort((a,b)=>{
+  const left=groupOf(a[0]),right=groupOf(b[0]);
+  return (left?.flow===undefined?4:flowOrder[left.flow])-(right?.flow===undefined?4:flowOrder[right.flow])||
+   (left?.order??Infinity)-(right?.order??Infinity);
+ });
  let elk:Promise<LayoutElk>|undefined;
  const getElk=()=>elk??=createElk();
  const coarse=compactOrigins(5,350,250),fine=compactOrigins(5,395,265);
@@ -124,12 +134,12 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   pinRooms.set(a,{rotation:a.rotation,choices});return choices;
  }
  const hardBounds=(a:PlacedSection,p:Point)=>placedBounds({...a,label_padding:undefined,position:p},2.5);
- const inField=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.y>=PAGE.drawing.y&&b.right<=PAGE.drawing.right&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,stamp);
+ const inField=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.y>=PAGE.drawing.y&&b.right<=PAGE.drawing.right&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,stamp)&&!intersects(b,WIRING_TOP_LEFT);
  function roomForPorts(a:PlacedSection,position:Point,obstacles:Bounds[]){
   const ink=[...obstacles,...printedSectionParts({...a,position})];
   return portChoices(a).every(options=>options.some(candidate=>candidate.every(box=>{
    const b={x:box.x+position.x,y:box.y+position.y,right:box.right+position.x,bottom:box.bottom+position.y};
-   return b.x>=20&&b.y>=5&&b.right<=415&&b.bottom<=292&&!intersects(b,stamp)&&!ink.some(o=>intersects(b,o));
+   return b.x>=20&&b.y>=5&&b.right<=415&&b.bottom<=292&&!intersects(b,stamp)&&!intersects(b,WIRING_TOP_LEFT)&&!ink.some(o=>intersects(b,o));
   })));
  }
  function free(a:PlacedSection,sheet:string,pos:Point,reserve:boolean|'ports'=true){
@@ -234,8 +244,21 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  // Valid soft positions are retained first; invalid hints remain eligible for relocation.
  const list=rawList.filter(a=>{if(a.placement.position&&free(a,a.sheet_id||s.sheets[0].id,a.position)){a.sheet_id||=s.sheets[0].id;assigned.push(a);return false;}return true;});if(!list.length)continue;
  const edges=localEdges(list,s.nets);
- const group=s.groups.find(g=>g.tag===list[0].instance.tag),target=list[0].sheet_id;
- const {shape,elkFailed}=await chooseAutoShape(list,edges,byPin,turnable,getElk,!!(group?.locked&&group.position));
+ const group=groupOf(list[0]),target=list[0].sheet_id;
+ const incoming=new Set<string>(),outgoing=new Set<string>();
+ if(group?.flow==='branch'){
+  const own=new Set(list);
+  const local=sections.filter(a=>a.sheet_id===target&&(own.has(a)||groupOf(a)?.flow==='input'||groupOf(a)?.flow==='output'));
+  for(const edge of localEdges(local,s.nets)){
+   if(own.has(edge.from)===own.has(edge.to))continue;
+   const [a,peer]=own.has(edge.from)?[edge.from,edge.to]:[edge.to,edge.from];
+   (groupOf(peer)?.flow==='input'?incoming:outgoing).add(a.key);
+  }
+ }
+ const {shape,elkFailed}=await chooseAutoShape(list,edges,byPin,turnable,getElk,!!(group?.locked&&group.position),
+  group?.flow==='branch'?{incoming,outgoing,rowHeight:
+   (stamp.y-WIRING_TOP_LEFT.bottom-12)/Math.max(1,groups.filter(items=>
+    items[0].sheet_id===target&&groupOf(items[0])?.flow==='branch').length)}:undefined);
  if(elkFailed)issues.push({severity:'warning',code:'LAYOUT_FALLBACK',message:'ELK не смог построить один из вариантов; использован доступный вариант раскладки'});
  const {offsets,rotations}=shape;
  list.forEach((a,i)=>{
@@ -263,6 +286,32 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   return a.x===b.x?between(a.x,box.x,box.right)&&Math.max(a.y,b.y)>box.y&&Math.min(a.y,b.y)<box.bottom:
    between(a.y,box.y,box.bottom)&&Math.max(a.x,b.x)>box.x&&Math.min(a.x,b.x)<box.right;
  }
+ // Reserve the main drawing field for annotated flow before filling support space.
+ const flow=group?.flow;
+ const localGroups=target?groups.filter(items=>items[0].sheet_id===target):[];
+ const inlet=localGroups.find(items=>groupOf(items[0])?.flow==='input');
+ const lanes=localGroups.filter(items=>groupOf(items[0])?.flow==='branch');
+ const area=list.reduce((a,section,i)=>{
+  const b=boundsAt(section,offsets[i]);
+  return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),right:Math.max(a.right,b.right),bottom:Math.max(a.bottom,b.bottom)};
+ },{x:Infinity,y:Infinity,right:-Infinity,bottom:-Infinity});
+ let preferred:Point|undefined;
+ if(flow&&target&&inlet&&lanes.length){
+  const left=PAGE.drawing.x,right=PAGE.drawing.right;
+  const top=WIRING_TOP_LEFT.bottom+2,bottom=stamp.y-1;
+  const edges=assigned.filter(a=>inlet.includes(a)).map(a=>boundsAt(a,a.position).right);
+  const inputRight=edges.length?Math.max(...edges):left;
+  const mid=(top+bottom)/2;
+  const width=area.right-area.x,height=area.bottom-area.y;
+  const lane=lanes.findIndex(items=>items===rawList);
+  const x=flow==='input'||flow==='support'?left+4:flow==='output'?right-width-4:
+   Math.min(right-width-32,Math.max(left+(right-left)*.37,inputRight+6));
+  const y=flow==='input'?top:flow==='output'?mid-height/2:flow==='support'?bottom-height*.3:
+   top+(bottom-top)*(lane+.5)/lanes.length-height/2;
+  preferred={x:x-area.x,y:Math.max(top,y)-area.y};
+ }
+ const flowCost=(p:Point)=>preferred?(flow==='support'?1.5:5)*Math.abs(p.x-preferred.x)+
+  (flow==='branch'?6:2.5)*Math.abs(p.y-preferred.y):0;
  let winner:{sheet:string;poses:{x:number;y:number}[];score:number}|undefined;
  for(const sheet of candidates){
   const hint=group?.position;const origins=hint?[hint]:[];
@@ -270,7 +319,10 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
    const o=offsets[link.index],x=link.to.x-o.x-link.x,y=link.to.y-o.y-link.y;
    for(const [dx,dy] of [[-18,0],[18,0],[0,-18],[0,18],[-26,0],[26,0],[0,-26],[0,26]])origins.push({x:x+dx,y:y+dy});
   }
-  origins.push(...coarse);
+  if(preferred){
+   origins.unshift(preferred);
+   origins.push(...coarse.slice().sort((a,b)=>flowCost(a)-flowCost(b)));
+  }else origins.push(...coarse);
   const obstacles=links.some(l=>l.sheet===sheet)?assigned.filter(a=>a.sheet_id===sheet).map(a=>({key:a.key,box:boundsAt(a,a.position)})):[];
   let scanned=0;
   for(const origin of origins){
@@ -282,9 +334,9 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
      const crossings=(corner:{x:number;y:number})=>obstacles.filter(o=>o.key!==l.owner&&(legHits(from,corner,o.box)||legHits(corner,to,o.box))).length;
      const blocked=Math.min(crossings({x:from.x,y:to.y}),crossings({x:to.x,y:from.y}));
      return n+Math.abs(from.x-to.x)+Math.abs(from.y-to.y)+12*blocked;
-    },0);
+    },flowCost(origin));
     if(!winner||score<winner.score)winner={sheet,poses,score};
-    if(++scanned>=(links.length?8:1))break;
+    if(++scanned>=(links.length||preferred?12:1))break;
    }
    if(group?.locked&&hint)break;
   }
@@ -329,7 +381,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  }
  }
  const placed=sections.filter(a=>assigned.includes(a));
- for(const a of placed){const group=s.groups.find(g=>g.tag===a.instance.tag);const p=a.placement;p.sheet_id=a.sheet_id;if(a.rotation!==(p.rotation??0)){p.rotation=a.rotation;p.autoRotation=true;}if(p.relative&&group?.position)p.position={x:round(a.position.x-group.position.x),y:round(a.position.y-group.position.y)};else{p.position={...a.position};delete p.relative;}}
+ for(const a of placed){const group=groupOf(a);const p=a.placement;p.sheet_id=a.sheet_id;if(a.rotation!==(p.rotation??0)){p.rotation=a.rotation;p.autoRotation=true;}if(p.relative&&group?.position)p.position={x:round(a.position.x-group.position.x),y:round(a.position.y-group.position.y)};else{p.position={...a.position};delete p.relative;}}
  const routed=await (route?route(s,placed):routeSchematic(s,placed,trace));
  return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable,trace);
 }

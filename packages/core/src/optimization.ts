@@ -1,10 +1,10 @@
 import {conductors,physicalPinKey} from './conductors.js';
 import {auditConnections} from './connections.js';
-import {PAGE,WIRING_STAMP,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
+import {PAGE,WIRING_STAMP,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
 import {localEdges} from './auto-placement.js';
 import {measureQuality,betterQuality} from './quality.js';
 import {mergeRoutedSheets,routeSheetBatch,labelBounds,labelMarkBounds,type RoutedSheets} from './routing.js';
-import {routingSettings,type PlacedSection,type Point,type Pin,type Issue,type Resolved,type Schematic,type RoutingTrace} from './types.js';
+import {groupTag,routingSettings,type PlacedSection,type Point,type Pin,type Issue,type Resolved,type Schematic,type RoutingTrace} from './types.js';
 
 const key=(id:string,pin:string)=>id+'\0'+pin;
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
@@ -59,7 +59,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  }
  const boxes=r.sections.map(s=>placedBounds({...s,label_padding:undefined},2.5));
  const choices:Move[]=[],considered=new Set<string>();
- const insideSheet=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.right<=PAGE.drawing.right&&b.y>=PAGE.drawing.y&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,title);
+ const insideSheet=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.right<=PAGE.drawing.right&&b.y>=PAGE.drawing.y&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,title)&&!intersects(b,WIRING_TOP_LEFT);
  const localSections=new Map<string,number[]>();
  r.sections.forEach((a,i)=>{const list=localSections.get(a.sheet_id)??[];list.push(i);localSections.set(a.sheet_id,list);});
  const environment=new Map([...localSections].map(([sheet,indices])=>[sheet,JSON.stringify(indices.map(i=>[r.sections[i].key,r.sections[i].position,r.sections[i].rotation]))]));
@@ -289,7 +289,7 @@ export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issu
     a.position=pose.position;a.rotation=pose.rotation;
     a.placement.position={...pose.position};
     if(a.placement.relative){
-     const base=s.groups.find(g=>g.tag===a.instance.tag)?.position;
+     const base=s.groups.find(g=>g.tag===groupTag(a))?.position;
      if(base)a.placement.position={x:round(a.position.x-base.x),y:round(a.position.y-base.y)};
     }
     if(pose.rotation!==best.sections[pose.index].rotation){

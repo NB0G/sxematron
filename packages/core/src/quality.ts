@@ -1,3 +1,4 @@
+import {groupTag} from './types.js';
 import {PAGE,placedBodyBounds,placedBounds,pinDirection,pinPosition,round,segmentHitsBounds} from './geometry.js';
 import {distance,physicalPinKey} from './conductors.js';
 import {localEdges} from './auto-placement.js';
@@ -68,9 +69,11 @@ export function measureQuality(r:Resolved,audit=auditConnections(r)){
   }
  }
  const groups=new Map<string,typeof r.sections>();
- for(const a of r.sections)if(a.instance.tag){
-  const list=groups.get(a.instance.tag)??[];
-  list.push(a);groups.set(a.instance.tag,list);
+ for(const a of r.sections){
+  const tag=groupTag(a);
+  if(!tag)continue;
+  const list=groups.get(tag)??[];
+  list.push(a);groups.set(tag,list);
  }
  let blockFragmentation=0;
  for(const members of groups.values()){

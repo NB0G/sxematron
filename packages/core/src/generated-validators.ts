@@ -1559,7 +1559,7 @@ function validate10(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 var validateSchematicJson = validate13;
-var schema13 = { "$id": "https://gost-schematic.local/schemas/schematic.json", "type": "object", "additionalProperties": false, "properties": { "format_version": { "const": "1.0" }, "document": { "type": "object", "additionalProperties": false, "properties": { "title": { "type": "string", "maxLength": 2e3 }, "designation": { "type": "string", "maxLength": 2e3 }, "author": { "type": "string", "maxLength": 2e3 }, "checked": { "type": "string", "maxLength": 2e3 }, "approved": { "type": "string", "maxLength": 2e3 }, "organization": { "type": "string", "maxLength": 2e3 }, "date": { "type": "string", "maxLength": 2e3 } }, "required": ["title", "designation"] }, "sheets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "title": { "type": "string", "maxLength": 2e3 } }, "required": ["id"] }, "maxItems": 200, "minItems": 1 }, "groups": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "tag": { "type": "string", "maxLength": 2e3 }, "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" }, "order": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["id", "tag"] }, "maxItems": 2e3, "minItems": 0 }, "components": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "component_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "variant_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "value": { "type": "string", "maxLength": 2e3 }, "tag": { "type": "string", "maxLength": 2e3 }, "designator": { "type": "string", "pattern": "^[A-Z\u0410-\u042F]+[1-9][0-9]*$", "maxLength": 30 }, "definition_fingerprint": { "type": "string", "maxLength": 2e3 }, "sections": { "type": "object", "maxProperties": 1e3, "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" }, "rotation": { "type": "number", "enum": [0, 90, 180, 270] }, "autoRotation": { "type": "boolean" }, "mirror": { "type": "boolean" }, "relative": { "type": "boolean" } }, "required": [] } } }, "required": ["id", "component_code", "variant_code", "sections"] }, "maxItems": 5e3, "minItems": 0 }, "nets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "name": { "type": "string", "maxLength": 2e3 }, "render": { "enum": ["wire", "label", "auto"] }, "role": { "enum": ["signal", "positive_supply", "negative_supply", "ground"] }, "pins": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 } }, "required": ["instance_id", "number"] }, "maxItems": 1e4, "minItems": 1 } }, "required": ["id", "render", "pins"] }, "maxItems": 1e4, "minItems": 0 }, "templates": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "components": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "component_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "variant_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "value": { "type": "string", "maxLength": 2e3 }, "tag": { "type": "string", "maxLength": 2e3 }, "designator": { "type": "string", "pattern": "^[A-Z\u0410-\u042F]+[1-9][0-9]*$", "maxLength": 30 }, "definition_fingerprint": { "type": "string", "maxLength": 2e3 }, "sections": { "type": "object", "maxProperties": 1e3, "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" }, "rotation": { "type": "number", "enum": [0, 90, 180, 270] }, "autoRotation": { "type": "boolean" }, "mirror": { "type": "boolean" }, "relative": { "type": "boolean" } }, "required": [] } } }, "required": ["id", "component_code", "variant_code", "sections"] }, "maxItems": 5e3, "minItems": 0 }, "nets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "name": { "type": "string", "maxLength": 2e3 }, "render": { "enum": ["wire", "label", "auto"] }, "role": { "enum": ["signal", "positive_supply", "negative_supply", "ground"] }, "pins": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 } }, "required": ["instance_id", "number"] }, "maxItems": 1e4, "minItems": 1 } }, "required": ["id", "render", "pins"] }, "maxItems": 1e4, "minItems": 0 }, "ports": { "type": "object", "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "maxProperties": 1e3, "additionalProperties": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 } }, "required": ["instance_id", "number"] }, "maxItems": 1e3, "minItems": 1 } } }, "required": ["id", "components", "nets", "ports"] }, "maxItems": 100, "minItems": 0 }, "repeat_instances": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "template_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "count": { "type": "integer", "minimum": 1, "maximum": 100 }, "tag": { "type": "string", "maxLength": 2e3 }, "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "connections": { "type": "object", "maxProperties": 1e3, "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" } } }, "required": ["id", "template_id", "count"] }, "maxItems": 100, "minItems": 0 }, "layout": { "type": "object", "additionalProperties": false, "properties": { "settings": { "type": "object", "additionalProperties": false, "properties": { "iterations": { "type": "integer", "minimum": 1, "maximum": 8 }, "bodyClearance": { "type": "number", "minimum": 0.5, "maximum": 5 }, "wireDensity": { "type": "number", "minimum": 0, "maximum": 100 } }, "required": [] }, "mode": { "const": "mixed" }, "unit": { "const": "mm" }, "routes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "net_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "points": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "maxItems": 2e3, "minItems": 2 }, "locked": { "type": "boolean" } }, "required": ["id", "net_id", "sheet_id", "points"] }, "maxItems": 2e4, "minItems": 0 }, "labels": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "peerSheet": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "net_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" } }, "required": ["net_id", "instance_id", "number", "position"] }, "maxItems": 2e4, "minItems": 0 } }, "required": ["mode", "unit", "routes"] } }, "required": ["format_version", "document", "sheets", "groups", "components", "nets", "layout"] };
+var schema13 = { "$id": "https://gost-schematic.local/schemas/schematic.json", "type": "object", "additionalProperties": false, "properties": { "format_version": { "const": "1.0" }, "document": { "type": "object", "additionalProperties": false, "properties": { "title": { "type": "string", "maxLength": 2e3 }, "designation": { "type": "string", "maxLength": 2e3 }, "author": { "type": "string", "maxLength": 2e3 }, "checked": { "type": "string", "maxLength": 2e3 }, "approved": { "type": "string", "maxLength": 2e3 }, "organization": { "type": "string", "maxLength": 2e3 }, "date": { "type": "string", "maxLength": 2e3 } }, "required": ["title", "designation"] }, "sheets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "title": { "type": "string", "maxLength": 2e3 } }, "required": ["id"] }, "maxItems": 200, "minItems": 1 }, "groups": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "tag": { "type": "string", "maxLength": 2e3 }, "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" }, "order": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "flow": { "enum": ["input", "branch", "output", "support"] } }, "required": ["id", "tag"] }, "maxItems": 2e3, "minItems": 0 }, "components": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "component_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "variant_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "value": { "type": "string", "maxLength": 2e3 }, "tag": { "type": "string", "maxLength": 2e3 }, "designator": { "type": "string", "pattern": "^[A-Z\u0410-\u042F]+[1-9][0-9]*$", "maxLength": 30 }, "definition_fingerprint": { "type": "string", "maxLength": 2e3 }, "sections": { "type": "object", "maxProperties": 1e3, "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "tag": { "type": "string", "maxLength": 2e3 }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" }, "rotation": { "type": "number", "enum": [0, 90, 180, 270] }, "autoRotation": { "type": "boolean" }, "mirror": { "type": "boolean" }, "relative": { "type": "boolean" } }, "required": [] } } }, "required": ["id", "component_code", "variant_code", "sections"] }, "maxItems": 5e3, "minItems": 0 }, "nets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "name": { "type": "string", "maxLength": 2e3 }, "render": { "enum": ["wire", "label", "auto"] }, "role": { "enum": ["signal", "positive_supply", "negative_supply", "ground"] }, "pins": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 } }, "required": ["instance_id", "number"] }, "maxItems": 1e4, "minItems": 1 } }, "required": ["id", "render", "pins"] }, "maxItems": 1e4, "minItems": 0 }, "templates": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "components": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "component_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "variant_code": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "value": { "type": "string", "maxLength": 2e3 }, "tag": { "type": "string", "maxLength": 2e3 }, "designator": { "type": "string", "pattern": "^[A-Z\u0410-\u042F]+[1-9][0-9]*$", "maxLength": 30 }, "definition_fingerprint": { "type": "string", "maxLength": 2e3 }, "sections": { "type": "object", "maxProperties": 1e3, "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "additionalProperties": { "type": "object", "additionalProperties": false, "properties": { "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "tag": { "type": "string", "maxLength": 2e3 }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" }, "rotation": { "type": "number", "enum": [0, 90, 180, 270] }, "autoRotation": { "type": "boolean" }, "mirror": { "type": "boolean" }, "relative": { "type": "boolean" } }, "required": [] } } }, "required": ["id", "component_code", "variant_code", "sections"] }, "maxItems": 5e3, "minItems": 0 }, "nets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "name": { "type": "string", "maxLength": 2e3 }, "render": { "enum": ["wire", "label", "auto"] }, "role": { "enum": ["signal", "positive_supply", "negative_supply", "ground"] }, "pins": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 } }, "required": ["instance_id", "number"] }, "maxItems": 1e4, "minItems": 1 } }, "required": ["id", "render", "pins"] }, "maxItems": 1e4, "minItems": 0 }, "ports": { "type": "object", "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "maxProperties": 1e3, "additionalProperties": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 } }, "required": ["instance_id", "number"] }, "maxItems": 1e3, "minItems": 1 } } }, "required": ["id", "components", "nets", "ports"] }, "maxItems": 100, "minItems": 0 }, "repeat_instances": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "template_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "count": { "type": "integer", "minimum": 1, "maximum": 100 }, "tag": { "type": "string", "maxLength": 2e3 }, "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "connections": { "type": "object", "maxProperties": 1e3, "propertyNames": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" } } }, "required": ["id", "template_id", "count"] }, "maxItems": 100, "minItems": 0 }, "layout": { "type": "object", "additionalProperties": false, "properties": { "settings": { "type": "object", "additionalProperties": false, "properties": { "iterations": { "type": "integer", "minimum": 1, "maximum": 8 }, "bodyClearance": { "type": "number", "minimum": 0.5, "maximum": 5 }, "wireDensity": { "type": "number", "minimum": 0, "maximum": 100 } }, "required": [] }, "mode": { "const": "mixed" }, "unit": { "const": "mm" }, "routes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "net_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "sheet_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "points": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "maxItems": 2e3, "minItems": 2 }, "locked": { "type": "boolean" } }, "required": ["id", "net_id", "sheet_id", "points"] }, "maxItems": 2e4, "minItems": 0 }, "labels": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "peerSheet": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "net_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "instance_id": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9_:.~-]+$" }, "number": { "type": "string", "minLength": 1, "maxLength": 20 }, "position": { "type": "object", "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": -1e4, "maximum": 1e4 }, "y": { "type": "number", "minimum": -1e4, "maximum": 1e4 } }, "required": ["x", "y"] }, "locked": { "type": "boolean" } }, "required": ["net_id", "instance_id", "number", "position"] }, "maxItems": 2e4, "minItems": 0 } }, "required": ["mode", "unit", "routes"] } }, "required": ["format_version", "document", "sheets", "groups", "components", "nets", "layout"] };
 var pattern11 = new RegExp("^[A-Z\u0410-\u042F]+[1-9][0-9]*$", "u");
 function validate13(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
   ;
@@ -2018,7 +2018,7 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
               errors++;
             }
             for (const key3 in data14) {
-              if (!(key3 === "id" || key3 === "tag" || key3 === "sheet_id" || key3 === "position" || key3 === "locked" || key3 === "order")) {
+              if (!(key3 === "id" || key3 === "tag" || key3 === "sheet_id" || key3 === "position" || key3 === "locked" || key3 === "order" || key3 === "flow")) {
                 const err43 = { instancePath: instancePath + "/groups/" + i1, schemaPath: "#/properties/groups/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key3 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
                   vErrors = [err43];
@@ -2276,40 +2276,43 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
             }
+            if (data14.flow !== void 0) {
+              let data23 = data14.flow;
+              if (!(data23 === "input" || data23 === "branch" || data23 === "output" || data23 === "support")) {
+                const err68 = { instancePath: instancePath + "/groups/" + i1 + "/flow", schemaPath: "#/properties/groups/items/properties/flow/enum", keyword: "enum", params: { allowedValues: schema13.properties.groups.items.properties.flow.enum }, message: "must be equal to one of the allowed values" };
+                if (vErrors === null) {
+                  vErrors = [err68];
+                } else {
+                  vErrors.push(err68);
+                }
+                errors++;
+              }
+            }
           } else {
-            const err68 = { instancePath: instancePath + "/groups/" + i1, schemaPath: "#/properties/groups/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err69 = { instancePath: instancePath + "/groups/" + i1, schemaPath: "#/properties/groups/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err68];
+              vErrors = [err69];
             } else {
-              vErrors.push(err68);
+              vErrors.push(err69);
             }
             errors++;
           }
         }
       } else {
-        const err69 = { instancePath: instancePath + "/groups", schemaPath: "#/properties/groups/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err70 = { instancePath: instancePath + "/groups", schemaPath: "#/properties/groups/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err69];
+          vErrors = [err70];
         } else {
-          vErrors.push(err69);
+          vErrors.push(err70);
         }
         errors++;
       }
     }
     if (data.components !== void 0) {
-      let data23 = data.components;
-      if (Array.isArray(data23)) {
-        if (data23.length > 5e3) {
-          const err70 = { instancePath: instancePath + "/components", schemaPath: "#/properties/components/maxItems", keyword: "maxItems", params: { limit: 5e3 }, message: "must NOT have more than 5000 items" };
-          if (vErrors === null) {
-            vErrors = [err70];
-          } else {
-            vErrors.push(err70);
-          }
-          errors++;
-        }
-        if (data23.length < 0) {
-          const err71 = { instancePath: instancePath + "/components", schemaPath: "#/properties/components/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+      let data24 = data.components;
+      if (Array.isArray(data24)) {
+        if (data24.length > 5e3) {
+          const err71 = { instancePath: instancePath + "/components", schemaPath: "#/properties/components/maxItems", keyword: "maxItems", params: { limit: 5e3 }, message: "must NOT have more than 5000 items" };
           if (vErrors === null) {
             vErrors = [err71];
           } else {
@@ -2317,21 +2320,21 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
           }
           errors++;
         }
-        const len2 = data23.length;
+        if (data24.length < 0) {
+          const err72 = { instancePath: instancePath + "/components", schemaPath: "#/properties/components/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+          if (vErrors === null) {
+            vErrors = [err72];
+          } else {
+            vErrors.push(err72);
+          }
+          errors++;
+        }
+        const len2 = data24.length;
         for (let i2 = 0; i2 < len2; i2++) {
-          let data24 = data23[i2];
-          if (data24 && typeof data24 == "object" && !Array.isArray(data24)) {
-            if (data24.id === void 0) {
-              const err72 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
-              if (vErrors === null) {
-                vErrors = [err72];
-              } else {
-                vErrors.push(err72);
-              }
-              errors++;
-            }
-            if (data24.component_code === void 0) {
-              const err73 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "component_code" }, message: "must have required property 'component_code'" };
+          let data25 = data24[i2];
+          if (data25 && typeof data25 == "object" && !Array.isArray(data25)) {
+            if (data25.id === void 0) {
+              const err73 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
               if (vErrors === null) {
                 vErrors = [err73];
               } else {
@@ -2339,8 +2342,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
               }
               errors++;
             }
-            if (data24.variant_code === void 0) {
-              const err74 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "variant_code" }, message: "must have required property 'variant_code'" };
+            if (data25.component_code === void 0) {
+              const err74 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "component_code" }, message: "must have required property 'component_code'" };
               if (vErrors === null) {
                 vErrors = [err74];
               } else {
@@ -2348,8 +2351,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
               }
               errors++;
             }
-            if (data24.sections === void 0) {
-              const err75 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "sections" }, message: "must have required property 'sections'" };
+            if (data25.variant_code === void 0) {
+              const err75 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "variant_code" }, message: "must have required property 'variant_code'" };
               if (vErrors === null) {
                 vErrors = [err75];
               } else {
@@ -2357,31 +2360,31 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
               }
               errors++;
             }
-            for (const key5 in data24) {
+            if (data25.sections === void 0) {
+              const err76 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/required", keyword: "required", params: { missingProperty: "sections" }, message: "must have required property 'sections'" };
+              if (vErrors === null) {
+                vErrors = [err76];
+              } else {
+                vErrors.push(err76);
+              }
+              errors++;
+            }
+            for (const key5 in data25) {
               if (!(key5 === "id" || key5 === "component_code" || key5 === "variant_code" || key5 === "value" || key5 === "tag" || key5 === "designator" || key5 === "definition_fingerprint" || key5 === "sections")) {
-                const err76 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key5 }, message: "must NOT have additional properties" };
+                const err77 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key5 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err76];
+                  vErrors = [err77];
                 } else {
-                  vErrors.push(err76);
+                  vErrors.push(err77);
                 }
                 errors++;
               }
             }
-            if (data24.id !== void 0) {
-              let data25 = data24.id;
-              if (typeof data25 === "string") {
-                if (func3(data25) > 100) {
-                  const err77 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err77];
-                  } else {
-                    vErrors.push(err77);
-                  }
-                  errors++;
-                }
-                if (func3(data25) < 1) {
-                  const err78 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+            if (data25.id !== void 0) {
+              let data26 = data25.id;
+              if (typeof data26 === "string") {
+                if (func3(data26) > 100) {
+                  const err78 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
                     vErrors = [err78];
                   } else {
@@ -2389,8 +2392,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (!pattern0.test(data25)) {
-                  const err79 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                if (func3(data26) < 1) {
+                  const err79 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                   if (vErrors === null) {
                     vErrors = [err79];
                   } else {
@@ -2398,30 +2401,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
+                if (!pattern0.test(data26)) {
+                  const err80 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                  if (vErrors === null) {
+                    vErrors = [err80];
+                  } else {
+                    vErrors.push(err80);
+                  }
+                  errors++;
+                }
               } else {
-                const err80 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err81 = { instancePath: instancePath + "/components/" + i2 + "/id", schemaPath: "#/properties/components/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err80];
+                  vErrors = [err81];
                 } else {
-                  vErrors.push(err80);
+                  vErrors.push(err81);
                 }
                 errors++;
               }
             }
-            if (data24.component_code !== void 0) {
-              let data26 = data24.component_code;
-              if (typeof data26 === "string") {
-                if (func3(data26) > 100) {
-                  const err81 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err81];
-                  } else {
-                    vErrors.push(err81);
-                  }
-                  errors++;
-                }
-                if (func3(data26) < 1) {
-                  const err82 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+            if (data25.component_code !== void 0) {
+              let data27 = data25.component_code;
+              if (typeof data27 === "string") {
+                if (func3(data27) > 100) {
+                  const err82 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
                     vErrors = [err82];
                   } else {
@@ -2429,8 +2432,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (!pattern0.test(data26)) {
-                  const err83 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                if (func3(data27) < 1) {
+                  const err83 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                   if (vErrors === null) {
                     vErrors = [err83];
                   } else {
@@ -2438,30 +2441,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
+                if (!pattern0.test(data27)) {
+                  const err84 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                  if (vErrors === null) {
+                    vErrors = [err84];
+                  } else {
+                    vErrors.push(err84);
+                  }
+                  errors++;
+                }
               } else {
-                const err84 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err85 = { instancePath: instancePath + "/components/" + i2 + "/component_code", schemaPath: "#/properties/components/items/properties/component_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err84];
+                  vErrors = [err85];
                 } else {
-                  vErrors.push(err84);
+                  vErrors.push(err85);
                 }
                 errors++;
               }
             }
-            if (data24.variant_code !== void 0) {
-              let data27 = data24.variant_code;
-              if (typeof data27 === "string") {
-                if (func3(data27) > 100) {
-                  const err85 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err85];
-                  } else {
-                    vErrors.push(err85);
-                  }
-                  errors++;
-                }
-                if (func3(data27) < 1) {
-                  const err86 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+            if (data25.variant_code !== void 0) {
+              let data28 = data25.variant_code;
+              if (typeof data28 === "string") {
+                if (func3(data28) > 100) {
+                  const err86 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
                     vErrors = [err86];
                   } else {
@@ -2469,8 +2472,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (!pattern0.test(data27)) {
-                  const err87 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                if (func3(data28) < 1) {
+                  const err87 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                   if (vErrors === null) {
                     vErrors = [err87];
                   } else {
@@ -2478,74 +2481,74 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-              } else {
-                const err88 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err88];
-                } else {
-                  vErrors.push(err88);
-                }
-                errors++;
-              }
-            }
-            if (data24.value !== void 0) {
-              let data28 = data24.value;
-              if (typeof data28 === "string") {
-                if (func3(data28) > 2e3) {
-                  const err89 = { instancePath: instancePath + "/components/" + i2 + "/value", schemaPath: "#/properties/components/items/properties/value/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                if (!pattern0.test(data28)) {
+                  const err88 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                   if (vErrors === null) {
-                    vErrors = [err89];
+                    vErrors = [err88];
                   } else {
-                    vErrors.push(err89);
+                    vErrors.push(err88);
                   }
                   errors++;
                 }
               } else {
-                const err90 = { instancePath: instancePath + "/components/" + i2 + "/value", schemaPath: "#/properties/components/items/properties/value/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err89 = { instancePath: instancePath + "/components/" + i2 + "/variant_code", schemaPath: "#/properties/components/items/properties/variant_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err90];
+                  vErrors = [err89];
                 } else {
-                  vErrors.push(err90);
+                  vErrors.push(err89);
                 }
                 errors++;
               }
             }
-            if (data24.tag !== void 0) {
-              let data29 = data24.tag;
+            if (data25.value !== void 0) {
+              let data29 = data25.value;
               if (typeof data29 === "string") {
                 if (func3(data29) > 2e3) {
-                  const err91 = { instancePath: instancePath + "/components/" + i2 + "/tag", schemaPath: "#/properties/components/items/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                  const err90 = { instancePath: instancePath + "/components/" + i2 + "/value", schemaPath: "#/properties/components/items/properties/value/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                   if (vErrors === null) {
-                    vErrors = [err91];
+                    vErrors = [err90];
                   } else {
-                    vErrors.push(err91);
+                    vErrors.push(err90);
                   }
                   errors++;
                 }
               } else {
-                const err92 = { instancePath: instancePath + "/components/" + i2 + "/tag", schemaPath: "#/properties/components/items/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err91 = { instancePath: instancePath + "/components/" + i2 + "/value", schemaPath: "#/properties/components/items/properties/value/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err92];
+                  vErrors = [err91];
                 } else {
-                  vErrors.push(err92);
+                  vErrors.push(err91);
                 }
                 errors++;
               }
             }
-            if (data24.designator !== void 0) {
-              let data30 = data24.designator;
+            if (data25.tag !== void 0) {
+              let data30 = data25.tag;
               if (typeof data30 === "string") {
-                if (func3(data30) > 30) {
-                  const err93 = { instancePath: instancePath + "/components/" + i2 + "/designator", schemaPath: "#/properties/components/items/properties/designator/maxLength", keyword: "maxLength", params: { limit: 30 }, message: "must NOT have more than 30 characters" };
+                if (func3(data30) > 2e3) {
+                  const err92 = { instancePath: instancePath + "/components/" + i2 + "/tag", schemaPath: "#/properties/components/items/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                   if (vErrors === null) {
-                    vErrors = [err93];
+                    vErrors = [err92];
                   } else {
-                    vErrors.push(err93);
+                    vErrors.push(err92);
                   }
                   errors++;
                 }
-                if (!pattern11.test(data30)) {
-                  const err94 = { instancePath: instancePath + "/components/" + i2 + "/designator", schemaPath: "#/properties/components/items/properties/designator/pattern", keyword: "pattern", params: { pattern: "^[A-Z\u0410-\u042F]+[1-9][0-9]*$" }, message: 'must match pattern "^[A-Z\u0410-\u042F]+[1-9][0-9]*$"' };
+              } else {
+                const err93 = { instancePath: instancePath + "/components/" + i2 + "/tag", schemaPath: "#/properties/components/items/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err93];
+                } else {
+                  vErrors.push(err93);
+                }
+                errors++;
+              }
+            }
+            if (data25.designator !== void 0) {
+              let data31 = data25.designator;
+              if (typeof data31 === "string") {
+                if (func3(data31) > 30) {
+                  const err94 = { instancePath: instancePath + "/components/" + i2 + "/designator", schemaPath: "#/properties/components/items/properties/designator/maxLength", keyword: "maxLength", params: { limit: 30 }, message: "must NOT have more than 30 characters" };
                   if (vErrors === null) {
                     vErrors = [err94];
                   } else {
@@ -2553,64 +2556,64 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-              } else {
-                const err95 = { instancePath: instancePath + "/components/" + i2 + "/designator", schemaPath: "#/properties/components/items/properties/designator/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err95];
-                } else {
-                  vErrors.push(err95);
-                }
-                errors++;
-              }
-            }
-            if (data24.definition_fingerprint !== void 0) {
-              let data31 = data24.definition_fingerprint;
-              if (typeof data31 === "string") {
-                if (func3(data31) > 2e3) {
-                  const err96 = { instancePath: instancePath + "/components/" + i2 + "/definition_fingerprint", schemaPath: "#/properties/components/items/properties/definition_fingerprint/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                if (!pattern11.test(data31)) {
+                  const err95 = { instancePath: instancePath + "/components/" + i2 + "/designator", schemaPath: "#/properties/components/items/properties/designator/pattern", keyword: "pattern", params: { pattern: "^[A-Z\u0410-\u042F]+[1-9][0-9]*$" }, message: 'must match pattern "^[A-Z\u0410-\u042F]+[1-9][0-9]*$"' };
                   if (vErrors === null) {
-                    vErrors = [err96];
+                    vErrors = [err95];
                   } else {
-                    vErrors.push(err96);
+                    vErrors.push(err95);
                   }
                   errors++;
                 }
               } else {
-                const err97 = { instancePath: instancePath + "/components/" + i2 + "/definition_fingerprint", schemaPath: "#/properties/components/items/properties/definition_fingerprint/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err96 = { instancePath: instancePath + "/components/" + i2 + "/designator", schemaPath: "#/properties/components/items/properties/designator/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err97];
+                  vErrors = [err96];
                 } else {
-                  vErrors.push(err97);
+                  vErrors.push(err96);
                 }
                 errors++;
               }
             }
-            if (data24.sections !== void 0) {
-              let data32 = data24.sections;
-              if (data32 && typeof data32 == "object" && !Array.isArray(data32)) {
-                if (Object.keys(data32).length > 1e3) {
-                  const err98 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
+            if (data25.definition_fingerprint !== void 0) {
+              let data32 = data25.definition_fingerprint;
+              if (typeof data32 === "string") {
+                if (func3(data32) > 2e3) {
+                  const err97 = { instancePath: instancePath + "/components/" + i2 + "/definition_fingerprint", schemaPath: "#/properties/components/items/properties/definition_fingerprint/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                   if (vErrors === null) {
-                    vErrors = [err98];
+                    vErrors = [err97];
                   } else {
-                    vErrors.push(err98);
+                    vErrors.push(err97);
                   }
                   errors++;
                 }
-                for (const key6 in data32) {
-                  const _errs72 = errors;
+              } else {
+                const err98 = { instancePath: instancePath + "/components/" + i2 + "/definition_fingerprint", schemaPath: "#/properties/components/items/properties/definition_fingerprint/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err98];
+                } else {
+                  vErrors.push(err98);
+                }
+                errors++;
+              }
+            }
+            if (data25.sections !== void 0) {
+              let data33 = data25.sections;
+              if (data33 && typeof data33 == "object" && !Array.isArray(data33)) {
+                if (Object.keys(data33).length > 1e3) {
+                  const err99 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
+                  if (vErrors === null) {
+                    vErrors = [err99];
+                  } else {
+                    vErrors.push(err99);
+                  }
+                  errors++;
+                }
+                for (const key6 in data33) {
+                  const _errs73 = errors;
                   if (typeof key6 === "string") {
                     if (func3(key6) > 100) {
-                      const err99 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key6 };
-                      if (vErrors === null) {
-                        vErrors = [err99];
-                      } else {
-                        vErrors.push(err99);
-                      }
-                      errors++;
-                    }
-                    if (func3(key6) < 1) {
-                      const err100 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key6 };
+                      const err100 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key6 };
                       if (vErrors === null) {
                         vErrors = [err100];
                       } else {
@@ -2618,8 +2621,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (!pattern0.test(key6)) {
-                      const err101 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key6 };
+                    if (func3(key6) < 1) {
+                      const err101 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key6 };
                       if (vErrors === null) {
                         vErrors = [err101];
                       } else {
@@ -2627,18 +2630,17 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                  } else {
-                    const err102 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key6 };
-                    if (vErrors === null) {
-                      vErrors = [err102];
-                    } else {
-                      vErrors.push(err102);
+                    if (!pattern0.test(key6)) {
+                      const err102 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key6 };
+                      if (vErrors === null) {
+                        vErrors = [err102];
+                      } else {
+                        vErrors.push(err102);
+                      }
+                      errors++;
                     }
-                    errors++;
-                  }
-                  var valid12 = _errs72 === errors;
-                  if (!valid12) {
-                    const err103 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames", keyword: "propertyNames", params: { propertyName: key6 }, message: "property name must be valid" };
+                  } else {
+                    const err103 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key6 };
                     if (vErrors === null) {
                       vErrors = [err103];
                     } else {
@@ -2646,35 +2648,36 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                     }
                     errors++;
                   }
+                  var valid12 = _errs73 === errors;
+                  if (!valid12) {
+                    const err104 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/propertyNames", keyword: "propertyNames", params: { propertyName: key6 }, message: "property name must be valid" };
+                    if (vErrors === null) {
+                      vErrors = [err104];
+                    } else {
+                      vErrors.push(err104);
+                    }
+                    errors++;
+                  }
                 }
-                for (const key7 in data32) {
-                  let data33 = data32[key7];
-                  if (data33 && typeof data33 == "object" && !Array.isArray(data33)) {
-                    for (const key8 in data33) {
-                      if (!(key8 === "sheet_id" || key8 === "position" || key8 === "locked" || key8 === "rotation" || key8 === "autoRotation" || key8 === "mirror" || key8 === "relative")) {
-                        const err104 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/components/items/properties/sections/additionalProperties/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key8 }, message: "must NOT have additional properties" };
+                for (const key7 in data33) {
+                  let data34 = data33[key7];
+                  if (data34 && typeof data34 == "object" && !Array.isArray(data34)) {
+                    for (const key8 in data34) {
+                      if (!(key8 === "sheet_id" || key8 === "tag" || key8 === "position" || key8 === "locked" || key8 === "rotation" || key8 === "autoRotation" || key8 === "mirror" || key8 === "relative")) {
+                        const err105 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/components/items/properties/sections/additionalProperties/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key8 }, message: "must NOT have additional properties" };
                         if (vErrors === null) {
-                          vErrors = [err104];
+                          vErrors = [err105];
                         } else {
-                          vErrors.push(err104);
+                          vErrors.push(err105);
                         }
                         errors++;
                       }
                     }
-                    if (data33.sheet_id !== void 0) {
-                      let data34 = data33.sheet_id;
-                      if (typeof data34 === "string") {
-                        if (func3(data34) > 100) {
-                          const err105 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                          if (vErrors === null) {
-                            vErrors = [err105];
-                          } else {
-                            vErrors.push(err105);
-                          }
-                          errors++;
-                        }
-                        if (func3(data34) < 1) {
-                          const err106 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                    if (data34.sheet_id !== void 0) {
+                      let data35 = data34.sheet_id;
+                      if (typeof data35 === "string") {
+                        if (func3(data35) > 100) {
+                          const err106 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                           if (vErrors === null) {
                             vErrors = [err106];
                           } else {
@@ -2682,8 +2685,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        if (!pattern0.test(data34)) {
-                          const err107 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                        if (func3(data35) < 1) {
+                          const err107 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                           if (vErrors === null) {
                             vErrors = [err107];
                           } else {
@@ -2691,30 +2694,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
+                        if (!pattern0.test(data35)) {
+                          const err108 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                          if (vErrors === null) {
+                            vErrors = [err108];
+                          } else {
+                            vErrors.push(err108);
+                          }
+                          errors++;
+                        }
                       } else {
-                        const err108 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err109 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
-                          vErrors = [err108];
+                          vErrors = [err109];
                         } else {
-                          vErrors.push(err108);
+                          vErrors.push(err109);
                         }
                         errors++;
                       }
                     }
-                    if (data33.position !== void 0) {
-                      let data35 = data33.position;
-                      if (data35 && typeof data35 == "object" && !Array.isArray(data35)) {
-                        if (data35.x === void 0) {
-                          const err109 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
-                          if (vErrors === null) {
-                            vErrors = [err109];
-                          } else {
-                            vErrors.push(err109);
-                          }
-                          errors++;
-                        }
-                        if (data35.y === void 0) {
-                          const err110 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
+                    if (data34.tag !== void 0) {
+                      let data36 = data34.tag;
+                      if (typeof data36 === "string") {
+                        if (func3(data36) > 2e3) {
+                          const err110 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/tag", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                           if (vErrors === null) {
                             vErrors = [err110];
                           } else {
@@ -2722,40 +2725,40 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        for (const key9 in data35) {
-                          if (!(key9 === "x" || key9 === "y")) {
-                            const err111 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key9 }, message: "must NOT have additional properties" };
-                            if (vErrors === null) {
-                              vErrors = [err111];
-                            } else {
-                              vErrors.push(err111);
-                            }
-                            errors++;
-                          }
+                      } else {
+                        const err111 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/tag", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err111];
+                        } else {
+                          vErrors.push(err111);
                         }
-                        if (data35.x !== void 0) {
-                          let data36 = data35.x;
-                          if (typeof data36 == "number" && isFinite(data36)) {
-                            if (data36 > 1e4 || isNaN(data36)) {
-                              const err112 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
-                              if (vErrors === null) {
-                                vErrors = [err112];
-                              } else {
-                                vErrors.push(err112);
-                              }
-                              errors++;
-                            }
-                            if (data36 < -1e4 || isNaN(data36)) {
-                              const err113 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
-                              if (vErrors === null) {
-                                vErrors = [err113];
-                              } else {
-                                vErrors.push(err113);
-                              }
-                              errors++;
-                            }
+                        errors++;
+                      }
+                    }
+                    if (data34.position !== void 0) {
+                      let data37 = data34.position;
+                      if (data37 && typeof data37 == "object" && !Array.isArray(data37)) {
+                        if (data37.x === void 0) {
+                          const err112 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
+                          if (vErrors === null) {
+                            vErrors = [err112];
                           } else {
-                            const err114 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                            vErrors.push(err112);
+                          }
+                          errors++;
+                        }
+                        if (data37.y === void 0) {
+                          const err113 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
+                          if (vErrors === null) {
+                            vErrors = [err113];
+                          } else {
+                            vErrors.push(err113);
+                          }
+                          errors++;
+                        }
+                        for (const key9 in data37) {
+                          if (!(key9 === "x" || key9 === "y")) {
+                            const err114 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key9 }, message: "must NOT have additional properties" };
                             if (vErrors === null) {
                               vErrors = [err114];
                             } else {
@@ -2764,11 +2767,11 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                             errors++;
                           }
                         }
-                        if (data35.y !== void 0) {
-                          let data37 = data35.y;
-                          if (typeof data37 == "number" && isFinite(data37)) {
-                            if (data37 > 1e4 || isNaN(data37)) {
-                              const err115 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                        if (data37.x !== void 0) {
+                          let data38 = data37.x;
+                          if (typeof data38 == "number" && isFinite(data38)) {
+                            if (data38 > 1e4 || isNaN(data38)) {
+                              const err115 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
                               if (vErrors === null) {
                                 vErrors = [err115];
                               } else {
@@ -2776,8 +2779,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                               }
                               errors++;
                             }
-                            if (data37 < -1e4 || isNaN(data37)) {
-                              const err116 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                            if (data38 < -1e4 || isNaN(data38)) {
+                              const err116 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
                               if (vErrors === null) {
                                 vErrors = [err116];
                               } else {
@@ -2786,7 +2789,7 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                               errors++;
                             }
                           } else {
-                            const err117 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                            const err117 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                             if (vErrors === null) {
                               vErrors = [err117];
                             } else {
@@ -2795,40 +2798,39 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                             errors++;
                           }
                         }
+                        if (data37.y !== void 0) {
+                          let data39 = data37.y;
+                          if (typeof data39 == "number" && isFinite(data39)) {
+                            if (data39 > 1e4 || isNaN(data39)) {
+                              const err118 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                              if (vErrors === null) {
+                                vErrors = [err118];
+                              } else {
+                                vErrors.push(err118);
+                              }
+                              errors++;
+                            }
+                            if (data39 < -1e4 || isNaN(data39)) {
+                              const err119 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                              if (vErrors === null) {
+                                vErrors = [err119];
+                              } else {
+                                vErrors.push(err119);
+                              }
+                              errors++;
+                            }
+                          } else {
+                            const err120 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                            if (vErrors === null) {
+                              vErrors = [err120];
+                            } else {
+                              vErrors.push(err120);
+                            }
+                            errors++;
+                          }
+                        }
                       } else {
-                        const err118 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                        if (vErrors === null) {
-                          vErrors = [err118];
-                        } else {
-                          vErrors.push(err118);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data33.locked !== void 0) {
-                      if (typeof data33.locked !== "boolean") {
-                        const err119 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/locked", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
-                        if (vErrors === null) {
-                          vErrors = [err119];
-                        } else {
-                          vErrors.push(err119);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data33.rotation !== void 0) {
-                      let data39 = data33.rotation;
-                      if (!(typeof data39 == "number" && isFinite(data39))) {
-                        const err120 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/rotation/type", keyword: "type", params: { type: "number" }, message: "must be number" };
-                        if (vErrors === null) {
-                          vErrors = [err120];
-                        } else {
-                          vErrors.push(err120);
-                        }
-                        errors++;
-                      }
-                      if (!(data39 === 0 || data39 === 90 || data39 === 180 || data39 === 270)) {
-                        const err121 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/rotation/enum", keyword: "enum", params: { allowedValues: schema13.properties.components.items.properties.sections.additionalProperties.properties.rotation.enum }, message: "must be equal to one of the allowed values" };
+                        const err121 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/position/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                         if (vErrors === null) {
                           vErrors = [err121];
                         } else {
@@ -2837,9 +2839,9 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                         errors++;
                       }
                     }
-                    if (data33.autoRotation !== void 0) {
-                      if (typeof data33.autoRotation !== "boolean") {
-                        const err122 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/autoRotation", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/autoRotation/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                    if (data34.locked !== void 0) {
+                      if (typeof data34.locked !== "boolean") {
+                        const err122 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/locked", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                         if (vErrors === null) {
                           vErrors = [err122];
                         } else {
@@ -2848,9 +2850,10 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                         errors++;
                       }
                     }
-                    if (data33.mirror !== void 0) {
-                      if (typeof data33.mirror !== "boolean") {
-                        const err123 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/mirror", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/mirror/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                    if (data34.rotation !== void 0) {
+                      let data41 = data34.rotation;
+                      if (!(typeof data41 == "number" && isFinite(data41))) {
+                        const err123 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/rotation/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                         if (vErrors === null) {
                           vErrors = [err123];
                         } else {
@@ -2858,10 +2861,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                         }
                         errors++;
                       }
-                    }
-                    if (data33.relative !== void 0) {
-                      if (typeof data33.relative !== "boolean") {
-                        const err124 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/relative", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/relative/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                      if (!(data41 === 0 || data41 === 90 || data41 === 180 || data41 === 270)) {
+                        const err124 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/rotation/enum", keyword: "enum", params: { allowedValues: schema13.properties.components.items.properties.sections.additionalProperties.properties.rotation.enum }, message: "must be equal to one of the allowed values" };
                         if (vErrors === null) {
                           vErrors = [err124];
                         } else {
@@ -2870,154 +2871,156 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                         errors++;
                       }
                     }
+                    if (data34.autoRotation !== void 0) {
+                      if (typeof data34.autoRotation !== "boolean") {
+                        const err125 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/autoRotation", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/autoRotation/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                        if (vErrors === null) {
+                          vErrors = [err125];
+                        } else {
+                          vErrors.push(err125);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data34.mirror !== void 0) {
+                      if (typeof data34.mirror !== "boolean") {
+                        const err126 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/mirror", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/mirror/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                        if (vErrors === null) {
+                          vErrors = [err126];
+                        } else {
+                          vErrors.push(err126);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data34.relative !== void 0) {
+                      if (typeof data34.relative !== "boolean") {
+                        const err127 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1") + "/relative", schemaPath: "#/properties/components/items/properties/sections/additionalProperties/properties/relative/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                        if (vErrors === null) {
+                          vErrors = [err127];
+                        } else {
+                          vErrors.push(err127);
+                        }
+                        errors++;
+                      }
+                    }
                   } else {
-                    const err125 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/components/items/properties/sections/additionalProperties/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    const err128 = { instancePath: instancePath + "/components/" + i2 + "/sections/" + key7.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/components/items/properties/sections/additionalProperties/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                     if (vErrors === null) {
-                      vErrors = [err125];
+                      vErrors = [err128];
                     } else {
-                      vErrors.push(err125);
+                      vErrors.push(err128);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err126 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                const err129 = { instancePath: instancePath + "/components/" + i2 + "/sections", schemaPath: "#/properties/components/items/properties/sections/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                 if (vErrors === null) {
-                  vErrors = [err126];
+                  vErrors = [err129];
                 } else {
-                  vErrors.push(err126);
+                  vErrors.push(err129);
                 }
                 errors++;
               }
             }
           } else {
-            const err127 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err130 = { instancePath: instancePath + "/components/" + i2, schemaPath: "#/properties/components/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err127];
+              vErrors = [err130];
             } else {
-              vErrors.push(err127);
+              vErrors.push(err130);
             }
             errors++;
           }
         }
       } else {
-        const err128 = { instancePath: instancePath + "/components", schemaPath: "#/properties/components/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err131 = { instancePath: instancePath + "/components", schemaPath: "#/properties/components/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err128];
+          vErrors = [err131];
         } else {
-          vErrors.push(err128);
+          vErrors.push(err131);
         }
         errors++;
       }
     }
     if (data.nets !== void 0) {
-      let data43 = data.nets;
-      if (Array.isArray(data43)) {
-        if (data43.length > 1e4) {
-          const err129 = { instancePath: instancePath + "/nets", schemaPath: "#/properties/nets/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
+      let data45 = data.nets;
+      if (Array.isArray(data45)) {
+        if (data45.length > 1e4) {
+          const err132 = { instancePath: instancePath + "/nets", schemaPath: "#/properties/nets/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
           if (vErrors === null) {
-            vErrors = [err129];
+            vErrors = [err132];
           } else {
-            vErrors.push(err129);
+            vErrors.push(err132);
           }
           errors++;
         }
-        if (data43.length < 0) {
-          const err130 = { instancePath: instancePath + "/nets", schemaPath: "#/properties/nets/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+        if (data45.length < 0) {
+          const err133 = { instancePath: instancePath + "/nets", schemaPath: "#/properties/nets/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
           if (vErrors === null) {
-            vErrors = [err130];
+            vErrors = [err133];
           } else {
-            vErrors.push(err130);
+            vErrors.push(err133);
           }
           errors++;
         }
-        const len3 = data43.length;
+        const len3 = data45.length;
         for (let i3 = 0; i3 < len3; i3++) {
-          let data44 = data43[i3];
-          if (data44 && typeof data44 == "object" && !Array.isArray(data44)) {
-            if (data44.id === void 0) {
-              const err131 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+          let data46 = data45[i3];
+          if (data46 && typeof data46 == "object" && !Array.isArray(data46)) {
+            if (data46.id === void 0) {
+              const err134 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
               if (vErrors === null) {
-                vErrors = [err131];
+                vErrors = [err134];
               } else {
-                vErrors.push(err131);
+                vErrors.push(err134);
               }
               errors++;
             }
-            if (data44.render === void 0) {
-              const err132 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/required", keyword: "required", params: { missingProperty: "render" }, message: "must have required property 'render'" };
+            if (data46.render === void 0) {
+              const err135 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/required", keyword: "required", params: { missingProperty: "render" }, message: "must have required property 'render'" };
               if (vErrors === null) {
-                vErrors = [err132];
+                vErrors = [err135];
               } else {
-                vErrors.push(err132);
+                vErrors.push(err135);
               }
               errors++;
             }
-            if (data44.pins === void 0) {
-              const err133 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/required", keyword: "required", params: { missingProperty: "pins" }, message: "must have required property 'pins'" };
+            if (data46.pins === void 0) {
+              const err136 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/required", keyword: "required", params: { missingProperty: "pins" }, message: "must have required property 'pins'" };
               if (vErrors === null) {
-                vErrors = [err133];
+                vErrors = [err136];
               } else {
-                vErrors.push(err133);
+                vErrors.push(err136);
               }
               errors++;
             }
-            for (const key10 in data44) {
+            for (const key10 in data46) {
               if (!(key10 === "id" || key10 === "name" || key10 === "render" || key10 === "role" || key10 === "pins")) {
-                const err134 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key10 }, message: "must NOT have additional properties" };
+                const err137 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key10 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err134];
+                  vErrors = [err137];
                 } else {
-                  vErrors.push(err134);
+                  vErrors.push(err137);
                 }
                 errors++;
               }
             }
-            if (data44.id !== void 0) {
-              let data45 = data44.id;
-              if (typeof data45 === "string") {
-                if (func3(data45) > 100) {
-                  const err135 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+            if (data46.id !== void 0) {
+              let data47 = data46.id;
+              if (typeof data47 === "string") {
+                if (func3(data47) > 100) {
+                  const err138 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
-                    vErrors = [err135];
+                    vErrors = [err138];
                   } else {
-                    vErrors.push(err135);
+                    vErrors.push(err138);
                   }
                   errors++;
                 }
-                if (func3(data45) < 1) {
-                  const err136 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err136];
-                  } else {
-                    vErrors.push(err136);
-                  }
-                  errors++;
-                }
-                if (!pattern0.test(data45)) {
-                  const err137 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                  if (vErrors === null) {
-                    vErrors = [err137];
-                  } else {
-                    vErrors.push(err137);
-                  }
-                  errors++;
-                }
-              } else {
-                const err138 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err138];
-                } else {
-                  vErrors.push(err138);
-                }
-                errors++;
-              }
-            }
-            if (data44.name !== void 0) {
-              let data46 = data44.name;
-              if (typeof data46 === "string") {
-                if (func3(data46) > 2e3) {
-                  const err139 = { instancePath: instancePath + "/nets/" + i3 + "/name", schemaPath: "#/properties/nets/items/properties/name/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                if (func3(data47) < 1) {
+                  const err139 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                   if (vErrors === null) {
                     vErrors = [err139];
                   } else {
@@ -3025,20 +3028,17 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-              } else {
-                const err140 = { instancePath: instancePath + "/nets/" + i3 + "/name", schemaPath: "#/properties/nets/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err140];
-                } else {
-                  vErrors.push(err140);
+                if (!pattern0.test(data47)) {
+                  const err140 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                  if (vErrors === null) {
+                    vErrors = [err140];
+                  } else {
+                    vErrors.push(err140);
+                  }
+                  errors++;
                 }
-                errors++;
-              }
-            }
-            if (data44.render !== void 0) {
-              let data47 = data44.render;
-              if (!(data47 === "wire" || data47 === "label" || data47 === "auto")) {
-                const err141 = { instancePath: instancePath + "/nets/" + i3 + "/render", schemaPath: "#/properties/nets/items/properties/render/enum", keyword: "enum", params: { allowedValues: schema13.properties.nets.items.properties.render.enum }, message: "must be equal to one of the allowed values" };
+              } else {
+                const err141 = { instancePath: instancePath + "/nets/" + i3 + "/id", schemaPath: "#/properties/nets/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err141];
                 } else {
@@ -3047,117 +3047,120 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
             }
-            if (data44.role !== void 0) {
-              let data48 = data44.role;
-              if (!(data48 === "signal" || data48 === "positive_supply" || data48 === "negative_supply" || data48 === "ground")) {
-                const err142 = { instancePath: instancePath + "/nets/" + i3 + "/role", schemaPath: "#/properties/nets/items/properties/role/enum", keyword: "enum", params: { allowedValues: schema13.properties.nets.items.properties.role.enum }, message: "must be equal to one of the allowed values" };
+            if (data46.name !== void 0) {
+              let data48 = data46.name;
+              if (typeof data48 === "string") {
+                if (func3(data48) > 2e3) {
+                  const err142 = { instancePath: instancePath + "/nets/" + i3 + "/name", schemaPath: "#/properties/nets/items/properties/name/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err142];
+                  } else {
+                    vErrors.push(err142);
+                  }
+                  errors++;
+                }
+              } else {
+                const err143 = { instancePath: instancePath + "/nets/" + i3 + "/name", schemaPath: "#/properties/nets/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err142];
+                  vErrors = [err143];
                 } else {
-                  vErrors.push(err142);
+                  vErrors.push(err143);
                 }
                 errors++;
               }
             }
-            if (data44.pins !== void 0) {
-              let data49 = data44.pins;
-              if (Array.isArray(data49)) {
-                if (data49.length > 1e4) {
-                  const err143 = { instancePath: instancePath + "/nets/" + i3 + "/pins", schemaPath: "#/properties/nets/items/properties/pins/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
+            if (data46.render !== void 0) {
+              let data49 = data46.render;
+              if (!(data49 === "wire" || data49 === "label" || data49 === "auto")) {
+                const err144 = { instancePath: instancePath + "/nets/" + i3 + "/render", schemaPath: "#/properties/nets/items/properties/render/enum", keyword: "enum", params: { allowedValues: schema13.properties.nets.items.properties.render.enum }, message: "must be equal to one of the allowed values" };
+                if (vErrors === null) {
+                  vErrors = [err144];
+                } else {
+                  vErrors.push(err144);
+                }
+                errors++;
+              }
+            }
+            if (data46.role !== void 0) {
+              let data50 = data46.role;
+              if (!(data50 === "signal" || data50 === "positive_supply" || data50 === "negative_supply" || data50 === "ground")) {
+                const err145 = { instancePath: instancePath + "/nets/" + i3 + "/role", schemaPath: "#/properties/nets/items/properties/role/enum", keyword: "enum", params: { allowedValues: schema13.properties.nets.items.properties.role.enum }, message: "must be equal to one of the allowed values" };
+                if (vErrors === null) {
+                  vErrors = [err145];
+                } else {
+                  vErrors.push(err145);
+                }
+                errors++;
+              }
+            }
+            if (data46.pins !== void 0) {
+              let data51 = data46.pins;
+              if (Array.isArray(data51)) {
+                if (data51.length > 1e4) {
+                  const err146 = { instancePath: instancePath + "/nets/" + i3 + "/pins", schemaPath: "#/properties/nets/items/properties/pins/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
                   if (vErrors === null) {
-                    vErrors = [err143];
+                    vErrors = [err146];
                   } else {
-                    vErrors.push(err143);
+                    vErrors.push(err146);
                   }
                   errors++;
                 }
-                if (data49.length < 1) {
-                  const err144 = { instancePath: instancePath + "/nets/" + i3 + "/pins", schemaPath: "#/properties/nets/items/properties/pins/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
+                if (data51.length < 1) {
+                  const err147 = { instancePath: instancePath + "/nets/" + i3 + "/pins", schemaPath: "#/properties/nets/items/properties/pins/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
                   if (vErrors === null) {
-                    vErrors = [err144];
+                    vErrors = [err147];
                   } else {
-                    vErrors.push(err144);
+                    vErrors.push(err147);
                   }
                   errors++;
                 }
-                const len4 = data49.length;
+                const len4 = data51.length;
                 for (let i4 = 0; i4 < len4; i4++) {
-                  let data50 = data49[i4];
-                  if (data50 && typeof data50 == "object" && !Array.isArray(data50)) {
-                    if (data50.instance_id === void 0) {
-                      const err145 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
+                  let data52 = data51[i4];
+                  if (data52 && typeof data52 == "object" && !Array.isArray(data52)) {
+                    if (data52.instance_id === void 0) {
+                      const err148 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
                       if (vErrors === null) {
-                        vErrors = [err145];
+                        vErrors = [err148];
                       } else {
-                        vErrors.push(err145);
+                        vErrors.push(err148);
                       }
                       errors++;
                     }
-                    if (data50.number === void 0) {
-                      const err146 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
+                    if (data52.number === void 0) {
+                      const err149 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
                       if (vErrors === null) {
-                        vErrors = [err146];
+                        vErrors = [err149];
                       } else {
-                        vErrors.push(err146);
+                        vErrors.push(err149);
                       }
                       errors++;
                     }
-                    for (const key11 in data50) {
+                    for (const key11 in data52) {
                       if (!(key11 === "instance_id" || key11 === "number")) {
-                        const err147 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key11 }, message: "must NOT have additional properties" };
+                        const err150 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key11 }, message: "must NOT have additional properties" };
                         if (vErrors === null) {
-                          vErrors = [err147];
+                          vErrors = [err150];
                         } else {
-                          vErrors.push(err147);
+                          vErrors.push(err150);
                         }
                         errors++;
                       }
                     }
-                    if (data50.instance_id !== void 0) {
-                      let data51 = data50.instance_id;
-                      if (typeof data51 === "string") {
-                        if (func3(data51) > 100) {
-                          const err148 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                    if (data52.instance_id !== void 0) {
+                      let data53 = data52.instance_id;
+                      if (typeof data53 === "string") {
+                        if (func3(data53) > 100) {
+                          const err151 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                           if (vErrors === null) {
-                            vErrors = [err148];
+                            vErrors = [err151];
                           } else {
-                            vErrors.push(err148);
+                            vErrors.push(err151);
                           }
                           errors++;
                         }
-                        if (func3(data51) < 1) {
-                          const err149 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                          if (vErrors === null) {
-                            vErrors = [err149];
-                          } else {
-                            vErrors.push(err149);
-                          }
-                          errors++;
-                        }
-                        if (!pattern0.test(data51)) {
-                          const err150 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                          if (vErrors === null) {
-                            vErrors = [err150];
-                          } else {
-                            vErrors.push(err150);
-                          }
-                          errors++;
-                        }
-                      } else {
-                        const err151 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                        if (vErrors === null) {
-                          vErrors = [err151];
-                        } else {
-                          vErrors.push(err151);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data50.number !== void 0) {
-                      let data52 = data50.number;
-                      if (typeof data52 === "string") {
-                        if (func3(data52) > 20) {
-                          const err152 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/number", schemaPath: "#/properties/nets/items/properties/pins/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
+                        if (func3(data53) < 1) {
+                          const err152 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                           if (vErrors === null) {
                             vErrors = [err152];
                           } else {
@@ -3165,8 +3168,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        if (func3(data52) < 1) {
-                          const err153 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/number", schemaPath: "#/properties/nets/items/properties/pins/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                        if (!pattern0.test(data53)) {
+                          const err153 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                           if (vErrors === null) {
                             vErrors = [err153];
                           } else {
@@ -3175,7 +3178,7 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           errors++;
                         }
                       } else {
-                        const err154 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/number", schemaPath: "#/properties/nets/items/properties/pins/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err154 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/instance_id", schemaPath: "#/properties/nets/items/properties/pins/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
                           vErrors = [err154];
                         } else {
@@ -3184,100 +3187,104 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                         errors++;
                       }
                     }
+                    if (data52.number !== void 0) {
+                      let data54 = data52.number;
+                      if (typeof data54 === "string") {
+                        if (func3(data54) > 20) {
+                          const err155 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/number", schemaPath: "#/properties/nets/items/properties/pins/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err155];
+                          } else {
+                            vErrors.push(err155);
+                          }
+                          errors++;
+                        }
+                        if (func3(data54) < 1) {
+                          const err156 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/number", schemaPath: "#/properties/nets/items/properties/pins/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err156];
+                          } else {
+                            vErrors.push(err156);
+                          }
+                          errors++;
+                        }
+                      } else {
+                        const err157 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4 + "/number", schemaPath: "#/properties/nets/items/properties/pins/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err157];
+                        } else {
+                          vErrors.push(err157);
+                        }
+                        errors++;
+                      }
+                    }
                   } else {
-                    const err155 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    const err158 = { instancePath: instancePath + "/nets/" + i3 + "/pins/" + i4, schemaPath: "#/properties/nets/items/properties/pins/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                     if (vErrors === null) {
-                      vErrors = [err155];
+                      vErrors = [err158];
                     } else {
-                      vErrors.push(err155);
+                      vErrors.push(err158);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err156 = { instancePath: instancePath + "/nets/" + i3 + "/pins", schemaPath: "#/properties/nets/items/properties/pins/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                const err159 = { instancePath: instancePath + "/nets/" + i3 + "/pins", schemaPath: "#/properties/nets/items/properties/pins/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                 if (vErrors === null) {
-                  vErrors = [err156];
+                  vErrors = [err159];
                 } else {
-                  vErrors.push(err156);
+                  vErrors.push(err159);
                 }
                 errors++;
               }
             }
           } else {
-            const err157 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err160 = { instancePath: instancePath + "/nets/" + i3, schemaPath: "#/properties/nets/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err157];
+              vErrors = [err160];
             } else {
-              vErrors.push(err157);
+              vErrors.push(err160);
             }
             errors++;
           }
         }
       } else {
-        const err158 = { instancePath: instancePath + "/nets", schemaPath: "#/properties/nets/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err161 = { instancePath: instancePath + "/nets", schemaPath: "#/properties/nets/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err158];
+          vErrors = [err161];
         } else {
-          vErrors.push(err158);
+          vErrors.push(err161);
         }
         errors++;
       }
     }
     if (data.templates !== void 0) {
-      let data53 = data.templates;
-      if (Array.isArray(data53)) {
-        if (data53.length > 100) {
-          const err159 = { instancePath: instancePath + "/templates", schemaPath: "#/properties/templates/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" };
+      let data55 = data.templates;
+      if (Array.isArray(data55)) {
+        if (data55.length > 100) {
+          const err162 = { instancePath: instancePath + "/templates", schemaPath: "#/properties/templates/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" };
           if (vErrors === null) {
-            vErrors = [err159];
+            vErrors = [err162];
           } else {
-            vErrors.push(err159);
+            vErrors.push(err162);
           }
           errors++;
         }
-        if (data53.length < 0) {
-          const err160 = { instancePath: instancePath + "/templates", schemaPath: "#/properties/templates/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+        if (data55.length < 0) {
+          const err163 = { instancePath: instancePath + "/templates", schemaPath: "#/properties/templates/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
           if (vErrors === null) {
-            vErrors = [err160];
+            vErrors = [err163];
           } else {
-            vErrors.push(err160);
+            vErrors.push(err163);
           }
           errors++;
         }
-        const len5 = data53.length;
+        const len5 = data55.length;
         for (let i5 = 0; i5 < len5; i5++) {
-          let data54 = data53[i5];
-          if (data54 && typeof data54 == "object" && !Array.isArray(data54)) {
-            if (data54.id === void 0) {
-              const err161 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
-              if (vErrors === null) {
-                vErrors = [err161];
-              } else {
-                vErrors.push(err161);
-              }
-              errors++;
-            }
-            if (data54.components === void 0) {
-              const err162 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "components" }, message: "must have required property 'components'" };
-              if (vErrors === null) {
-                vErrors = [err162];
-              } else {
-                vErrors.push(err162);
-              }
-              errors++;
-            }
-            if (data54.nets === void 0) {
-              const err163 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "nets" }, message: "must have required property 'nets'" };
-              if (vErrors === null) {
-                vErrors = [err163];
-              } else {
-                vErrors.push(err163);
-              }
-              errors++;
-            }
-            if (data54.ports === void 0) {
-              const err164 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "ports" }, message: "must have required property 'ports'" };
+          let data56 = data55[i5];
+          if (data56 && typeof data56 == "object" && !Array.isArray(data56)) {
+            if (data56.id === void 0) {
+              const err164 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
               if (vErrors === null) {
                 vErrors = [err164];
               } else {
@@ -3285,62 +3292,58 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
               }
               errors++;
             }
-            for (const key12 in data54) {
-              if (!(key12 === "id" || key12 === "components" || key12 === "nets" || key12 === "ports")) {
-                const err165 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key12 }, message: "must NOT have additional properties" };
-                if (vErrors === null) {
-                  vErrors = [err165];
-                } else {
-                  vErrors.push(err165);
-                }
-                errors++;
-              }
-            }
-            if (data54.id !== void 0) {
-              let data55 = data54.id;
-              if (typeof data55 === "string") {
-                if (func3(data55) > 100) {
-                  const err166 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err166];
-                  } else {
-                    vErrors.push(err166);
-                  }
-                  errors++;
-                }
-                if (func3(data55) < 1) {
-                  const err167 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err167];
-                  } else {
-                    vErrors.push(err167);
-                  }
-                  errors++;
-                }
-                if (!pattern0.test(data55)) {
-                  const err168 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                  if (vErrors === null) {
-                    vErrors = [err168];
-                  } else {
-                    vErrors.push(err168);
-                  }
-                  errors++;
-                }
+            if (data56.components === void 0) {
+              const err165 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "components" }, message: "must have required property 'components'" };
+              if (vErrors === null) {
+                vErrors = [err165];
               } else {
-                const err169 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                vErrors.push(err165);
+              }
+              errors++;
+            }
+            if (data56.nets === void 0) {
+              const err166 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "nets" }, message: "must have required property 'nets'" };
+              if (vErrors === null) {
+                vErrors = [err166];
+              } else {
+                vErrors.push(err166);
+              }
+              errors++;
+            }
+            if (data56.ports === void 0) {
+              const err167 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/required", keyword: "required", params: { missingProperty: "ports" }, message: "must have required property 'ports'" };
+              if (vErrors === null) {
+                vErrors = [err167];
+              } else {
+                vErrors.push(err167);
+              }
+              errors++;
+            }
+            for (const key12 in data56) {
+              if (!(key12 === "id" || key12 === "components" || key12 === "nets" || key12 === "ports")) {
+                const err168 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key12 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err169];
+                  vErrors = [err168];
                 } else {
-                  vErrors.push(err169);
+                  vErrors.push(err168);
                 }
                 errors++;
               }
             }
-            if (data54.components !== void 0) {
-              let data56 = data54.components;
-              if (Array.isArray(data56)) {
-                if (data56.length > 5e3) {
-                  const err170 = { instancePath: instancePath + "/templates/" + i5 + "/components", schemaPath: "#/properties/templates/items/properties/components/maxItems", keyword: "maxItems", params: { limit: 5e3 }, message: "must NOT have more than 5000 items" };
+            if (data56.id !== void 0) {
+              let data57 = data56.id;
+              if (typeof data57 === "string") {
+                if (func3(data57) > 100) {
+                  const err169 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err169];
+                  } else {
+                    vErrors.push(err169);
+                  }
+                  errors++;
+                }
+                if (func3(data57) < 1) {
+                  const err170 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                   if (vErrors === null) {
                     vErrors = [err170];
                   } else {
@@ -3348,8 +3351,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (data56.length < 0) {
-                  const err171 = { instancePath: instancePath + "/templates/" + i5 + "/components", schemaPath: "#/properties/templates/items/properties/components/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+                if (!pattern0.test(data57)) {
+                  const err171 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                   if (vErrors === null) {
                     vErrors = [err171];
                   } else {
@@ -3357,39 +3360,43 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                const len6 = data56.length;
+              } else {
+                const err172 = { instancePath: instancePath + "/templates/" + i5 + "/id", schemaPath: "#/properties/templates/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err172];
+                } else {
+                  vErrors.push(err172);
+                }
+                errors++;
+              }
+            }
+            if (data56.components !== void 0) {
+              let data58 = data56.components;
+              if (Array.isArray(data58)) {
+                if (data58.length > 5e3) {
+                  const err173 = { instancePath: instancePath + "/templates/" + i5 + "/components", schemaPath: "#/properties/templates/items/properties/components/maxItems", keyword: "maxItems", params: { limit: 5e3 }, message: "must NOT have more than 5000 items" };
+                  if (vErrors === null) {
+                    vErrors = [err173];
+                  } else {
+                    vErrors.push(err173);
+                  }
+                  errors++;
+                }
+                if (data58.length < 0) {
+                  const err174 = { instancePath: instancePath + "/templates/" + i5 + "/components", schemaPath: "#/properties/templates/items/properties/components/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+                  if (vErrors === null) {
+                    vErrors = [err174];
+                  } else {
+                    vErrors.push(err174);
+                  }
+                  errors++;
+                }
+                const len6 = data58.length;
                 for (let i6 = 0; i6 < len6; i6++) {
-                  let data57 = data56[i6];
-                  if (data57 && typeof data57 == "object" && !Array.isArray(data57)) {
-                    if (data57.id === void 0) {
-                      const err172 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
-                      if (vErrors === null) {
-                        vErrors = [err172];
-                      } else {
-                        vErrors.push(err172);
-                      }
-                      errors++;
-                    }
-                    if (data57.component_code === void 0) {
-                      const err173 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "component_code" }, message: "must have required property 'component_code'" };
-                      if (vErrors === null) {
-                        vErrors = [err173];
-                      } else {
-                        vErrors.push(err173);
-                      }
-                      errors++;
-                    }
-                    if (data57.variant_code === void 0) {
-                      const err174 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "variant_code" }, message: "must have required property 'variant_code'" };
-                      if (vErrors === null) {
-                        vErrors = [err174];
-                      } else {
-                        vErrors.push(err174);
-                      }
-                      errors++;
-                    }
-                    if (data57.sections === void 0) {
-                      const err175 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "sections" }, message: "must have required property 'sections'" };
+                  let data59 = data58[i6];
+                  if (data59 && typeof data59 == "object" && !Array.isArray(data59)) {
+                    if (data59.id === void 0) {
+                      const err175 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
                       if (vErrors === null) {
                         vErrors = [err175];
                       } else {
@@ -3397,62 +3404,58 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    for (const key13 in data57) {
-                      if (!(key13 === "id" || key13 === "component_code" || key13 === "variant_code" || key13 === "value" || key13 === "tag" || key13 === "designator" || key13 === "definition_fingerprint" || key13 === "sections")) {
-                        const err176 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key13 }, message: "must NOT have additional properties" };
-                        if (vErrors === null) {
-                          vErrors = [err176];
-                        } else {
-                          vErrors.push(err176);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data57.id !== void 0) {
-                      let data58 = data57.id;
-                      if (typeof data58 === "string") {
-                        if (func3(data58) > 100) {
-                          const err177 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                          if (vErrors === null) {
-                            vErrors = [err177];
-                          } else {
-                            vErrors.push(err177);
-                          }
-                          errors++;
-                        }
-                        if (func3(data58) < 1) {
-                          const err178 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                          if (vErrors === null) {
-                            vErrors = [err178];
-                          } else {
-                            vErrors.push(err178);
-                          }
-                          errors++;
-                        }
-                        if (!pattern0.test(data58)) {
-                          const err179 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                          if (vErrors === null) {
-                            vErrors = [err179];
-                          } else {
-                            vErrors.push(err179);
-                          }
-                          errors++;
-                        }
+                    if (data59.component_code === void 0) {
+                      const err176 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "component_code" }, message: "must have required property 'component_code'" };
+                      if (vErrors === null) {
+                        vErrors = [err176];
                       } else {
-                        const err180 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        vErrors.push(err176);
+                      }
+                      errors++;
+                    }
+                    if (data59.variant_code === void 0) {
+                      const err177 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "variant_code" }, message: "must have required property 'variant_code'" };
+                      if (vErrors === null) {
+                        vErrors = [err177];
+                      } else {
+                        vErrors.push(err177);
+                      }
+                      errors++;
+                    }
+                    if (data59.sections === void 0) {
+                      const err178 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/required", keyword: "required", params: { missingProperty: "sections" }, message: "must have required property 'sections'" };
+                      if (vErrors === null) {
+                        vErrors = [err178];
+                      } else {
+                        vErrors.push(err178);
+                      }
+                      errors++;
+                    }
+                    for (const key13 in data59) {
+                      if (!(key13 === "id" || key13 === "component_code" || key13 === "variant_code" || key13 === "value" || key13 === "tag" || key13 === "designator" || key13 === "definition_fingerprint" || key13 === "sections")) {
+                        const err179 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key13 }, message: "must NOT have additional properties" };
                         if (vErrors === null) {
-                          vErrors = [err180];
+                          vErrors = [err179];
                         } else {
-                          vErrors.push(err180);
+                          vErrors.push(err179);
                         }
                         errors++;
                       }
                     }
-                    if (data57.component_code !== void 0) {
-                      let data59 = data57.component_code;
-                      if (typeof data59 === "string") {
-                        if (func3(data59) > 100) {
-                          const err181 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                    if (data59.id !== void 0) {
+                      let data60 = data59.id;
+                      if (typeof data60 === "string") {
+                        if (func3(data60) > 100) {
+                          const err180 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err180];
+                          } else {
+                            vErrors.push(err180);
+                          }
+                          errors++;
+                        }
+                        if (func3(data60) < 1) {
+                          const err181 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                           if (vErrors === null) {
                             vErrors = [err181];
                           } else {
@@ -3460,8 +3463,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        if (func3(data59) < 1) {
-                          const err182 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                        if (!pattern0.test(data60)) {
+                          const err182 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                           if (vErrors === null) {
                             vErrors = [err182];
                           } else {
@@ -3469,30 +3472,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        if (!pattern0.test(data59)) {
-                          const err183 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                          if (vErrors === null) {
-                            vErrors = [err183];
-                          } else {
-                            vErrors.push(err183);
-                          }
-                          errors++;
-                        }
                       } else {
-                        const err184 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err183 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/id", schemaPath: "#/properties/templates/items/properties/components/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
-                          vErrors = [err184];
+                          vErrors = [err183];
                         } else {
-                          vErrors.push(err184);
+                          vErrors.push(err183);
                         }
                         errors++;
                       }
                     }
-                    if (data57.variant_code !== void 0) {
-                      let data60 = data57.variant_code;
-                      if (typeof data60 === "string") {
-                        if (func3(data60) > 100) {
-                          const err185 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                    if (data59.component_code !== void 0) {
+                      let data61 = data59.component_code;
+                      if (typeof data61 === "string") {
+                        if (func3(data61) > 100) {
+                          const err184 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err184];
+                          } else {
+                            vErrors.push(err184);
+                          }
+                          errors++;
+                        }
+                        if (func3(data61) < 1) {
+                          const err185 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                           if (vErrors === null) {
                             vErrors = [err185];
                           } else {
@@ -3500,8 +3503,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        if (func3(data60) < 1) {
-                          const err186 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                        if (!pattern0.test(data61)) {
+                          const err186 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                           if (vErrors === null) {
                             vErrors = [err186];
                           } else {
@@ -3509,30 +3512,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        if (!pattern0.test(data60)) {
-                          const err187 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                          if (vErrors === null) {
-                            vErrors = [err187];
-                          } else {
-                            vErrors.push(err187);
-                          }
-                          errors++;
-                        }
                       } else {
-                        const err188 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err187 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/component_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/component_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
-                          vErrors = [err188];
+                          vErrors = [err187];
                         } else {
-                          vErrors.push(err188);
+                          vErrors.push(err187);
                         }
                         errors++;
                       }
                     }
-                    if (data57.value !== void 0) {
-                      let data61 = data57.value;
-                      if (typeof data61 === "string") {
-                        if (func3(data61) > 2e3) {
-                          const err189 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/value", schemaPath: "#/properties/templates/items/properties/components/items/properties/value/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                    if (data59.variant_code !== void 0) {
+                      let data62 = data59.variant_code;
+                      if (typeof data62 === "string") {
+                        if (func3(data62) > 100) {
+                          const err188 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err188];
+                          } else {
+                            vErrors.push(err188);
+                          }
+                          errors++;
+                        }
+                        if (func3(data62) < 1) {
+                          const err189 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                           if (vErrors === null) {
                             vErrors = [err189];
                           } else {
@@ -3540,52 +3543,52 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                      } else {
-                        const err190 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/value", schemaPath: "#/properties/templates/items/properties/components/items/properties/value/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                        if (vErrors === null) {
-                          vErrors = [err190];
-                        } else {
-                          vErrors.push(err190);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data57.tag !== void 0) {
-                      let data62 = data57.tag;
-                      if (typeof data62 === "string") {
-                        if (func3(data62) > 2e3) {
-                          const err191 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/tag", schemaPath: "#/properties/templates/items/properties/components/items/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                        if (!pattern0.test(data62)) {
+                          const err190 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                           if (vErrors === null) {
-                            vErrors = [err191];
+                            vErrors = [err190];
                           } else {
-                            vErrors.push(err191);
+                            vErrors.push(err190);
                           }
                           errors++;
                         }
                       } else {
-                        const err192 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/tag", schemaPath: "#/properties/templates/items/properties/components/items/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err191 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/variant_code", schemaPath: "#/properties/templates/items/properties/components/items/properties/variant_code/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
-                          vErrors = [err192];
+                          vErrors = [err191];
                         } else {
-                          vErrors.push(err192);
+                          vErrors.push(err191);
                         }
                         errors++;
                       }
                     }
-                    if (data57.designator !== void 0) {
-                      let data63 = data57.designator;
+                    if (data59.value !== void 0) {
+                      let data63 = data59.value;
                       if (typeof data63 === "string") {
-                        if (func3(data63) > 30) {
-                          const err193 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/designator", schemaPath: "#/properties/templates/items/properties/components/items/properties/designator/maxLength", keyword: "maxLength", params: { limit: 30 }, message: "must NOT have more than 30 characters" };
+                        if (func3(data63) > 2e3) {
+                          const err192 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/value", schemaPath: "#/properties/templates/items/properties/components/items/properties/value/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                           if (vErrors === null) {
-                            vErrors = [err193];
+                            vErrors = [err192];
                           } else {
-                            vErrors.push(err193);
+                            vErrors.push(err192);
                           }
                           errors++;
                         }
-                        if (!pattern11.test(data63)) {
-                          const err194 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/designator", schemaPath: "#/properties/templates/items/properties/components/items/properties/designator/pattern", keyword: "pattern", params: { pattern: "^[A-Z\u0410-\u042F]+[1-9][0-9]*$" }, message: 'must match pattern "^[A-Z\u0410-\u042F]+[1-9][0-9]*$"' };
+                      } else {
+                        const err193 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/value", schemaPath: "#/properties/templates/items/properties/components/items/properties/value/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err193];
+                        } else {
+                          vErrors.push(err193);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data59.tag !== void 0) {
+                      let data64 = data59.tag;
+                      if (typeof data64 === "string") {
+                        if (func3(data64) > 2e3) {
+                          const err194 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/tag", schemaPath: "#/properties/templates/items/properties/components/items/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                           if (vErrors === null) {
                             vErrors = [err194];
                           } else {
@@ -3594,7 +3597,7 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           errors++;
                         }
                       } else {
-                        const err195 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/designator", schemaPath: "#/properties/templates/items/properties/components/items/properties/designator/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err195 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/tag", schemaPath: "#/properties/templates/items/properties/components/items/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
                           vErrors = [err195];
                         } else {
@@ -3603,11 +3606,11 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                         errors++;
                       }
                     }
-                    if (data57.definition_fingerprint !== void 0) {
-                      let data64 = data57.definition_fingerprint;
-                      if (typeof data64 === "string") {
-                        if (func3(data64) > 2e3) {
-                          const err196 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/definition_fingerprint", schemaPath: "#/properties/templates/items/properties/components/items/properties/definition_fingerprint/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                    if (data59.designator !== void 0) {
+                      let data65 = data59.designator;
+                      if (typeof data65 === "string") {
+                        if (func3(data65) > 30) {
+                          const err196 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/designator", schemaPath: "#/properties/templates/items/properties/components/items/properties/designator/maxLength", keyword: "maxLength", params: { limit: 30 }, message: "must NOT have more than 30 characters" };
                           if (vErrors === null) {
                             vErrors = [err196];
                           } else {
@@ -3615,137 +3618,137 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
+                        if (!pattern11.test(data65)) {
+                          const err197 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/designator", schemaPath: "#/properties/templates/items/properties/components/items/properties/designator/pattern", keyword: "pattern", params: { pattern: "^[A-Z\u0410-\u042F]+[1-9][0-9]*$" }, message: 'must match pattern "^[A-Z\u0410-\u042F]+[1-9][0-9]*$"' };
+                          if (vErrors === null) {
+                            vErrors = [err197];
+                          } else {
+                            vErrors.push(err197);
+                          }
+                          errors++;
+                        }
                       } else {
-                        const err197 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/definition_fingerprint", schemaPath: "#/properties/templates/items/properties/components/items/properties/definition_fingerprint/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err198 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/designator", schemaPath: "#/properties/templates/items/properties/components/items/properties/designator/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
-                          vErrors = [err197];
+                          vErrors = [err198];
                         } else {
-                          vErrors.push(err197);
+                          vErrors.push(err198);
                         }
                         errors++;
                       }
                     }
-                    if (data57.sections !== void 0) {
-                      let data65 = data57.sections;
-                      if (data65 && typeof data65 == "object" && !Array.isArray(data65)) {
-                        if (Object.keys(data65).length > 1e3) {
-                          const err198 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
+                    if (data59.definition_fingerprint !== void 0) {
+                      let data66 = data59.definition_fingerprint;
+                      if (typeof data66 === "string") {
+                        if (func3(data66) > 2e3) {
+                          const err199 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/definition_fingerprint", schemaPath: "#/properties/templates/items/properties/components/items/properties/definition_fingerprint/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                           if (vErrors === null) {
-                            vErrors = [err198];
+                            vErrors = [err199];
                           } else {
-                            vErrors.push(err198);
+                            vErrors.push(err199);
                           }
                           errors++;
                         }
-                        for (const key14 in data65) {
-                          const _errs145 = errors;
+                      } else {
+                        const err200 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/definition_fingerprint", schemaPath: "#/properties/templates/items/properties/components/items/properties/definition_fingerprint/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err200];
+                        } else {
+                          vErrors.push(err200);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data59.sections !== void 0) {
+                      let data67 = data59.sections;
+                      if (data67 && typeof data67 == "object" && !Array.isArray(data67)) {
+                        if (Object.keys(data67).length > 1e3) {
+                          const err201 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
+                          if (vErrors === null) {
+                            vErrors = [err201];
+                          } else {
+                            vErrors.push(err201);
+                          }
+                          errors++;
+                        }
+                        for (const key14 in data67) {
+                          const _errs148 = errors;
                           if (typeof key14 === "string") {
                             if (func3(key14) > 100) {
-                              const err199 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key14 };
+                              const err202 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key14 };
                               if (vErrors === null) {
-                                vErrors = [err199];
+                                vErrors = [err202];
                               } else {
-                                vErrors.push(err199);
+                                vErrors.push(err202);
                               }
                               errors++;
                             }
                             if (func3(key14) < 1) {
-                              const err200 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key14 };
+                              const err203 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key14 };
                               if (vErrors === null) {
-                                vErrors = [err200];
+                                vErrors = [err203];
                               } else {
-                                vErrors.push(err200);
+                                vErrors.push(err203);
                               }
                               errors++;
                             }
                             if (!pattern0.test(key14)) {
-                              const err201 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key14 };
+                              const err204 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key14 };
                               if (vErrors === null) {
-                                vErrors = [err201];
+                                vErrors = [err204];
                               } else {
-                                vErrors.push(err201);
+                                vErrors.push(err204);
                               }
                               errors++;
                             }
                           } else {
-                            const err202 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key14 };
+                            const err205 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key14 };
                             if (vErrors === null) {
-                              vErrors = [err202];
+                              vErrors = [err205];
                             } else {
-                              vErrors.push(err202);
+                              vErrors.push(err205);
                             }
                             errors++;
                           }
-                          var valid28 = _errs145 === errors;
+                          var valid28 = _errs148 === errors;
                           if (!valid28) {
-                            const err203 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames", keyword: "propertyNames", params: { propertyName: key14 }, message: "property name must be valid" };
+                            const err206 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/propertyNames", keyword: "propertyNames", params: { propertyName: key14 }, message: "property name must be valid" };
                             if (vErrors === null) {
-                              vErrors = [err203];
+                              vErrors = [err206];
                             } else {
-                              vErrors.push(err203);
+                              vErrors.push(err206);
                             }
                             errors++;
                           }
                         }
-                        for (const key15 in data65) {
-                          let data66 = data65[key15];
-                          if (data66 && typeof data66 == "object" && !Array.isArray(data66)) {
-                            for (const key16 in data66) {
-                              if (!(key16 === "sheet_id" || key16 === "position" || key16 === "locked" || key16 === "rotation" || key16 === "autoRotation" || key16 === "mirror" || key16 === "relative")) {
-                                const err204 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key16 }, message: "must NOT have additional properties" };
+                        for (const key15 in data67) {
+                          let data68 = data67[key15];
+                          if (data68 && typeof data68 == "object" && !Array.isArray(data68)) {
+                            for (const key16 in data68) {
+                              if (!(key16 === "sheet_id" || key16 === "tag" || key16 === "position" || key16 === "locked" || key16 === "rotation" || key16 === "autoRotation" || key16 === "mirror" || key16 === "relative")) {
+                                const err207 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key16 }, message: "must NOT have additional properties" };
                                 if (vErrors === null) {
-                                  vErrors = [err204];
+                                  vErrors = [err207];
                                 } else {
-                                  vErrors.push(err204);
+                                  vErrors.push(err207);
                                 }
                                 errors++;
                               }
                             }
-                            if (data66.sheet_id !== void 0) {
-                              let data67 = data66.sheet_id;
-                              if (typeof data67 === "string") {
-                                if (func3(data67) > 100) {
-                                  const err205 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                            if (data68.sheet_id !== void 0) {
+                              let data69 = data68.sheet_id;
+                              if (typeof data69 === "string") {
+                                if (func3(data69) > 100) {
+                                  const err208 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                                   if (vErrors === null) {
-                                    vErrors = [err205];
+                                    vErrors = [err208];
                                   } else {
-                                    vErrors.push(err205);
+                                    vErrors.push(err208);
                                   }
                                   errors++;
                                 }
-                                if (func3(data67) < 1) {
-                                  const err206 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                  if (vErrors === null) {
-                                    vErrors = [err206];
-                                  } else {
-                                    vErrors.push(err206);
-                                  }
-                                  errors++;
-                                }
-                                if (!pattern0.test(data67)) {
-                                  const err207 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                                  if (vErrors === null) {
-                                    vErrors = [err207];
-                                  } else {
-                                    vErrors.push(err207);
-                                  }
-                                  errors++;
-                                }
-                              } else {
-                                const err208 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                if (vErrors === null) {
-                                  vErrors = [err208];
-                                } else {
-                                  vErrors.push(err208);
-                                }
-                                errors++;
-                              }
-                            }
-                            if (data66.position !== void 0) {
-                              let data68 = data66.position;
-                              if (data68 && typeof data68 == "object" && !Array.isArray(data68)) {
-                                if (data68.x === void 0) {
-                                  const err209 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
+                                if (func3(data69) < 1) {
+                                  const err209 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                                   if (vErrors === null) {
                                     vErrors = [err209];
                                   } else {
@@ -3753,8 +3756,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                                   }
                                   errors++;
                                 }
-                                if (data68.y === void 0) {
-                                  const err210 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
+                                if (!pattern0.test(data69)) {
+                                  const err210 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                                   if (vErrors === null) {
                                     vErrors = [err210];
                                   } else {
@@ -3762,135 +3765,134 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                                   }
                                   errors++;
                                 }
-                                for (const key17 in data68) {
+                              } else {
+                                const err211 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/sheet_id", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err211];
+                                } else {
+                                  vErrors.push(err211);
+                                }
+                                errors++;
+                              }
+                            }
+                            if (data68.tag !== void 0) {
+                              let data70 = data68.tag;
+                              if (typeof data70 === "string") {
+                                if (func3(data70) > 2e3) {
+                                  const err212 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/tag", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                                  if (vErrors === null) {
+                                    vErrors = [err212];
+                                  } else {
+                                    vErrors.push(err212);
+                                  }
+                                  errors++;
+                                }
+                              } else {
+                                const err213 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/tag", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err213];
+                                } else {
+                                  vErrors.push(err213);
+                                }
+                                errors++;
+                              }
+                            }
+                            if (data68.position !== void 0) {
+                              let data71 = data68.position;
+                              if (data71 && typeof data71 == "object" && !Array.isArray(data71)) {
+                                if (data71.x === void 0) {
+                                  const err214 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
+                                  if (vErrors === null) {
+                                    vErrors = [err214];
+                                  } else {
+                                    vErrors.push(err214);
+                                  }
+                                  errors++;
+                                }
+                                if (data71.y === void 0) {
+                                  const err215 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
+                                  if (vErrors === null) {
+                                    vErrors = [err215];
+                                  } else {
+                                    vErrors.push(err215);
+                                  }
+                                  errors++;
+                                }
+                                for (const key17 in data71) {
                                   if (!(key17 === "x" || key17 === "y")) {
-                                    const err211 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key17 }, message: "must NOT have additional properties" };
+                                    const err216 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key17 }, message: "must NOT have additional properties" };
                                     if (vErrors === null) {
-                                      vErrors = [err211];
+                                      vErrors = [err216];
                                     } else {
-                                      vErrors.push(err211);
+                                      vErrors.push(err216);
                                     }
                                     errors++;
                                   }
                                 }
-                                if (data68.x !== void 0) {
-                                  let data69 = data68.x;
-                                  if (typeof data69 == "number" && isFinite(data69)) {
-                                    if (data69 > 1e4 || isNaN(data69)) {
-                                      const err212 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                                if (data71.x !== void 0) {
+                                  let data72 = data71.x;
+                                  if (typeof data72 == "number" && isFinite(data72)) {
+                                    if (data72 > 1e4 || isNaN(data72)) {
+                                      const err217 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
                                       if (vErrors === null) {
-                                        vErrors = [err212];
+                                        vErrors = [err217];
                                       } else {
-                                        vErrors.push(err212);
+                                        vErrors.push(err217);
                                       }
                                       errors++;
                                     }
-                                    if (data69 < -1e4 || isNaN(data69)) {
-                                      const err213 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                                    if (data72 < -1e4 || isNaN(data72)) {
+                                      const err218 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
                                       if (vErrors === null) {
-                                        vErrors = [err213];
+                                        vErrors = [err218];
                                       } else {
-                                        vErrors.push(err213);
+                                        vErrors.push(err218);
                                       }
                                       errors++;
                                     }
                                   } else {
-                                    const err214 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                                    const err219 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/x", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                                     if (vErrors === null) {
-                                      vErrors = [err214];
+                                      vErrors = [err219];
                                     } else {
-                                      vErrors.push(err214);
+                                      vErrors.push(err219);
                                     }
                                     errors++;
                                   }
                                 }
-                                if (data68.y !== void 0) {
-                                  let data70 = data68.y;
-                                  if (typeof data70 == "number" && isFinite(data70)) {
-                                    if (data70 > 1e4 || isNaN(data70)) {
-                                      const err215 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                                if (data71.y !== void 0) {
+                                  let data73 = data71.y;
+                                  if (typeof data73 == "number" && isFinite(data73)) {
+                                    if (data73 > 1e4 || isNaN(data73)) {
+                                      const err220 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
                                       if (vErrors === null) {
-                                        vErrors = [err215];
+                                        vErrors = [err220];
                                       } else {
-                                        vErrors.push(err215);
+                                        vErrors.push(err220);
                                       }
                                       errors++;
                                     }
-                                    if (data70 < -1e4 || isNaN(data70)) {
-                                      const err216 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                                    if (data73 < -1e4 || isNaN(data73)) {
+                                      const err221 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
                                       if (vErrors === null) {
-                                        vErrors = [err216];
+                                        vErrors = [err221];
                                       } else {
-                                        vErrors.push(err216);
+                                        vErrors.push(err221);
                                       }
                                       errors++;
                                     }
                                   } else {
-                                    const err217 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                                    const err222 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position/y", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                                     if (vErrors === null) {
-                                      vErrors = [err217];
+                                      vErrors = [err222];
                                     } else {
-                                      vErrors.push(err217);
+                                      vErrors.push(err222);
                                     }
                                     errors++;
                                   }
                                 }
                               } else {
-                                const err218 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-                                if (vErrors === null) {
-                                  vErrors = [err218];
-                                } else {
-                                  vErrors.push(err218);
-                                }
-                                errors++;
-                              }
-                            }
-                            if (data66.locked !== void 0) {
-                              if (typeof data66.locked !== "boolean") {
-                                const err219 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/locked", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
-                                if (vErrors === null) {
-                                  vErrors = [err219];
-                                } else {
-                                  vErrors.push(err219);
-                                }
-                                errors++;
-                              }
-                            }
-                            if (data66.rotation !== void 0) {
-                              let data72 = data66.rotation;
-                              if (!(typeof data72 == "number" && isFinite(data72))) {
-                                const err220 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/rotation/type", keyword: "type", params: { type: "number" }, message: "must be number" };
-                                if (vErrors === null) {
-                                  vErrors = [err220];
-                                } else {
-                                  vErrors.push(err220);
-                                }
-                                errors++;
-                              }
-                              if (!(data72 === 0 || data72 === 90 || data72 === 180 || data72 === 270)) {
-                                const err221 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/rotation/enum", keyword: "enum", params: { allowedValues: schema13.properties.templates.items.properties.components.items.properties.sections.additionalProperties.properties.rotation.enum }, message: "must be equal to one of the allowed values" };
-                                if (vErrors === null) {
-                                  vErrors = [err221];
-                                } else {
-                                  vErrors.push(err221);
-                                }
-                                errors++;
-                              }
-                            }
-                            if (data66.autoRotation !== void 0) {
-                              if (typeof data66.autoRotation !== "boolean") {
-                                const err222 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/autoRotation", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/autoRotation/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
-                                if (vErrors === null) {
-                                  vErrors = [err222];
-                                } else {
-                                  vErrors.push(err222);
-                                }
-                                errors++;
-                              }
-                            }
-                            if (data66.mirror !== void 0) {
-                              if (typeof data66.mirror !== "boolean") {
-                                const err223 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/mirror", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/mirror/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                                const err223 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/position", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/position/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                                 if (vErrors === null) {
                                   vErrors = [err223];
                                 } else {
@@ -3899,9 +3901,9 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                                 errors++;
                               }
                             }
-                            if (data66.relative !== void 0) {
-                              if (typeof data66.relative !== "boolean") {
-                                const err224 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/relative", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/relative/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                            if (data68.locked !== void 0) {
+                              if (typeof data68.locked !== "boolean") {
+                                const err224 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/locked", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                                 if (vErrors === null) {
                                   vErrors = [err224];
                                 } else {
@@ -3910,209 +3912,208 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                                 errors++;
                               }
                             }
+                            if (data68.rotation !== void 0) {
+                              let data75 = data68.rotation;
+                              if (!(typeof data75 == "number" && isFinite(data75))) {
+                                const err225 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/rotation/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                                if (vErrors === null) {
+                                  vErrors = [err225];
+                                } else {
+                                  vErrors.push(err225);
+                                }
+                                errors++;
+                              }
+                              if (!(data75 === 0 || data75 === 90 || data75 === 180 || data75 === 270)) {
+                                const err226 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/rotation", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/rotation/enum", keyword: "enum", params: { allowedValues: schema13.properties.templates.items.properties.components.items.properties.sections.additionalProperties.properties.rotation.enum }, message: "must be equal to one of the allowed values" };
+                                if (vErrors === null) {
+                                  vErrors = [err226];
+                                } else {
+                                  vErrors.push(err226);
+                                }
+                                errors++;
+                              }
+                            }
+                            if (data68.autoRotation !== void 0) {
+                              if (typeof data68.autoRotation !== "boolean") {
+                                const err227 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/autoRotation", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/autoRotation/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                                if (vErrors === null) {
+                                  vErrors = [err227];
+                                } else {
+                                  vErrors.push(err227);
+                                }
+                                errors++;
+                              }
+                            }
+                            if (data68.mirror !== void 0) {
+                              if (typeof data68.mirror !== "boolean") {
+                                const err228 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/mirror", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/mirror/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                                if (vErrors === null) {
+                                  vErrors = [err228];
+                                } else {
+                                  vErrors.push(err228);
+                                }
+                                errors++;
+                              }
+                            }
+                            if (data68.relative !== void 0) {
+                              if (typeof data68.relative !== "boolean") {
+                                const err229 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1") + "/relative", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/properties/relative/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                                if (vErrors === null) {
+                                  vErrors = [err229];
+                                } else {
+                                  vErrors.push(err229);
+                                }
+                                errors++;
+                              }
+                            }
                           } else {
-                            const err225 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                            const err230 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections/" + key15.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/additionalProperties/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                             if (vErrors === null) {
-                              vErrors = [err225];
+                              vErrors = [err230];
                             } else {
-                              vErrors.push(err225);
+                              vErrors.push(err230);
                             }
                             errors++;
                           }
                         }
                       } else {
-                        const err226 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                        const err231 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6 + "/sections", schemaPath: "#/properties/templates/items/properties/components/items/properties/sections/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                         if (vErrors === null) {
-                          vErrors = [err226];
+                          vErrors = [err231];
                         } else {
-                          vErrors.push(err226);
+                          vErrors.push(err231);
                         }
                         errors++;
                       }
                     }
                   } else {
-                    const err227 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    const err232 = { instancePath: instancePath + "/templates/" + i5 + "/components/" + i6, schemaPath: "#/properties/templates/items/properties/components/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                     if (vErrors === null) {
-                      vErrors = [err227];
+                      vErrors = [err232];
                     } else {
-                      vErrors.push(err227);
+                      vErrors.push(err232);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err228 = { instancePath: instancePath + "/templates/" + i5 + "/components", schemaPath: "#/properties/templates/items/properties/components/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                const err233 = { instancePath: instancePath + "/templates/" + i5 + "/components", schemaPath: "#/properties/templates/items/properties/components/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                 if (vErrors === null) {
-                  vErrors = [err228];
+                  vErrors = [err233];
                 } else {
-                  vErrors.push(err228);
+                  vErrors.push(err233);
                 }
                 errors++;
               }
             }
-            if (data54.nets !== void 0) {
-              let data76 = data54.nets;
-              if (Array.isArray(data76)) {
-                if (data76.length > 1e4) {
-                  const err229 = { instancePath: instancePath + "/templates/" + i5 + "/nets", schemaPath: "#/properties/templates/items/properties/nets/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
+            if (data56.nets !== void 0) {
+              let data79 = data56.nets;
+              if (Array.isArray(data79)) {
+                if (data79.length > 1e4) {
+                  const err234 = { instancePath: instancePath + "/templates/" + i5 + "/nets", schemaPath: "#/properties/templates/items/properties/nets/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
                   if (vErrors === null) {
-                    vErrors = [err229];
+                    vErrors = [err234];
                   } else {
-                    vErrors.push(err229);
+                    vErrors.push(err234);
                   }
                   errors++;
                 }
-                if (data76.length < 0) {
-                  const err230 = { instancePath: instancePath + "/templates/" + i5 + "/nets", schemaPath: "#/properties/templates/items/properties/nets/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+                if (data79.length < 0) {
+                  const err235 = { instancePath: instancePath + "/templates/" + i5 + "/nets", schemaPath: "#/properties/templates/items/properties/nets/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
                   if (vErrors === null) {
-                    vErrors = [err230];
+                    vErrors = [err235];
                   } else {
-                    vErrors.push(err230);
+                    vErrors.push(err235);
                   }
                   errors++;
                 }
-                const len7 = data76.length;
+                const len7 = data79.length;
                 for (let i7 = 0; i7 < len7; i7++) {
-                  let data77 = data76[i7];
-                  if (data77 && typeof data77 == "object" && !Array.isArray(data77)) {
-                    if (data77.id === void 0) {
-                      const err231 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+                  let data80 = data79[i7];
+                  if (data80 && typeof data80 == "object" && !Array.isArray(data80)) {
+                    if (data80.id === void 0) {
+                      const err236 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
                       if (vErrors === null) {
-                        vErrors = [err231];
+                        vErrors = [err236];
                       } else {
-                        vErrors.push(err231);
+                        vErrors.push(err236);
                       }
                       errors++;
                     }
-                    if (data77.render === void 0) {
-                      const err232 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/required", keyword: "required", params: { missingProperty: "render" }, message: "must have required property 'render'" };
+                    if (data80.render === void 0) {
+                      const err237 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/required", keyword: "required", params: { missingProperty: "render" }, message: "must have required property 'render'" };
                       if (vErrors === null) {
-                        vErrors = [err232];
+                        vErrors = [err237];
                       } else {
-                        vErrors.push(err232);
+                        vErrors.push(err237);
                       }
                       errors++;
                     }
-                    if (data77.pins === void 0) {
-                      const err233 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/required", keyword: "required", params: { missingProperty: "pins" }, message: "must have required property 'pins'" };
+                    if (data80.pins === void 0) {
+                      const err238 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/required", keyword: "required", params: { missingProperty: "pins" }, message: "must have required property 'pins'" };
                       if (vErrors === null) {
-                        vErrors = [err233];
+                        vErrors = [err238];
                       } else {
-                        vErrors.push(err233);
+                        vErrors.push(err238);
                       }
                       errors++;
                     }
-                    for (const key18 in data77) {
+                    for (const key18 in data80) {
                       if (!(key18 === "id" || key18 === "name" || key18 === "render" || key18 === "role" || key18 === "pins")) {
-                        const err234 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key18 }, message: "must NOT have additional properties" };
+                        const err239 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key18 }, message: "must NOT have additional properties" };
                         if (vErrors === null) {
-                          vErrors = [err234];
+                          vErrors = [err239];
                         } else {
-                          vErrors.push(err234);
+                          vErrors.push(err239);
                         }
                         errors++;
                       }
                     }
-                    if (data77.id !== void 0) {
-                      let data78 = data77.id;
-                      if (typeof data78 === "string") {
-                        if (func3(data78) > 100) {
-                          const err235 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                    if (data80.id !== void 0) {
+                      let data81 = data80.id;
+                      if (typeof data81 === "string") {
+                        if (func3(data81) > 100) {
+                          const err240 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                           if (vErrors === null) {
-                            vErrors = [err235];
+                            vErrors = [err240];
                           } else {
-                            vErrors.push(err235);
+                            vErrors.push(err240);
                           }
                           errors++;
                         }
-                        if (func3(data78) < 1) {
-                          const err236 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                        if (func3(data81) < 1) {
+                          const err241 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                           if (vErrors === null) {
-                            vErrors = [err236];
+                            vErrors = [err241];
                           } else {
-                            vErrors.push(err236);
+                            vErrors.push(err241);
                           }
                           errors++;
                         }
-                        if (!pattern0.test(data78)) {
-                          const err237 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                        if (!pattern0.test(data81)) {
+                          const err242 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                           if (vErrors === null) {
-                            vErrors = [err237];
+                            vErrors = [err242];
                           } else {
-                            vErrors.push(err237);
-                          }
-                          errors++;
-                        }
-                      } else {
-                        const err238 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                        if (vErrors === null) {
-                          vErrors = [err238];
-                        } else {
-                          vErrors.push(err238);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data77.name !== void 0) {
-                      let data79 = data77.name;
-                      if (typeof data79 === "string") {
-                        if (func3(data79) > 2e3) {
-                          const err239 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/name", schemaPath: "#/properties/templates/items/properties/nets/items/properties/name/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
-                          if (vErrors === null) {
-                            vErrors = [err239];
-                          } else {
-                            vErrors.push(err239);
+                            vErrors.push(err242);
                           }
                           errors++;
                         }
                       } else {
-                        const err240 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/name", schemaPath: "#/properties/templates/items/properties/nets/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        const err243 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                         if (vErrors === null) {
-                          vErrors = [err240];
+                          vErrors = [err243];
                         } else {
-                          vErrors.push(err240);
+                          vErrors.push(err243);
                         }
                         errors++;
                       }
                     }
-                    if (data77.render !== void 0) {
-                      let data80 = data77.render;
-                      if (!(data80 === "wire" || data80 === "label" || data80 === "auto")) {
-                        const err241 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/render", schemaPath: "#/properties/templates/items/properties/nets/items/properties/render/enum", keyword: "enum", params: { allowedValues: schema13.properties.templates.items.properties.nets.items.properties.render.enum }, message: "must be equal to one of the allowed values" };
-                        if (vErrors === null) {
-                          vErrors = [err241];
-                        } else {
-                          vErrors.push(err241);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data77.role !== void 0) {
-                      let data81 = data77.role;
-                      if (!(data81 === "signal" || data81 === "positive_supply" || data81 === "negative_supply" || data81 === "ground")) {
-                        const err242 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/role", schemaPath: "#/properties/templates/items/properties/nets/items/properties/role/enum", keyword: "enum", params: { allowedValues: schema13.properties.templates.items.properties.nets.items.properties.role.enum }, message: "must be equal to one of the allowed values" };
-                        if (vErrors === null) {
-                          vErrors = [err242];
-                        } else {
-                          vErrors.push(err242);
-                        }
-                        errors++;
-                      }
-                    }
-                    if (data77.pins !== void 0) {
-                      let data82 = data77.pins;
-                      if (Array.isArray(data82)) {
-                        if (data82.length > 1e4) {
-                          const err243 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
-                          if (vErrors === null) {
-                            vErrors = [err243];
-                          } else {
-                            vErrors.push(err243);
-                          }
-                          errors++;
-                        }
-                        if (data82.length < 1) {
-                          const err244 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
+                    if (data80.name !== void 0) {
+                      let data82 = data80.name;
+                      if (typeof data82 === "string") {
+                        if (func3(data82) > 2e3) {
+                          const err244 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/name", schemaPath: "#/properties/templates/items/properties/nets/items/properties/name/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
                           if (vErrors === null) {
                             vErrors = [err244];
                           } else {
@@ -4120,93 +4121,99 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                           }
                           errors++;
                         }
-                        const len8 = data82.length;
+                      } else {
+                        const err245 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/name", schemaPath: "#/properties/templates/items/properties/nets/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err245];
+                        } else {
+                          vErrors.push(err245);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data80.render !== void 0) {
+                      let data83 = data80.render;
+                      if (!(data83 === "wire" || data83 === "label" || data83 === "auto")) {
+                        const err246 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/render", schemaPath: "#/properties/templates/items/properties/nets/items/properties/render/enum", keyword: "enum", params: { allowedValues: schema13.properties.templates.items.properties.nets.items.properties.render.enum }, message: "must be equal to one of the allowed values" };
+                        if (vErrors === null) {
+                          vErrors = [err246];
+                        } else {
+                          vErrors.push(err246);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data80.role !== void 0) {
+                      let data84 = data80.role;
+                      if (!(data84 === "signal" || data84 === "positive_supply" || data84 === "negative_supply" || data84 === "ground")) {
+                        const err247 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/role", schemaPath: "#/properties/templates/items/properties/nets/items/properties/role/enum", keyword: "enum", params: { allowedValues: schema13.properties.templates.items.properties.nets.items.properties.role.enum }, message: "must be equal to one of the allowed values" };
+                        if (vErrors === null) {
+                          vErrors = [err247];
+                        } else {
+                          vErrors.push(err247);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data80.pins !== void 0) {
+                      let data85 = data80.pins;
+                      if (Array.isArray(data85)) {
+                        if (data85.length > 1e4) {
+                          const err248 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" };
+                          if (vErrors === null) {
+                            vErrors = [err248];
+                          } else {
+                            vErrors.push(err248);
+                          }
+                          errors++;
+                        }
+                        if (data85.length < 1) {
+                          const err249 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
+                          if (vErrors === null) {
+                            vErrors = [err249];
+                          } else {
+                            vErrors.push(err249);
+                          }
+                          errors++;
+                        }
+                        const len8 = data85.length;
                         for (let i8 = 0; i8 < len8; i8++) {
-                          let data83 = data82[i8];
-                          if (data83 && typeof data83 == "object" && !Array.isArray(data83)) {
-                            if (data83.instance_id === void 0) {
-                              const err245 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
+                          let data86 = data85[i8];
+                          if (data86 && typeof data86 == "object" && !Array.isArray(data86)) {
+                            if (data86.instance_id === void 0) {
+                              const err250 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
                               if (vErrors === null) {
-                                vErrors = [err245];
+                                vErrors = [err250];
                               } else {
-                                vErrors.push(err245);
+                                vErrors.push(err250);
                               }
                               errors++;
                             }
-                            if (data83.number === void 0) {
-                              const err246 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
+                            if (data86.number === void 0) {
+                              const err251 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
                               if (vErrors === null) {
-                                vErrors = [err246];
+                                vErrors = [err251];
                               } else {
-                                vErrors.push(err246);
+                                vErrors.push(err251);
                               }
                               errors++;
                             }
-                            for (const key19 in data83) {
+                            for (const key19 in data86) {
                               if (!(key19 === "instance_id" || key19 === "number")) {
-                                const err247 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key19 }, message: "must NOT have additional properties" };
+                                const err252 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key19 }, message: "must NOT have additional properties" };
                                 if (vErrors === null) {
-                                  vErrors = [err247];
+                                  vErrors = [err252];
                                 } else {
-                                  vErrors.push(err247);
+                                  vErrors.push(err252);
                                 }
                                 errors++;
                               }
                             }
-                            if (data83.instance_id !== void 0) {
-                              let data84 = data83.instance_id;
-                              if (typeof data84 === "string") {
-                                if (func3(data84) > 100) {
-                                  const err248 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                                  if (vErrors === null) {
-                                    vErrors = [err248];
-                                  } else {
-                                    vErrors.push(err248);
-                                  }
-                                  errors++;
-                                }
-                                if (func3(data84) < 1) {
-                                  const err249 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                                  if (vErrors === null) {
-                                    vErrors = [err249];
-                                  } else {
-                                    vErrors.push(err249);
-                                  }
-                                  errors++;
-                                }
-                                if (!pattern0.test(data84)) {
-                                  const err250 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                                  if (vErrors === null) {
-                                    vErrors = [err250];
-                                  } else {
-                                    vErrors.push(err250);
-                                  }
-                                  errors++;
-                                }
-                              } else {
-                                const err251 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                                if (vErrors === null) {
-                                  vErrors = [err251];
-                                } else {
-                                  vErrors.push(err251);
-                                }
-                                errors++;
-                              }
-                            }
-                            if (data83.number !== void 0) {
-                              let data85 = data83.number;
-                              if (typeof data85 === "string") {
-                                if (func3(data85) > 20) {
-                                  const err252 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/number", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
-                                  if (vErrors === null) {
-                                    vErrors = [err252];
-                                  } else {
-                                    vErrors.push(err252);
-                                  }
-                                  errors++;
-                                }
-                                if (func3(data85) < 1) {
-                                  const err253 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/number", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                            if (data86.instance_id !== void 0) {
+                              let data87 = data86.instance_id;
+                              if (typeof data87 === "string") {
+                                if (func3(data87) > 100) {
+                                  const err253 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                                   if (vErrors === null) {
                                     vErrors = [err253];
                                   } else {
@@ -4214,123 +4221,122 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                                   }
                                   errors++;
                                 }
+                                if (func3(data87) < 1) {
+                                  const err254 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                  if (vErrors === null) {
+                                    vErrors = [err254];
+                                  } else {
+                                    vErrors.push(err254);
+                                  }
+                                  errors++;
+                                }
+                                if (!pattern0.test(data87)) {
+                                  const err255 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                                  if (vErrors === null) {
+                                    vErrors = [err255];
+                                  } else {
+                                    vErrors.push(err255);
+                                  }
+                                  errors++;
+                                }
                               } else {
-                                const err254 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/number", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                const err256 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/instance_id", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                                 if (vErrors === null) {
-                                  vErrors = [err254];
+                                  vErrors = [err256];
                                 } else {
-                                  vErrors.push(err254);
+                                  vErrors.push(err256);
+                                }
+                                errors++;
+                              }
+                            }
+                            if (data86.number !== void 0) {
+                              let data88 = data86.number;
+                              if (typeof data88 === "string") {
+                                if (func3(data88) > 20) {
+                                  const err257 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/number", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
+                                  if (vErrors === null) {
+                                    vErrors = [err257];
+                                  } else {
+                                    vErrors.push(err257);
+                                  }
+                                  errors++;
+                                }
+                                if (func3(data88) < 1) {
+                                  const err258 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/number", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                  if (vErrors === null) {
+                                    vErrors = [err258];
+                                  } else {
+                                    vErrors.push(err258);
+                                  }
+                                  errors++;
+                                }
+                              } else {
+                                const err259 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8 + "/number", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err259];
+                                } else {
+                                  vErrors.push(err259);
                                 }
                                 errors++;
                               }
                             }
                           } else {
-                            const err255 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                            const err260 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins/" + i8, schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                             if (vErrors === null) {
-                              vErrors = [err255];
+                              vErrors = [err260];
                             } else {
-                              vErrors.push(err255);
+                              vErrors.push(err260);
                             }
                             errors++;
                           }
                         }
                       } else {
-                        const err256 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                        const err261 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7 + "/pins", schemaPath: "#/properties/templates/items/properties/nets/items/properties/pins/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                         if (vErrors === null) {
-                          vErrors = [err256];
+                          vErrors = [err261];
                         } else {
-                          vErrors.push(err256);
+                          vErrors.push(err261);
                         }
                         errors++;
                       }
                     }
                   } else {
-                    const err257 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    const err262 = { instancePath: instancePath + "/templates/" + i5 + "/nets/" + i7, schemaPath: "#/properties/templates/items/properties/nets/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                     if (vErrors === null) {
-                      vErrors = [err257];
+                      vErrors = [err262];
                     } else {
-                      vErrors.push(err257);
+                      vErrors.push(err262);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err258 = { instancePath: instancePath + "/templates/" + i5 + "/nets", schemaPath: "#/properties/templates/items/properties/nets/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                const err263 = { instancePath: instancePath + "/templates/" + i5 + "/nets", schemaPath: "#/properties/templates/items/properties/nets/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                 if (vErrors === null) {
-                  vErrors = [err258];
+                  vErrors = [err263];
                 } else {
-                  vErrors.push(err258);
+                  vErrors.push(err263);
                 }
                 errors++;
               }
             }
-            if (data54.ports !== void 0) {
-              let data86 = data54.ports;
-              if (data86 && typeof data86 == "object" && !Array.isArray(data86)) {
-                if (Object.keys(data86).length > 1e3) {
-                  const err259 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
+            if (data56.ports !== void 0) {
+              let data89 = data56.ports;
+              if (data89 && typeof data89 == "object" && !Array.isArray(data89)) {
+                if (Object.keys(data89).length > 1e3) {
+                  const err264 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
                   if (vErrors === null) {
-                    vErrors = [err259];
+                    vErrors = [err264];
                   } else {
-                    vErrors.push(err259);
+                    vErrors.push(err264);
                   }
                   errors++;
                 }
-                for (const key20 in data86) {
-                  const _errs192 = errors;
+                for (const key20 in data89) {
+                  const _errs197 = errors;
                   if (typeof key20 === "string") {
                     if (func3(key20) > 100) {
-                      const err260 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key20 };
-                      if (vErrors === null) {
-                        vErrors = [err260];
-                      } else {
-                        vErrors.push(err260);
-                      }
-                      errors++;
-                    }
-                    if (func3(key20) < 1) {
-                      const err261 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key20 };
-                      if (vErrors === null) {
-                        vErrors = [err261];
-                      } else {
-                        vErrors.push(err261);
-                      }
-                      errors++;
-                    }
-                    if (!pattern0.test(key20)) {
-                      const err262 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key20 };
-                      if (vErrors === null) {
-                        vErrors = [err262];
-                      } else {
-                        vErrors.push(err262);
-                      }
-                      errors++;
-                    }
-                  } else {
-                    const err263 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key20 };
-                    if (vErrors === null) {
-                      vErrors = [err263];
-                    } else {
-                      vErrors.push(err263);
-                    }
-                    errors++;
-                  }
-                  var valid38 = _errs192 === errors;
-                  if (!valid38) {
-                    const err264 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames", keyword: "propertyNames", params: { propertyName: key20 }, message: "property name must be valid" };
-                    if (vErrors === null) {
-                      vErrors = [err264];
-                    } else {
-                      vErrors.push(err264);
-                    }
-                    errors++;
-                  }
-                }
-                for (const key21 in data86) {
-                  let data87 = data86[key21];
-                  if (Array.isArray(data87)) {
-                    if (data87.length > 1e3) {
-                      const err265 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" };
+                      const err265 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key20 };
                       if (vErrors === null) {
                         vErrors = [err265];
                       } else {
@@ -4338,8 +4344,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (data87.length < 1) {
-                      const err266 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
+                    if (func3(key20) < 1) {
+                      const err266 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key20 };
                       if (vErrors === null) {
                         vErrors = [err266];
                       } else {
@@ -4347,93 +4353,94 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    const len9 = data87.length;
+                    if (!pattern0.test(key20)) {
+                      const err267 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key20 };
+                      if (vErrors === null) {
+                        vErrors = [err267];
+                      } else {
+                        vErrors.push(err267);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err268 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key20 };
+                    if (vErrors === null) {
+                      vErrors = [err268];
+                    } else {
+                      vErrors.push(err268);
+                    }
+                    errors++;
+                  }
+                  var valid38 = _errs197 === errors;
+                  if (!valid38) {
+                    const err269 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/propertyNames", keyword: "propertyNames", params: { propertyName: key20 }, message: "property name must be valid" };
+                    if (vErrors === null) {
+                      vErrors = [err269];
+                    } else {
+                      vErrors.push(err269);
+                    }
+                    errors++;
+                  }
+                }
+                for (const key21 in data89) {
+                  let data90 = data89[key21];
+                  if (Array.isArray(data90)) {
+                    if (data90.length > 1e3) {
+                      const err270 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" };
+                      if (vErrors === null) {
+                        vErrors = [err270];
+                      } else {
+                        vErrors.push(err270);
+                      }
+                      errors++;
+                    }
+                    if (data90.length < 1) {
+                      const err271 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
+                      if (vErrors === null) {
+                        vErrors = [err271];
+                      } else {
+                        vErrors.push(err271);
+                      }
+                      errors++;
+                    }
+                    const len9 = data90.length;
                     for (let i9 = 0; i9 < len9; i9++) {
-                      let data88 = data87[i9];
-                      if (data88 && typeof data88 == "object" && !Array.isArray(data88)) {
-                        if (data88.instance_id === void 0) {
-                          const err267 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
+                      let data91 = data90[i9];
+                      if (data91 && typeof data91 == "object" && !Array.isArray(data91)) {
+                        if (data91.instance_id === void 0) {
+                          const err272 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
                           if (vErrors === null) {
-                            vErrors = [err267];
+                            vErrors = [err272];
                           } else {
-                            vErrors.push(err267);
+                            vErrors.push(err272);
                           }
                           errors++;
                         }
-                        if (data88.number === void 0) {
-                          const err268 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
+                        if (data91.number === void 0) {
+                          const err273 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
                           if (vErrors === null) {
-                            vErrors = [err268];
+                            vErrors = [err273];
                           } else {
-                            vErrors.push(err268);
+                            vErrors.push(err273);
                           }
                           errors++;
                         }
-                        for (const key22 in data88) {
+                        for (const key22 in data91) {
                           if (!(key22 === "instance_id" || key22 === "number")) {
-                            const err269 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key22 }, message: "must NOT have additional properties" };
+                            const err274 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key22 }, message: "must NOT have additional properties" };
                             if (vErrors === null) {
-                              vErrors = [err269];
+                              vErrors = [err274];
                             } else {
-                              vErrors.push(err269);
+                              vErrors.push(err274);
                             }
                             errors++;
                           }
                         }
-                        if (data88.instance_id !== void 0) {
-                          let data89 = data88.instance_id;
-                          if (typeof data89 === "string") {
-                            if (func3(data89) > 100) {
-                              const err270 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                              if (vErrors === null) {
-                                vErrors = [err270];
-                              } else {
-                                vErrors.push(err270);
-                              }
-                              errors++;
-                            }
-                            if (func3(data89) < 1) {
-                              const err271 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                              if (vErrors === null) {
-                                vErrors = [err271];
-                              } else {
-                                vErrors.push(err271);
-                              }
-                              errors++;
-                            }
-                            if (!pattern0.test(data89)) {
-                              const err272 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                              if (vErrors === null) {
-                                vErrors = [err272];
-                              } else {
-                                vErrors.push(err272);
-                              }
-                              errors++;
-                            }
-                          } else {
-                            const err273 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                            if (vErrors === null) {
-                              vErrors = [err273];
-                            } else {
-                              vErrors.push(err273);
-                            }
-                            errors++;
-                          }
-                        }
-                        if (data88.number !== void 0) {
-                          let data90 = data88.number;
-                          if (typeof data90 === "string") {
-                            if (func3(data90) > 20) {
-                              const err274 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/number", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
-                              if (vErrors === null) {
-                                vErrors = [err274];
-                              } else {
-                                vErrors.push(err274);
-                              }
-                              errors++;
-                            }
-                            if (func3(data90) < 1) {
-                              const err275 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/number", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                        if (data91.instance_id !== void 0) {
+                          let data92 = data91.instance_id;
+                          if (typeof data92 === "string") {
+                            if (func3(data92) > 100) {
+                              const err275 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                               if (vErrors === null) {
                                 vErrors = [err275];
                               } else {
@@ -4441,183 +4448,183 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                               }
                               errors++;
                             }
+                            if (func3(data92) < 1) {
+                              const err276 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                              if (vErrors === null) {
+                                vErrors = [err276];
+                              } else {
+                                vErrors.push(err276);
+                              }
+                              errors++;
+                            }
+                            if (!pattern0.test(data92)) {
+                              const err277 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                              if (vErrors === null) {
+                                vErrors = [err277];
+                              } else {
+                                vErrors.push(err277);
+                              }
+                              errors++;
+                            }
                           } else {
-                            const err276 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/number", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                            const err278 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/instance_id", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                             if (vErrors === null) {
-                              vErrors = [err276];
+                              vErrors = [err278];
                             } else {
-                              vErrors.push(err276);
+                              vErrors.push(err278);
+                            }
+                            errors++;
+                          }
+                        }
+                        if (data91.number !== void 0) {
+                          let data93 = data91.number;
+                          if (typeof data93 === "string") {
+                            if (func3(data93) > 20) {
+                              const err279 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/number", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
+                              if (vErrors === null) {
+                                vErrors = [err279];
+                              } else {
+                                vErrors.push(err279);
+                              }
+                              errors++;
+                            }
+                            if (func3(data93) < 1) {
+                              const err280 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/number", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                              if (vErrors === null) {
+                                vErrors = [err280];
+                              } else {
+                                vErrors.push(err280);
+                              }
+                              errors++;
+                            }
+                          } else {
+                            const err281 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9 + "/number", schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                            if (vErrors === null) {
+                              vErrors = [err281];
+                            } else {
+                              vErrors.push(err281);
                             }
                             errors++;
                           }
                         }
                       } else {
-                        const err277 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                        const err282 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1") + "/" + i9, schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                         if (vErrors === null) {
-                          vErrors = [err277];
+                          vErrors = [err282];
                         } else {
-                          vErrors.push(err277);
+                          vErrors.push(err282);
                         }
                         errors++;
                       }
                     }
                   } else {
-                    const err278 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                    const err283 = { instancePath: instancePath + "/templates/" + i5 + "/ports/" + key21.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/templates/items/properties/ports/additionalProperties/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                     if (vErrors === null) {
-                      vErrors = [err278];
+                      vErrors = [err283];
                     } else {
-                      vErrors.push(err278);
+                      vErrors.push(err283);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err279 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                const err284 = { instancePath: instancePath + "/templates/" + i5 + "/ports", schemaPath: "#/properties/templates/items/properties/ports/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                 if (vErrors === null) {
-                  vErrors = [err279];
+                  vErrors = [err284];
                 } else {
-                  vErrors.push(err279);
+                  vErrors.push(err284);
                 }
                 errors++;
               }
             }
           } else {
-            const err280 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err285 = { instancePath: instancePath + "/templates/" + i5, schemaPath: "#/properties/templates/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err280];
+              vErrors = [err285];
             } else {
-              vErrors.push(err280);
+              vErrors.push(err285);
             }
             errors++;
           }
         }
       } else {
-        const err281 = { instancePath: instancePath + "/templates", schemaPath: "#/properties/templates/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err286 = { instancePath: instancePath + "/templates", schemaPath: "#/properties/templates/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err281];
+          vErrors = [err286];
         } else {
-          vErrors.push(err281);
+          vErrors.push(err286);
         }
         errors++;
       }
     }
     if (data.repeat_instances !== void 0) {
-      let data91 = data.repeat_instances;
-      if (Array.isArray(data91)) {
-        if (data91.length > 100) {
-          const err282 = { instancePath: instancePath + "/repeat_instances", schemaPath: "#/properties/repeat_instances/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" };
+      let data94 = data.repeat_instances;
+      if (Array.isArray(data94)) {
+        if (data94.length > 100) {
+          const err287 = { instancePath: instancePath + "/repeat_instances", schemaPath: "#/properties/repeat_instances/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" };
           if (vErrors === null) {
-            vErrors = [err282];
+            vErrors = [err287];
           } else {
-            vErrors.push(err282);
+            vErrors.push(err287);
           }
           errors++;
         }
-        if (data91.length < 0) {
-          const err283 = { instancePath: instancePath + "/repeat_instances", schemaPath: "#/properties/repeat_instances/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+        if (data94.length < 0) {
+          const err288 = { instancePath: instancePath + "/repeat_instances", schemaPath: "#/properties/repeat_instances/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
           if (vErrors === null) {
-            vErrors = [err283];
+            vErrors = [err288];
           } else {
-            vErrors.push(err283);
+            vErrors.push(err288);
           }
           errors++;
         }
-        const len10 = data91.length;
+        const len10 = data94.length;
         for (let i10 = 0; i10 < len10; i10++) {
-          let data92 = data91[i10];
-          if (data92 && typeof data92 == "object" && !Array.isArray(data92)) {
-            if (data92.id === void 0) {
-              const err284 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+          let data95 = data94[i10];
+          if (data95 && typeof data95 == "object" && !Array.isArray(data95)) {
+            if (data95.id === void 0) {
+              const err289 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
               if (vErrors === null) {
-                vErrors = [err284];
+                vErrors = [err289];
               } else {
-                vErrors.push(err284);
+                vErrors.push(err289);
               }
               errors++;
             }
-            if (data92.template_id === void 0) {
-              const err285 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/required", keyword: "required", params: { missingProperty: "template_id" }, message: "must have required property 'template_id'" };
+            if (data95.template_id === void 0) {
+              const err290 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/required", keyword: "required", params: { missingProperty: "template_id" }, message: "must have required property 'template_id'" };
               if (vErrors === null) {
-                vErrors = [err285];
+                vErrors = [err290];
               } else {
-                vErrors.push(err285);
+                vErrors.push(err290);
               }
               errors++;
             }
-            if (data92.count === void 0) {
-              const err286 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/required", keyword: "required", params: { missingProperty: "count" }, message: "must have required property 'count'" };
+            if (data95.count === void 0) {
+              const err291 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/required", keyword: "required", params: { missingProperty: "count" }, message: "must have required property 'count'" };
               if (vErrors === null) {
-                vErrors = [err286];
+                vErrors = [err291];
               } else {
-                vErrors.push(err286);
+                vErrors.push(err291);
               }
               errors++;
             }
-            for (const key23 in data92) {
+            for (const key23 in data95) {
               if (!(key23 === "id" || key23 === "template_id" || key23 === "count" || key23 === "tag" || key23 === "sheet_id" || key23 === "connections")) {
-                const err287 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key23 }, message: "must NOT have additional properties" };
+                const err292 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key23 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err287];
+                  vErrors = [err292];
                 } else {
-                  vErrors.push(err287);
+                  vErrors.push(err292);
                 }
                 errors++;
               }
             }
-            if (data92.id !== void 0) {
-              let data93 = data92.id;
-              if (typeof data93 === "string") {
-                if (func3(data93) > 100) {
-                  const err288 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err288];
-                  } else {
-                    vErrors.push(err288);
-                  }
-                  errors++;
-                }
-                if (func3(data93) < 1) {
-                  const err289 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err289];
-                  } else {
-                    vErrors.push(err289);
-                  }
-                  errors++;
-                }
-                if (!pattern0.test(data93)) {
-                  const err290 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                  if (vErrors === null) {
-                    vErrors = [err290];
-                  } else {
-                    vErrors.push(err290);
-                  }
-                  errors++;
-                }
-              } else {
-                const err291 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err291];
-                } else {
-                  vErrors.push(err291);
-                }
-                errors++;
-              }
-            }
-            if (data92.template_id !== void 0) {
-              let data94 = data92.template_id;
-              if (typeof data94 === "string") {
-                if (func3(data94) > 100) {
-                  const err292 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err292];
-                  } else {
-                    vErrors.push(err292);
-                  }
-                  errors++;
-                }
-                if (func3(data94) < 1) {
-                  const err293 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+            if (data95.id !== void 0) {
+              let data96 = data95.id;
+              if (typeof data96 === "string") {
+                if (func3(data96) > 100) {
+                  const err293 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
                     vErrors = [err293];
                   } else {
@@ -4625,8 +4632,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (!pattern0.test(data94)) {
-                  const err294 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                if (func3(data96) < 1) {
+                  const err294 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                   if (vErrors === null) {
                     vErrors = [err294];
                   } else {
@@ -4634,20 +4641,17 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-              } else {
-                const err295 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err295];
-                } else {
-                  vErrors.push(err295);
+                if (!pattern0.test(data96)) {
+                  const err295 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                  if (vErrors === null) {
+                    vErrors = [err295];
+                  } else {
+                    vErrors.push(err295);
+                  }
+                  errors++;
                 }
-                errors++;
-              }
-            }
-            if (data92.count !== void 0) {
-              let data95 = data92.count;
-              if (!(typeof data95 == "number" && (!(data95 % 1) && !isNaN(data95)) && isFinite(data95))) {
-                const err296 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/count", schemaPath: "#/properties/repeat_instances/items/properties/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+              } else {
+                const err296 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/id", schemaPath: "#/properties/repeat_instances/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err296];
                 } else {
@@ -4655,9 +4659,12 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              if (typeof data95 == "number" && isFinite(data95)) {
-                if (data95 > 100 || isNaN(data95)) {
-                  const err297 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/count", schemaPath: "#/properties/repeat_instances/items/properties/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" };
+            }
+            if (data95.template_id !== void 0) {
+              let data97 = data95.template_id;
+              if (typeof data97 === "string") {
+                if (func3(data97) > 100) {
+                  const err297 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
                     vErrors = [err297];
                   } else {
@@ -4665,8 +4672,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (data95 < 1 || isNaN(data95)) {
-                  const err298 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/count", schemaPath: "#/properties/repeat_instances/items/properties/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
+                if (func3(data97) < 1) {
+                  const err298 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                   if (vErrors === null) {
                     vErrors = [err298];
                   } else {
@@ -4674,13 +4681,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-              }
-            }
-            if (data92.tag !== void 0) {
-              let data96 = data92.tag;
-              if (typeof data96 === "string") {
-                if (func3(data96) > 2e3) {
-                  const err299 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/tag", schemaPath: "#/properties/repeat_instances/items/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                if (!pattern0.test(data97)) {
+                  const err299 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                   if (vErrors === null) {
                     vErrors = [err299];
                   } else {
@@ -4689,7 +4691,7 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   errors++;
                 }
               } else {
-                const err300 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/tag", schemaPath: "#/properties/repeat_instances/items/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err300 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/template_id", schemaPath: "#/properties/repeat_instances/items/properties/template_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err300];
                 } else {
@@ -4698,20 +4700,20 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
             }
-            if (data92.sheet_id !== void 0) {
-              let data97 = data92.sheet_id;
-              if (typeof data97 === "string") {
-                if (func3(data97) > 100) {
-                  const err301 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                  if (vErrors === null) {
-                    vErrors = [err301];
-                  } else {
-                    vErrors.push(err301);
-                  }
-                  errors++;
+            if (data95.count !== void 0) {
+              let data98 = data95.count;
+              if (!(typeof data98 == "number" && (!(data98 % 1) && !isNaN(data98)) && isFinite(data98))) {
+                const err301 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/count", schemaPath: "#/properties/repeat_instances/items/properties/count/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                if (vErrors === null) {
+                  vErrors = [err301];
+                } else {
+                  vErrors.push(err301);
                 }
-                if (func3(data97) < 1) {
-                  const err302 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                errors++;
+              }
+              if (typeof data98 == "number" && isFinite(data98)) {
+                if (data98 > 100 || isNaN(data98)) {
+                  const err302 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/count", schemaPath: "#/properties/repeat_instances/items/properties/count/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" };
                   if (vErrors === null) {
                     vErrors = [err302];
                   } else {
@@ -4719,8 +4721,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (!pattern0.test(data97)) {
-                  const err303 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                if (data98 < 1 || isNaN(data98)) {
+                  const err303 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/count", schemaPath: "#/properties/repeat_instances/items/properties/count/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
                   if (vErrors === null) {
                     vErrors = [err303];
                   } else {
@@ -4728,83 +4730,87 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
+              }
+            }
+            if (data95.tag !== void 0) {
+              let data99 = data95.tag;
+              if (typeof data99 === "string") {
+                if (func3(data99) > 2e3) {
+                  const err304 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/tag", schemaPath: "#/properties/repeat_instances/items/properties/tag/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err304];
+                  } else {
+                    vErrors.push(err304);
+                  }
+                  errors++;
+                }
               } else {
-                const err304 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err305 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/tag", schemaPath: "#/properties/repeat_instances/items/properties/tag/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err304];
+                  vErrors = [err305];
                 } else {
-                  vErrors.push(err304);
+                  vErrors.push(err305);
                 }
                 errors++;
               }
             }
-            if (data92.connections !== void 0) {
-              let data98 = data92.connections;
-              if (data98 && typeof data98 == "object" && !Array.isArray(data98)) {
-                if (Object.keys(data98).length > 1e3) {
-                  const err305 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
+            if (data95.sheet_id !== void 0) {
+              let data100 = data95.sheet_id;
+              if (typeof data100 === "string") {
+                if (func3(data100) > 100) {
+                  const err306 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
-                    vErrors = [err305];
+                    vErrors = [err306];
                   } else {
-                    vErrors.push(err305);
+                    vErrors.push(err306);
                   }
                   errors++;
                 }
-                for (const key24 in data98) {
-                  const _errs221 = errors;
+                if (func3(data100) < 1) {
+                  const err307 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err307];
+                  } else {
+                    vErrors.push(err307);
+                  }
+                  errors++;
+                }
+                if (!pattern0.test(data100)) {
+                  const err308 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                  if (vErrors === null) {
+                    vErrors = [err308];
+                  } else {
+                    vErrors.push(err308);
+                  }
+                  errors++;
+                }
+              } else {
+                const err309 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/sheet_id", schemaPath: "#/properties/repeat_instances/items/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err309];
+                } else {
+                  vErrors.push(err309);
+                }
+                errors++;
+              }
+            }
+            if (data95.connections !== void 0) {
+              let data101 = data95.connections;
+              if (data101 && typeof data101 == "object" && !Array.isArray(data101)) {
+                if (Object.keys(data101).length > 1e3) {
+                  const err310 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/maxProperties", keyword: "maxProperties", params: { limit: 1e3 }, message: "must NOT have more than 1000 properties" };
+                  if (vErrors === null) {
+                    vErrors = [err310];
+                  } else {
+                    vErrors.push(err310);
+                  }
+                  errors++;
+                }
+                for (const key24 in data101) {
+                  const _errs226 = errors;
                   if (typeof key24 === "string") {
                     if (func3(key24) > 100) {
-                      const err306 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key24 };
-                      if (vErrors === null) {
-                        vErrors = [err306];
-                      } else {
-                        vErrors.push(err306);
-                      }
-                      errors++;
-                    }
-                    if (func3(key24) < 1) {
-                      const err307 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key24 };
-                      if (vErrors === null) {
-                        vErrors = [err307];
-                      } else {
-                        vErrors.push(err307);
-                      }
-                      errors++;
-                    }
-                    if (!pattern0.test(key24)) {
-                      const err308 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key24 };
-                      if (vErrors === null) {
-                        vErrors = [err308];
-                      } else {
-                        vErrors.push(err308);
-                      }
-                      errors++;
-                    }
-                  } else {
-                    const err309 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key24 };
-                    if (vErrors === null) {
-                      vErrors = [err309];
-                    } else {
-                      vErrors.push(err309);
-                    }
-                    errors++;
-                  }
-                  var valid46 = _errs221 === errors;
-                  if (!valid46) {
-                    const err310 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames", keyword: "propertyNames", params: { propertyName: key24 }, message: "property name must be valid" };
-                    if (vErrors === null) {
-                      vErrors = [err310];
-                    } else {
-                      vErrors.push(err310);
-                    }
-                    errors++;
-                  }
-                }
-                for (const key25 in data98) {
-                  let data99 = data98[key25];
-                  if (typeof data99 === "string") {
-                    if (func3(data99) > 100) {
-                      const err311 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                      const err311 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters", propertyName: key24 };
                       if (vErrors === null) {
                         vErrors = [err311];
                       } else {
@@ -4812,8 +4818,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (func3(data99) < 1) {
-                      const err312 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                    if (func3(key24) < 1) {
+                      const err312 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters", propertyName: key24 };
                       if (vErrors === null) {
                         vErrors = [err312];
                       } else {
@@ -4821,8 +4827,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (!pattern0.test(data99)) {
-                      const err313 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                    if (!pattern0.test(key24)) {
+                      const err313 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"', propertyName: key24 };
                       if (vErrors === null) {
                         vErrors = [err313];
                       } else {
@@ -4831,7 +4837,7 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       errors++;
                     }
                   } else {
-                    const err314 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    const err314 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames/type", keyword: "type", params: { type: "string" }, message: "must be string", propertyName: key24 };
                     if (vErrors === null) {
                       vErrors = [err314];
                     } else {
@@ -4839,70 +4845,69 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                     }
                     errors++;
                   }
+                  var valid46 = _errs226 === errors;
+                  if (!valid46) {
+                    const err315 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/propertyNames", keyword: "propertyNames", params: { propertyName: key24 }, message: "property name must be valid" };
+                    if (vErrors === null) {
+                      vErrors = [err315];
+                    } else {
+                      vErrors.push(err315);
+                    }
+                    errors++;
+                  }
+                }
+                for (const key25 in data101) {
+                  let data102 = data101[key25];
+                  if (typeof data102 === "string") {
+                    if (func3(data102) > 100) {
+                      const err316 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err316];
+                      } else {
+                        vErrors.push(err316);
+                      }
+                      errors++;
+                    }
+                    if (func3(data102) < 1) {
+                      const err317 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err317];
+                      } else {
+                        vErrors.push(err317);
+                      }
+                      errors++;
+                    }
+                    if (!pattern0.test(data102)) {
+                      const err318 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                      if (vErrors === null) {
+                        vErrors = [err318];
+                      } else {
+                        vErrors.push(err318);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err319 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections/" + key25.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/properties/repeat_instances/items/properties/connections/additionalProperties/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err319];
+                    } else {
+                      vErrors.push(err319);
+                    }
+                    errors++;
+                  }
                 }
               } else {
-                const err315 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                const err320 = { instancePath: instancePath + "/repeat_instances/" + i10 + "/connections", schemaPath: "#/properties/repeat_instances/items/properties/connections/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                 if (vErrors === null) {
-                  vErrors = [err315];
+                  vErrors = [err320];
                 } else {
-                  vErrors.push(err315);
+                  vErrors.push(err320);
                 }
                 errors++;
               }
             }
           } else {
-            const err316 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-            if (vErrors === null) {
-              vErrors = [err316];
-            } else {
-              vErrors.push(err316);
-            }
-            errors++;
-          }
-        }
-      } else {
-        const err317 = { instancePath: instancePath + "/repeat_instances", schemaPath: "#/properties/repeat_instances/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-        if (vErrors === null) {
-          vErrors = [err317];
-        } else {
-          vErrors.push(err317);
-        }
-        errors++;
-      }
-    }
-    if (data.layout !== void 0) {
-      let data100 = data.layout;
-      if (data100 && typeof data100 == "object" && !Array.isArray(data100)) {
-        if (data100.mode === void 0) {
-          const err318 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/required", keyword: "required", params: { missingProperty: "mode" }, message: "must have required property 'mode'" };
-          if (vErrors === null) {
-            vErrors = [err318];
-          } else {
-            vErrors.push(err318);
-          }
-          errors++;
-        }
-        if (data100.unit === void 0) {
-          const err319 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/required", keyword: "required", params: { missingProperty: "unit" }, message: "must have required property 'unit'" };
-          if (vErrors === null) {
-            vErrors = [err319];
-          } else {
-            vErrors.push(err319);
-          }
-          errors++;
-        }
-        if (data100.routes === void 0) {
-          const err320 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/required", keyword: "required", params: { missingProperty: "routes" }, message: "must have required property 'routes'" };
-          if (vErrors === null) {
-            vErrors = [err320];
-          } else {
-            vErrors.push(err320);
-          }
-          errors++;
-        }
-        for (const key26 in data100) {
-          if (!(key26 === "settings" || key26 === "mode" || key26 === "unit" || key26 === "routes" || key26 === "labels")) {
-            const err321 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key26 }, message: "must NOT have additional properties" };
+            const err321 = { instancePath: instancePath + "/repeat_instances/" + i10, schemaPath: "#/properties/repeat_instances/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
               vErrors = [err321];
             } else {
@@ -4911,75 +4916,75 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
             errors++;
           }
         }
-        if (data100.settings !== void 0) {
-          let data101 = data100.settings;
-          if (data101 && typeof data101 == "object" && !Array.isArray(data101)) {
-            for (const key27 in data101) {
+      } else {
+        const err322 = { instancePath: instancePath + "/repeat_instances", schemaPath: "#/properties/repeat_instances/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err322];
+        } else {
+          vErrors.push(err322);
+        }
+        errors++;
+      }
+    }
+    if (data.layout !== void 0) {
+      let data103 = data.layout;
+      if (data103 && typeof data103 == "object" && !Array.isArray(data103)) {
+        if (data103.mode === void 0) {
+          const err323 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/required", keyword: "required", params: { missingProperty: "mode" }, message: "must have required property 'mode'" };
+          if (vErrors === null) {
+            vErrors = [err323];
+          } else {
+            vErrors.push(err323);
+          }
+          errors++;
+        }
+        if (data103.unit === void 0) {
+          const err324 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/required", keyword: "required", params: { missingProperty: "unit" }, message: "must have required property 'unit'" };
+          if (vErrors === null) {
+            vErrors = [err324];
+          } else {
+            vErrors.push(err324);
+          }
+          errors++;
+        }
+        if (data103.routes === void 0) {
+          const err325 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/required", keyword: "required", params: { missingProperty: "routes" }, message: "must have required property 'routes'" };
+          if (vErrors === null) {
+            vErrors = [err325];
+          } else {
+            vErrors.push(err325);
+          }
+          errors++;
+        }
+        for (const key26 in data103) {
+          if (!(key26 === "settings" || key26 === "mode" || key26 === "unit" || key26 === "routes" || key26 === "labels")) {
+            const err326 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key26 }, message: "must NOT have additional properties" };
+            if (vErrors === null) {
+              vErrors = [err326];
+            } else {
+              vErrors.push(err326);
+            }
+            errors++;
+          }
+        }
+        if (data103.settings !== void 0) {
+          let data104 = data103.settings;
+          if (data104 && typeof data104 == "object" && !Array.isArray(data104)) {
+            for (const key27 in data104) {
               if (!(key27 === "iterations" || key27 === "bodyClearance" || key27 === "wireDensity")) {
-                const err322 = { instancePath: instancePath + "/layout/settings", schemaPath: "#/properties/layout/properties/settings/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key27 }, message: "must NOT have additional properties" };
+                const err327 = { instancePath: instancePath + "/layout/settings", schemaPath: "#/properties/layout/properties/settings/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key27 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err322];
+                  vErrors = [err327];
                 } else {
-                  vErrors.push(err322);
+                  vErrors.push(err327);
                 }
                 errors++;
               }
             }
-            if (data101.iterations !== void 0) {
-              let data102 = data101.iterations;
-              if (!(typeof data102 == "number" && (!(data102 % 1) && !isNaN(data102)) && isFinite(data102))) {
-                const err323 = { instancePath: instancePath + "/layout/settings/iterations", schemaPath: "#/properties/layout/properties/settings/properties/iterations/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
-                if (vErrors === null) {
-                  vErrors = [err323];
-                } else {
-                  vErrors.push(err323);
-                }
-                errors++;
-              }
-              if (typeof data102 == "number" && isFinite(data102)) {
-                if (data102 > 8 || isNaN(data102)) {
-                  const err324 = { instancePath: instancePath + "/layout/settings/iterations", schemaPath: "#/properties/layout/properties/settings/properties/iterations/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8 }, message: "must be <= 8" };
-                  if (vErrors === null) {
-                    vErrors = [err324];
-                  } else {
-                    vErrors.push(err324);
-                  }
-                  errors++;
-                }
-                if (data102 < 1 || isNaN(data102)) {
-                  const err325 = { instancePath: instancePath + "/layout/settings/iterations", schemaPath: "#/properties/layout/properties/settings/properties/iterations/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
-                  if (vErrors === null) {
-                    vErrors = [err325];
-                  } else {
-                    vErrors.push(err325);
-                  }
-                  errors++;
-                }
-              }
-            }
-            if (data101.bodyClearance !== void 0) {
-              let data103 = data101.bodyClearance;
-              if (typeof data103 == "number" && isFinite(data103)) {
-                if (data103 > 5 || isNaN(data103)) {
-                  const err326 = { instancePath: instancePath + "/layout/settings/bodyClearance", schemaPath: "#/properties/layout/properties/settings/properties/bodyClearance/maximum", keyword: "maximum", params: { comparison: "<=", limit: 5 }, message: "must be <= 5" };
-                  if (vErrors === null) {
-                    vErrors = [err326];
-                  } else {
-                    vErrors.push(err326);
-                  }
-                  errors++;
-                }
-                if (data103 < 0.5 || isNaN(data103)) {
-                  const err327 = { instancePath: instancePath + "/layout/settings/bodyClearance", schemaPath: "#/properties/layout/properties/settings/properties/bodyClearance/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0.5 }, message: "must be >= 0.5" };
-                  if (vErrors === null) {
-                    vErrors = [err327];
-                  } else {
-                    vErrors.push(err327);
-                  }
-                  errors++;
-                }
-              } else {
-                const err328 = { instancePath: instancePath + "/layout/settings/bodyClearance", schemaPath: "#/properties/layout/properties/settings/properties/bodyClearance/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+            if (data104.iterations !== void 0) {
+              let data105 = data104.iterations;
+              if (!(typeof data105 == "number" && (!(data105 % 1) && !isNaN(data105)) && isFinite(data105))) {
+                const err328 = { instancePath: instancePath + "/layout/settings/iterations", schemaPath: "#/properties/layout/properties/settings/properties/iterations/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                 if (vErrors === null) {
                   vErrors = [err328];
                 } else {
@@ -4987,12 +4992,9 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-            }
-            if (data101.wireDensity !== void 0) {
-              let data104 = data101.wireDensity;
-              if (typeof data104 == "number" && isFinite(data104)) {
-                if (data104 > 100 || isNaN(data104)) {
-                  const err329 = { instancePath: instancePath + "/layout/settings/wireDensity", schemaPath: "#/properties/layout/properties/settings/properties/wireDensity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" };
+              if (typeof data105 == "number" && isFinite(data105)) {
+                if (data105 > 8 || isNaN(data105)) {
+                  const err329 = { instancePath: instancePath + "/layout/settings/iterations", schemaPath: "#/properties/layout/properties/settings/properties/iterations/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8 }, message: "must be <= 8" };
                   if (vErrors === null) {
                     vErrors = [err329];
                   } else {
@@ -5000,8 +5002,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
-                if (data104 < 0 || isNaN(data104)) {
-                  const err330 = { instancePath: instancePath + "/layout/settings/wireDensity", schemaPath: "#/properties/layout/properties/settings/properties/wireDensity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                if (data105 < 1 || isNaN(data105)) {
+                  const err330 = { instancePath: instancePath + "/layout/settings/iterations", schemaPath: "#/properties/layout/properties/settings/properties/iterations/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
                   if (vErrors === null) {
                     vErrors = [err330];
                   } else {
@@ -5009,174 +5011,179 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
+              }
+            }
+            if (data104.bodyClearance !== void 0) {
+              let data106 = data104.bodyClearance;
+              if (typeof data106 == "number" && isFinite(data106)) {
+                if (data106 > 5 || isNaN(data106)) {
+                  const err331 = { instancePath: instancePath + "/layout/settings/bodyClearance", schemaPath: "#/properties/layout/properties/settings/properties/bodyClearance/maximum", keyword: "maximum", params: { comparison: "<=", limit: 5 }, message: "must be <= 5" };
+                  if (vErrors === null) {
+                    vErrors = [err331];
+                  } else {
+                    vErrors.push(err331);
+                  }
+                  errors++;
+                }
+                if (data106 < 0.5 || isNaN(data106)) {
+                  const err332 = { instancePath: instancePath + "/layout/settings/bodyClearance", schemaPath: "#/properties/layout/properties/settings/properties/bodyClearance/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0.5 }, message: "must be >= 0.5" };
+                  if (vErrors === null) {
+                    vErrors = [err332];
+                  } else {
+                    vErrors.push(err332);
+                  }
+                  errors++;
+                }
               } else {
-                const err331 = { instancePath: instancePath + "/layout/settings/wireDensity", schemaPath: "#/properties/layout/properties/settings/properties/wireDensity/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                const err333 = { instancePath: instancePath + "/layout/settings/bodyClearance", schemaPath: "#/properties/layout/properties/settings/properties/bodyClearance/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                 if (vErrors === null) {
-                  vErrors = [err331];
+                  vErrors = [err333];
                 } else {
-                  vErrors.push(err331);
+                  vErrors.push(err333);
+                }
+                errors++;
+              }
+            }
+            if (data104.wireDensity !== void 0) {
+              let data107 = data104.wireDensity;
+              if (typeof data107 == "number" && isFinite(data107)) {
+                if (data107 > 100 || isNaN(data107)) {
+                  const err334 = { instancePath: instancePath + "/layout/settings/wireDensity", schemaPath: "#/properties/layout/properties/settings/properties/wireDensity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" };
+                  if (vErrors === null) {
+                    vErrors = [err334];
+                  } else {
+                    vErrors.push(err334);
+                  }
+                  errors++;
+                }
+                if (data107 < 0 || isNaN(data107)) {
+                  const err335 = { instancePath: instancePath + "/layout/settings/wireDensity", schemaPath: "#/properties/layout/properties/settings/properties/wireDensity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                  if (vErrors === null) {
+                    vErrors = [err335];
+                  } else {
+                    vErrors.push(err335);
+                  }
+                  errors++;
+                }
+              } else {
+                const err336 = { instancePath: instancePath + "/layout/settings/wireDensity", schemaPath: "#/properties/layout/properties/settings/properties/wireDensity/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                if (vErrors === null) {
+                  vErrors = [err336];
+                } else {
+                  vErrors.push(err336);
                 }
                 errors++;
               }
             }
           } else {
-            const err332 = { instancePath: instancePath + "/layout/settings", schemaPath: "#/properties/layout/properties/settings/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err337 = { instancePath: instancePath + "/layout/settings", schemaPath: "#/properties/layout/properties/settings/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err332];
+              vErrors = [err337];
             } else {
-              vErrors.push(err332);
+              vErrors.push(err337);
             }
             errors++;
           }
         }
-        if (data100.mode !== void 0) {
-          if ("mixed" !== data100.mode) {
-            const err333 = { instancePath: instancePath + "/layout/mode", schemaPath: "#/properties/layout/properties/mode/const", keyword: "const", params: { allowedValue: "mixed" }, message: "must be equal to constant" };
+        if (data103.mode !== void 0) {
+          if ("mixed" !== data103.mode) {
+            const err338 = { instancePath: instancePath + "/layout/mode", schemaPath: "#/properties/layout/properties/mode/const", keyword: "const", params: { allowedValue: "mixed" }, message: "must be equal to constant" };
             if (vErrors === null) {
-              vErrors = [err333];
+              vErrors = [err338];
             } else {
-              vErrors.push(err333);
+              vErrors.push(err338);
             }
             errors++;
           }
         }
-        if (data100.unit !== void 0) {
-          if ("mm" !== data100.unit) {
-            const err334 = { instancePath: instancePath + "/layout/unit", schemaPath: "#/properties/layout/properties/unit/const", keyword: "const", params: { allowedValue: "mm" }, message: "must be equal to constant" };
+        if (data103.unit !== void 0) {
+          if ("mm" !== data103.unit) {
+            const err339 = { instancePath: instancePath + "/layout/unit", schemaPath: "#/properties/layout/properties/unit/const", keyword: "const", params: { allowedValue: "mm" }, message: "must be equal to constant" };
             if (vErrors === null) {
-              vErrors = [err334];
+              vErrors = [err339];
             } else {
-              vErrors.push(err334);
+              vErrors.push(err339);
             }
             errors++;
           }
         }
-        if (data100.routes !== void 0) {
-          let data107 = data100.routes;
-          if (Array.isArray(data107)) {
-            if (data107.length > 2e4) {
-              const err335 = { instancePath: instancePath + "/layout/routes", schemaPath: "#/properties/layout/properties/routes/maxItems", keyword: "maxItems", params: { limit: 2e4 }, message: "must NOT have more than 20000 items" };
+        if (data103.routes !== void 0) {
+          let data110 = data103.routes;
+          if (Array.isArray(data110)) {
+            if (data110.length > 2e4) {
+              const err340 = { instancePath: instancePath + "/layout/routes", schemaPath: "#/properties/layout/properties/routes/maxItems", keyword: "maxItems", params: { limit: 2e4 }, message: "must NOT have more than 20000 items" };
               if (vErrors === null) {
-                vErrors = [err335];
+                vErrors = [err340];
               } else {
-                vErrors.push(err335);
+                vErrors.push(err340);
               }
               errors++;
             }
-            if (data107.length < 0) {
-              const err336 = { instancePath: instancePath + "/layout/routes", schemaPath: "#/properties/layout/properties/routes/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+            if (data110.length < 0) {
+              const err341 = { instancePath: instancePath + "/layout/routes", schemaPath: "#/properties/layout/properties/routes/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
               if (vErrors === null) {
-                vErrors = [err336];
+                vErrors = [err341];
               } else {
-                vErrors.push(err336);
+                vErrors.push(err341);
               }
               errors++;
             }
-            const len11 = data107.length;
+            const len11 = data110.length;
             for (let i11 = 0; i11 < len11; i11++) {
-              let data108 = data107[i11];
-              if (data108 && typeof data108 == "object" && !Array.isArray(data108)) {
-                if (data108.id === void 0) {
-                  const err337 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              let data111 = data110[i11];
+              if (data111 && typeof data111 == "object" && !Array.isArray(data111)) {
+                if (data111.id === void 0) {
+                  const err342 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
                   if (vErrors === null) {
-                    vErrors = [err337];
+                    vErrors = [err342];
                   } else {
-                    vErrors.push(err337);
+                    vErrors.push(err342);
                   }
                   errors++;
                 }
-                if (data108.net_id === void 0) {
-                  const err338 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "net_id" }, message: "must have required property 'net_id'" };
+                if (data111.net_id === void 0) {
+                  const err343 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "net_id" }, message: "must have required property 'net_id'" };
                   if (vErrors === null) {
-                    vErrors = [err338];
+                    vErrors = [err343];
                   } else {
-                    vErrors.push(err338);
+                    vErrors.push(err343);
                   }
                   errors++;
                 }
-                if (data108.sheet_id === void 0) {
-                  const err339 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "sheet_id" }, message: "must have required property 'sheet_id'" };
+                if (data111.sheet_id === void 0) {
+                  const err344 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "sheet_id" }, message: "must have required property 'sheet_id'" };
                   if (vErrors === null) {
-                    vErrors = [err339];
+                    vErrors = [err344];
                   } else {
-                    vErrors.push(err339);
+                    vErrors.push(err344);
                   }
                   errors++;
                 }
-                if (data108.points === void 0) {
-                  const err340 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "points" }, message: "must have required property 'points'" };
+                if (data111.points === void 0) {
+                  const err345 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/required", keyword: "required", params: { missingProperty: "points" }, message: "must have required property 'points'" };
                   if (vErrors === null) {
-                    vErrors = [err340];
+                    vErrors = [err345];
                   } else {
-                    vErrors.push(err340);
+                    vErrors.push(err345);
                   }
                   errors++;
                 }
-                for (const key28 in data108) {
+                for (const key28 in data111) {
                   if (!(key28 === "id" || key28 === "net_id" || key28 === "sheet_id" || key28 === "points" || key28 === "locked")) {
-                    const err341 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key28 }, message: "must NOT have additional properties" };
+                    const err346 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key28 }, message: "must NOT have additional properties" };
                     if (vErrors === null) {
-                      vErrors = [err341];
+                      vErrors = [err346];
                     } else {
-                      vErrors.push(err341);
+                      vErrors.push(err346);
                     }
                     errors++;
                   }
                 }
-                if (data108.id !== void 0) {
-                  let data109 = data108.id;
-                  if (typeof data109 === "string") {
-                    if (func3(data109) > 100) {
-                      const err342 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err342];
-                      } else {
-                        vErrors.push(err342);
-                      }
-                      errors++;
-                    }
-                    if (func3(data109) < 1) {
-                      const err343 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err343];
-                      } else {
-                        vErrors.push(err343);
-                      }
-                      errors++;
-                    }
-                    if (!pattern0.test(data109)) {
-                      const err344 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                      if (vErrors === null) {
-                        vErrors = [err344];
-                      } else {
-                        vErrors.push(err344);
-                      }
-                      errors++;
-                    }
-                  } else {
-                    const err345 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err345];
-                    } else {
-                      vErrors.push(err345);
-                    }
-                    errors++;
-                  }
-                }
-                if (data108.net_id !== void 0) {
-                  let data110 = data108.net_id;
-                  if (typeof data110 === "string") {
-                    if (func3(data110) > 100) {
-                      const err346 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err346];
-                      } else {
-                        vErrors.push(err346);
-                      }
-                      errors++;
-                    }
-                    if (func3(data110) < 1) {
-                      const err347 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                if (data111.id !== void 0) {
+                  let data112 = data111.id;
+                  if (typeof data112 === "string") {
+                    if (func3(data112) > 100) {
+                      const err347 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                       if (vErrors === null) {
                         vErrors = [err347];
                       } else {
@@ -5184,8 +5191,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (!pattern0.test(data110)) {
-                      const err348 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                    if (func3(data112) < 1) {
+                      const err348 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                       if (vErrors === null) {
                         vErrors = [err348];
                       } else {
@@ -5193,30 +5200,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
+                    if (!pattern0.test(data112)) {
+                      const err349 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                      if (vErrors === null) {
+                        vErrors = [err349];
+                      } else {
+                        vErrors.push(err349);
+                      }
+                      errors++;
+                    }
                   } else {
-                    const err349 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    const err350 = { instancePath: instancePath + "/layout/routes/" + i11 + "/id", schemaPath: "#/properties/layout/properties/routes/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
-                      vErrors = [err349];
+                      vErrors = [err350];
                     } else {
-                      vErrors.push(err349);
+                      vErrors.push(err350);
                     }
                     errors++;
                   }
                 }
-                if (data108.sheet_id !== void 0) {
-                  let data111 = data108.sheet_id;
-                  if (typeof data111 === "string") {
-                    if (func3(data111) > 100) {
-                      const err350 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err350];
-                      } else {
-                        vErrors.push(err350);
-                      }
-                      errors++;
-                    }
-                    if (func3(data111) < 1) {
-                      const err351 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                if (data111.net_id !== void 0) {
+                  let data113 = data111.net_id;
+                  if (typeof data113 === "string") {
+                    if (func3(data113) > 100) {
+                      const err351 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                       if (vErrors === null) {
                         vErrors = [err351];
                       } else {
@@ -5224,8 +5231,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (!pattern0.test(data111)) {
-                      const err352 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                    if (func3(data113) < 1) {
+                      const err352 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                       if (vErrors === null) {
                         vErrors = [err352];
                       } else {
@@ -5233,30 +5240,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
+                    if (!pattern0.test(data113)) {
+                      const err353 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                      if (vErrors === null) {
+                        vErrors = [err353];
+                      } else {
+                        vErrors.push(err353);
+                      }
+                      errors++;
+                    }
                   } else {
-                    const err353 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    const err354 = { instancePath: instancePath + "/layout/routes/" + i11 + "/net_id", schemaPath: "#/properties/layout/properties/routes/items/properties/net_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
-                      vErrors = [err353];
+                      vErrors = [err354];
                     } else {
-                      vErrors.push(err353);
+                      vErrors.push(err354);
                     }
                     errors++;
                   }
                 }
-                if (data108.points !== void 0) {
-                  let data112 = data108.points;
-                  if (Array.isArray(data112)) {
-                    if (data112.length > 2e3) {
-                      const err354 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points", schemaPath: "#/properties/layout/properties/routes/items/properties/points/maxItems", keyword: "maxItems", params: { limit: 2e3 }, message: "must NOT have more than 2000 items" };
-                      if (vErrors === null) {
-                        vErrors = [err354];
-                      } else {
-                        vErrors.push(err354);
-                      }
-                      errors++;
-                    }
-                    if (data112.length < 2) {
-                      const err355 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points", schemaPath: "#/properties/layout/properties/routes/items/properties/points/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" };
+                if (data111.sheet_id !== void 0) {
+                  let data114 = data111.sheet_id;
+                  if (typeof data114 === "string") {
+                    if (func3(data114) > 100) {
+                      const err355 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                       if (vErrors === null) {
                         vErrors = [err355];
                       } else {
@@ -5264,278 +5271,278 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    const len12 = data112.length;
+                    if (func3(data114) < 1) {
+                      const err356 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err356];
+                      } else {
+                        vErrors.push(err356);
+                      }
+                      errors++;
+                    }
+                    if (!pattern0.test(data114)) {
+                      const err357 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                      if (vErrors === null) {
+                        vErrors = [err357];
+                      } else {
+                        vErrors.push(err357);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err358 = { instancePath: instancePath + "/layout/routes/" + i11 + "/sheet_id", schemaPath: "#/properties/layout/properties/routes/items/properties/sheet_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err358];
+                    } else {
+                      vErrors.push(err358);
+                    }
+                    errors++;
+                  }
+                }
+                if (data111.points !== void 0) {
+                  let data115 = data111.points;
+                  if (Array.isArray(data115)) {
+                    if (data115.length > 2e3) {
+                      const err359 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points", schemaPath: "#/properties/layout/properties/routes/items/properties/points/maxItems", keyword: "maxItems", params: { limit: 2e3 }, message: "must NOT have more than 2000 items" };
+                      if (vErrors === null) {
+                        vErrors = [err359];
+                      } else {
+                        vErrors.push(err359);
+                      }
+                      errors++;
+                    }
+                    if (data115.length < 2) {
+                      const err360 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points", schemaPath: "#/properties/layout/properties/routes/items/properties/points/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" };
+                      if (vErrors === null) {
+                        vErrors = [err360];
+                      } else {
+                        vErrors.push(err360);
+                      }
+                      errors++;
+                    }
+                    const len12 = data115.length;
                     for (let i12 = 0; i12 < len12; i12++) {
-                      let data113 = data112[i12];
-                      if (data113 && typeof data113 == "object" && !Array.isArray(data113)) {
-                        if (data113.x === void 0) {
-                          const err356 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
+                      let data116 = data115[i12];
+                      if (data116 && typeof data116 == "object" && !Array.isArray(data116)) {
+                        if (data116.x === void 0) {
+                          const err361 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
                           if (vErrors === null) {
-                            vErrors = [err356];
+                            vErrors = [err361];
                           } else {
-                            vErrors.push(err356);
+                            vErrors.push(err361);
                           }
                           errors++;
                         }
-                        if (data113.y === void 0) {
-                          const err357 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
+                        if (data116.y === void 0) {
+                          const err362 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
                           if (vErrors === null) {
-                            vErrors = [err357];
+                            vErrors = [err362];
                           } else {
-                            vErrors.push(err357);
+                            vErrors.push(err362);
                           }
                           errors++;
                         }
-                        for (const key29 in data113) {
+                        for (const key29 in data116) {
                           if (!(key29 === "x" || key29 === "y")) {
-                            const err358 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key29 }, message: "must NOT have additional properties" };
+                            const err363 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key29 }, message: "must NOT have additional properties" };
                             if (vErrors === null) {
-                              vErrors = [err358];
+                              vErrors = [err363];
                             } else {
-                              vErrors.push(err358);
+                              vErrors.push(err363);
                             }
                             errors++;
                           }
                         }
-                        if (data113.x !== void 0) {
-                          let data114 = data113.x;
-                          if (typeof data114 == "number" && isFinite(data114)) {
-                            if (data114 > 1e4 || isNaN(data114)) {
-                              const err359 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/x", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                        if (data116.x !== void 0) {
+                          let data117 = data116.x;
+                          if (typeof data117 == "number" && isFinite(data117)) {
+                            if (data117 > 1e4 || isNaN(data117)) {
+                              const err364 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/x", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
                               if (vErrors === null) {
-                                vErrors = [err359];
+                                vErrors = [err364];
                               } else {
-                                vErrors.push(err359);
+                                vErrors.push(err364);
                               }
                               errors++;
                             }
-                            if (data114 < -1e4 || isNaN(data114)) {
-                              const err360 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/x", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                            if (data117 < -1e4 || isNaN(data117)) {
+                              const err365 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/x", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
                               if (vErrors === null) {
-                                vErrors = [err360];
+                                vErrors = [err365];
                               } else {
-                                vErrors.push(err360);
+                                vErrors.push(err365);
                               }
                               errors++;
                             }
                           } else {
-                            const err361 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/x", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                            const err366 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/x", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                             if (vErrors === null) {
-                              vErrors = [err361];
+                              vErrors = [err366];
                             } else {
-                              vErrors.push(err361);
+                              vErrors.push(err366);
                             }
                             errors++;
                           }
                         }
-                        if (data113.y !== void 0) {
-                          let data115 = data113.y;
-                          if (typeof data115 == "number" && isFinite(data115)) {
-                            if (data115 > 1e4 || isNaN(data115)) {
-                              const err362 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/y", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                        if (data116.y !== void 0) {
+                          let data118 = data116.y;
+                          if (typeof data118 == "number" && isFinite(data118)) {
+                            if (data118 > 1e4 || isNaN(data118)) {
+                              const err367 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/y", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
                               if (vErrors === null) {
-                                vErrors = [err362];
+                                vErrors = [err367];
                               } else {
-                                vErrors.push(err362);
+                                vErrors.push(err367);
                               }
                               errors++;
                             }
-                            if (data115 < -1e4 || isNaN(data115)) {
-                              const err363 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/y", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                            if (data118 < -1e4 || isNaN(data118)) {
+                              const err368 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/y", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
                               if (vErrors === null) {
-                                vErrors = [err363];
+                                vErrors = [err368];
                               } else {
-                                vErrors.push(err363);
+                                vErrors.push(err368);
                               }
                               errors++;
                             }
                           } else {
-                            const err364 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/y", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                            const err369 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12 + "/y", schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                             if (vErrors === null) {
-                              vErrors = [err364];
+                              vErrors = [err369];
                             } else {
-                              vErrors.push(err364);
+                              vErrors.push(err369);
                             }
                             errors++;
                           }
                         }
                       } else {
-                        const err365 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                        const err370 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points/" + i12, schemaPath: "#/properties/layout/properties/routes/items/properties/points/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                         if (vErrors === null) {
-                          vErrors = [err365];
+                          vErrors = [err370];
                         } else {
-                          vErrors.push(err365);
+                          vErrors.push(err370);
                         }
                         errors++;
                       }
                     }
                   } else {
-                    const err366 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points", schemaPath: "#/properties/layout/properties/routes/items/properties/points/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                    const err371 = { instancePath: instancePath + "/layout/routes/" + i11 + "/points", schemaPath: "#/properties/layout/properties/routes/items/properties/points/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                     if (vErrors === null) {
-                      vErrors = [err366];
+                      vErrors = [err371];
                     } else {
-                      vErrors.push(err366);
+                      vErrors.push(err371);
                     }
                     errors++;
                   }
                 }
-                if (data108.locked !== void 0) {
-                  if (typeof data108.locked !== "boolean") {
-                    const err367 = { instancePath: instancePath + "/layout/routes/" + i11 + "/locked", schemaPath: "#/properties/layout/properties/routes/items/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                if (data111.locked !== void 0) {
+                  if (typeof data111.locked !== "boolean") {
+                    const err372 = { instancePath: instancePath + "/layout/routes/" + i11 + "/locked", schemaPath: "#/properties/layout/properties/routes/items/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                     if (vErrors === null) {
-                      vErrors = [err367];
+                      vErrors = [err372];
                     } else {
-                      vErrors.push(err367);
+                      vErrors.push(err372);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err368 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                const err373 = { instancePath: instancePath + "/layout/routes/" + i11, schemaPath: "#/properties/layout/properties/routes/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                 if (vErrors === null) {
-                  vErrors = [err368];
+                  vErrors = [err373];
                 } else {
-                  vErrors.push(err368);
+                  vErrors.push(err373);
                 }
                 errors++;
               }
             }
           } else {
-            const err369 = { instancePath: instancePath + "/layout/routes", schemaPath: "#/properties/layout/properties/routes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            const err374 = { instancePath: instancePath + "/layout/routes", schemaPath: "#/properties/layout/properties/routes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
             if (vErrors === null) {
-              vErrors = [err369];
+              vErrors = [err374];
             } else {
-              vErrors.push(err369);
+              vErrors.push(err374);
             }
             errors++;
           }
         }
-        if (data100.labels !== void 0) {
-          let data117 = data100.labels;
-          if (Array.isArray(data117)) {
-            if (data117.length > 2e4) {
-              const err370 = { instancePath: instancePath + "/layout/labels", schemaPath: "#/properties/layout/properties/labels/maxItems", keyword: "maxItems", params: { limit: 2e4 }, message: "must NOT have more than 20000 items" };
+        if (data103.labels !== void 0) {
+          let data120 = data103.labels;
+          if (Array.isArray(data120)) {
+            if (data120.length > 2e4) {
+              const err375 = { instancePath: instancePath + "/layout/labels", schemaPath: "#/properties/layout/properties/labels/maxItems", keyword: "maxItems", params: { limit: 2e4 }, message: "must NOT have more than 20000 items" };
               if (vErrors === null) {
-                vErrors = [err370];
+                vErrors = [err375];
               } else {
-                vErrors.push(err370);
+                vErrors.push(err375);
               }
               errors++;
             }
-            if (data117.length < 0) {
-              const err371 = { instancePath: instancePath + "/layout/labels", schemaPath: "#/properties/layout/properties/labels/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
+            if (data120.length < 0) {
+              const err376 = { instancePath: instancePath + "/layout/labels", schemaPath: "#/properties/layout/properties/labels/minItems", keyword: "minItems", params: { limit: 0 }, message: "must NOT have fewer than 0 items" };
               if (vErrors === null) {
-                vErrors = [err371];
+                vErrors = [err376];
               } else {
-                vErrors.push(err371);
+                vErrors.push(err376);
               }
               errors++;
             }
-            const len13 = data117.length;
+            const len13 = data120.length;
             for (let i13 = 0; i13 < len13; i13++) {
-              let data118 = data117[i13];
-              if (data118 && typeof data118 == "object" && !Array.isArray(data118)) {
-                if (data118.net_id === void 0) {
-                  const err372 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "net_id" }, message: "must have required property 'net_id'" };
+              let data121 = data120[i13];
+              if (data121 && typeof data121 == "object" && !Array.isArray(data121)) {
+                if (data121.net_id === void 0) {
+                  const err377 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "net_id" }, message: "must have required property 'net_id'" };
                   if (vErrors === null) {
-                    vErrors = [err372];
+                    vErrors = [err377];
                   } else {
-                    vErrors.push(err372);
+                    vErrors.push(err377);
                   }
                   errors++;
                 }
-                if (data118.instance_id === void 0) {
-                  const err373 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
+                if (data121.instance_id === void 0) {
+                  const err378 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "instance_id" }, message: "must have required property 'instance_id'" };
                   if (vErrors === null) {
-                    vErrors = [err373];
+                    vErrors = [err378];
                   } else {
-                    vErrors.push(err373);
+                    vErrors.push(err378);
                   }
                   errors++;
                 }
-                if (data118.number === void 0) {
-                  const err374 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
+                if (data121.number === void 0) {
+                  const err379 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "number" }, message: "must have required property 'number'" };
                   if (vErrors === null) {
-                    vErrors = [err374];
+                    vErrors = [err379];
                   } else {
-                    vErrors.push(err374);
+                    vErrors.push(err379);
                   }
                   errors++;
                 }
-                if (data118.position === void 0) {
-                  const err375 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "position" }, message: "must have required property 'position'" };
+                if (data121.position === void 0) {
+                  const err380 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/required", keyword: "required", params: { missingProperty: "position" }, message: "must have required property 'position'" };
                   if (vErrors === null) {
-                    vErrors = [err375];
+                    vErrors = [err380];
                   } else {
-                    vErrors.push(err375);
+                    vErrors.push(err380);
                   }
                   errors++;
                 }
-                for (const key30 in data118) {
+                for (const key30 in data121) {
                   if (!(key30 === "peerSheet" || key30 === "net_id" || key30 === "instance_id" || key30 === "number" || key30 === "position" || key30 === "locked")) {
-                    const err376 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key30 }, message: "must NOT have additional properties" };
+                    const err381 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key30 }, message: "must NOT have additional properties" };
                     if (vErrors === null) {
-                      vErrors = [err376];
+                      vErrors = [err381];
                     } else {
-                      vErrors.push(err376);
+                      vErrors.push(err381);
                     }
                     errors++;
                   }
                 }
-                if (data118.peerSheet !== void 0) {
-                  let data119 = data118.peerSheet;
-                  if (typeof data119 === "string") {
-                    if (func3(data119) > 100) {
-                      const err377 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err377];
-                      } else {
-                        vErrors.push(err377);
-                      }
-                      errors++;
-                    }
-                    if (func3(data119) < 1) {
-                      const err378 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err378];
-                      } else {
-                        vErrors.push(err378);
-                      }
-                      errors++;
-                    }
-                    if (!pattern0.test(data119)) {
-                      const err379 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
-                      if (vErrors === null) {
-                        vErrors = [err379];
-                      } else {
-                        vErrors.push(err379);
-                      }
-                      errors++;
-                    }
-                  } else {
-                    const err380 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err380];
-                    } else {
-                      vErrors.push(err380);
-                    }
-                    errors++;
-                  }
-                }
-                if (data118.net_id !== void 0) {
-                  let data120 = data118.net_id;
-                  if (typeof data120 === "string") {
-                    if (func3(data120) > 100) {
-                      const err381 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err381];
-                      } else {
-                        vErrors.push(err381);
-                      }
-                      errors++;
-                    }
-                    if (func3(data120) < 1) {
-                      const err382 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                if (data121.peerSheet !== void 0) {
+                  let data122 = data121.peerSheet;
+                  if (typeof data122 === "string") {
+                    if (func3(data122) > 100) {
+                      const err382 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                       if (vErrors === null) {
                         vErrors = [err382];
                       } else {
@@ -5543,8 +5550,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (!pattern0.test(data120)) {
-                      const err383 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                    if (func3(data122) < 1) {
+                      const err383 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                       if (vErrors === null) {
                         vErrors = [err383];
                       } else {
@@ -5552,30 +5559,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
+                    if (!pattern0.test(data122)) {
+                      const err384 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                      if (vErrors === null) {
+                        vErrors = [err384];
+                      } else {
+                        vErrors.push(err384);
+                      }
+                      errors++;
+                    }
                   } else {
-                    const err384 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    const err385 = { instancePath: instancePath + "/layout/labels/" + i13 + "/peerSheet", schemaPath: "#/properties/layout/properties/labels/items/properties/peerSheet/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
-                      vErrors = [err384];
+                      vErrors = [err385];
                     } else {
-                      vErrors.push(err384);
+                      vErrors.push(err385);
                     }
                     errors++;
                   }
                 }
-                if (data118.instance_id !== void 0) {
-                  let data121 = data118.instance_id;
-                  if (typeof data121 === "string") {
-                    if (func3(data121) > 100) {
-                      const err385 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err385];
-                      } else {
-                        vErrors.push(err385);
-                      }
-                      errors++;
-                    }
-                    if (func3(data121) < 1) {
-                      const err386 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                if (data121.net_id !== void 0) {
+                  let data123 = data121.net_id;
+                  if (typeof data123 === "string") {
+                    if (func3(data123) > 100) {
+                      const err386 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                       if (vErrors === null) {
                         vErrors = [err386];
                       } else {
@@ -5583,8 +5590,8 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (!pattern0.test(data121)) {
-                      const err387 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                    if (func3(data123) < 1) {
+                      const err387 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                       if (vErrors === null) {
                         vErrors = [err387];
                       } else {
@@ -5592,30 +5599,30 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
+                    if (!pattern0.test(data123)) {
+                      const err388 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
+                      if (vErrors === null) {
+                        vErrors = [err388];
+                      } else {
+                        vErrors.push(err388);
+                      }
+                      errors++;
+                    }
                   } else {
-                    const err388 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    const err389 = { instancePath: instancePath + "/layout/labels/" + i13 + "/net_id", schemaPath: "#/properties/layout/properties/labels/items/properties/net_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                     if (vErrors === null) {
-                      vErrors = [err388];
+                      vErrors = [err389];
                     } else {
-                      vErrors.push(err388);
+                      vErrors.push(err389);
                     }
                     errors++;
                   }
                 }
-                if (data118.number !== void 0) {
-                  let data122 = data118.number;
-                  if (typeof data122 === "string") {
-                    if (func3(data122) > 20) {
-                      const err389 = { instancePath: instancePath + "/layout/labels/" + i13 + "/number", schemaPath: "#/properties/layout/properties/labels/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
-                      if (vErrors === null) {
-                        vErrors = [err389];
-                      } else {
-                        vErrors.push(err389);
-                      }
-                      errors++;
-                    }
-                    if (func3(data122) < 1) {
-                      const err390 = { instancePath: instancePath + "/layout/labels/" + i13 + "/number", schemaPath: "#/properties/layout/properties/labels/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                if (data121.instance_id !== void 0) {
+                  let data124 = data121.instance_id;
+                  if (typeof data124 === "string") {
+                    if (func3(data124) > 100) {
+                      const err390 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                       if (vErrors === null) {
                         vErrors = [err390];
                       } else {
@@ -5623,21 +5630,17 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                  } else {
-                    const err391 = { instancePath: instancePath + "/layout/labels/" + i13 + "/number", schemaPath: "#/properties/layout/properties/labels/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                    if (vErrors === null) {
-                      vErrors = [err391];
-                    } else {
-                      vErrors.push(err391);
+                    if (func3(data124) < 1) {
+                      const err391 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err391];
+                      } else {
+                        vErrors.push(err391);
+                      }
+                      errors++;
                     }
-                    errors++;
-                  }
-                }
-                if (data118.position !== void 0) {
-                  let data123 = data118.position;
-                  if (data123 && typeof data123 == "object" && !Array.isArray(data123)) {
-                    if (data123.x === void 0) {
-                      const err392 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
+                    if (!pattern0.test(data124)) {
+                      const err392 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z0-9_:.~-]+$" }, message: 'must match pattern "^[A-Za-z0-9_:.~-]+$"' };
                       if (vErrors === null) {
                         vErrors = [err392];
                       } else {
@@ -5645,145 +5648,198 @@ function validate13(data, { instancePath = "", parentData, parentDataProperty, r
                       }
                       errors++;
                     }
-                    if (data123.y === void 0) {
-                      const err393 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
+                  } else {
+                    const err393 = { instancePath: instancePath + "/layout/labels/" + i13 + "/instance_id", schemaPath: "#/properties/layout/properties/labels/items/properties/instance_id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err393];
+                    } else {
+                      vErrors.push(err393);
+                    }
+                    errors++;
+                  }
+                }
+                if (data121.number !== void 0) {
+                  let data125 = data121.number;
+                  if (typeof data125 === "string") {
+                    if (func3(data125) > 20) {
+                      const err394 = { instancePath: instancePath + "/layout/labels/" + i13 + "/number", schemaPath: "#/properties/layout/properties/labels/items/properties/number/maxLength", keyword: "maxLength", params: { limit: 20 }, message: "must NOT have more than 20 characters" };
                       if (vErrors === null) {
-                        vErrors = [err393];
+                        vErrors = [err394];
                       } else {
-                        vErrors.push(err393);
+                        vErrors.push(err394);
                       }
                       errors++;
                     }
-                    for (const key31 in data123) {
+                    if (func3(data125) < 1) {
+                      const err395 = { instancePath: instancePath + "/layout/labels/" + i13 + "/number", schemaPath: "#/properties/layout/properties/labels/items/properties/number/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err395];
+                      } else {
+                        vErrors.push(err395);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err396 = { instancePath: instancePath + "/layout/labels/" + i13 + "/number", schemaPath: "#/properties/layout/properties/labels/items/properties/number/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err396];
+                    } else {
+                      vErrors.push(err396);
+                    }
+                    errors++;
+                  }
+                }
+                if (data121.position !== void 0) {
+                  let data126 = data121.position;
+                  if (data126 && typeof data126 == "object" && !Array.isArray(data126)) {
+                    if (data126.x === void 0) {
+                      const err397 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/required", keyword: "required", params: { missingProperty: "x" }, message: "must have required property 'x'" };
+                      if (vErrors === null) {
+                        vErrors = [err397];
+                      } else {
+                        vErrors.push(err397);
+                      }
+                      errors++;
+                    }
+                    if (data126.y === void 0) {
+                      const err398 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/required", keyword: "required", params: { missingProperty: "y" }, message: "must have required property 'y'" };
+                      if (vErrors === null) {
+                        vErrors = [err398];
+                      } else {
+                        vErrors.push(err398);
+                      }
+                      errors++;
+                    }
+                    for (const key31 in data126) {
                       if (!(key31 === "x" || key31 === "y")) {
-                        const err394 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key31 }, message: "must NOT have additional properties" };
+                        const err399 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key31 }, message: "must NOT have additional properties" };
                         if (vErrors === null) {
-                          vErrors = [err394];
+                          vErrors = [err399];
                         } else {
-                          vErrors.push(err394);
+                          vErrors.push(err399);
                         }
                         errors++;
                       }
                     }
-                    if (data123.x !== void 0) {
-                      let data124 = data123.x;
-                      if (typeof data124 == "number" && isFinite(data124)) {
-                        if (data124 > 1e4 || isNaN(data124)) {
-                          const err395 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/x", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                    if (data126.x !== void 0) {
+                      let data127 = data126.x;
+                      if (typeof data127 == "number" && isFinite(data127)) {
+                        if (data127 > 1e4 || isNaN(data127)) {
+                          const err400 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/x", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
                           if (vErrors === null) {
-                            vErrors = [err395];
+                            vErrors = [err400];
                           } else {
-                            vErrors.push(err395);
+                            vErrors.push(err400);
                           }
                           errors++;
                         }
-                        if (data124 < -1e4 || isNaN(data124)) {
-                          const err396 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/x", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                        if (data127 < -1e4 || isNaN(data127)) {
+                          const err401 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/x", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
                           if (vErrors === null) {
-                            vErrors = [err396];
+                            vErrors = [err401];
                           } else {
-                            vErrors.push(err396);
+                            vErrors.push(err401);
                           }
                           errors++;
                         }
                       } else {
-                        const err397 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/x", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                        const err402 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/x", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                         if (vErrors === null) {
-                          vErrors = [err397];
+                          vErrors = [err402];
                         } else {
-                          vErrors.push(err397);
+                          vErrors.push(err402);
                         }
                         errors++;
                       }
                     }
-                    if (data123.y !== void 0) {
-                      let data125 = data123.y;
-                      if (typeof data125 == "number" && isFinite(data125)) {
-                        if (data125 > 1e4 || isNaN(data125)) {
-                          const err398 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/y", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
+                    if (data126.y !== void 0) {
+                      let data128 = data126.y;
+                      if (typeof data128 == "number" && isFinite(data128)) {
+                        if (data128 > 1e4 || isNaN(data128)) {
+                          const err403 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/y", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1e4 }, message: "must be <= 10000" };
                           if (vErrors === null) {
-                            vErrors = [err398];
+                            vErrors = [err403];
                           } else {
-                            vErrors.push(err398);
+                            vErrors.push(err403);
                           }
                           errors++;
                         }
-                        if (data125 < -1e4 || isNaN(data125)) {
-                          const err399 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/y", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
+                        if (data128 < -1e4 || isNaN(data128)) {
+                          const err404 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/y", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -1e4 }, message: "must be >= -10000" };
                           if (vErrors === null) {
-                            vErrors = [err399];
+                            vErrors = [err404];
                           } else {
-                            vErrors.push(err399);
+                            vErrors.push(err404);
                           }
                           errors++;
                         }
                       } else {
-                        const err400 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/y", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                        const err405 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position/y", schemaPath: "#/properties/layout/properties/labels/items/properties/position/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                         if (vErrors === null) {
-                          vErrors = [err400];
+                          vErrors = [err405];
                         } else {
-                          vErrors.push(err400);
+                          vErrors.push(err405);
                         }
                         errors++;
                       }
                     }
                   } else {
-                    const err401 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    const err406 = { instancePath: instancePath + "/layout/labels/" + i13 + "/position", schemaPath: "#/properties/layout/properties/labels/items/properties/position/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                     if (vErrors === null) {
-                      vErrors = [err401];
+                      vErrors = [err406];
                     } else {
-                      vErrors.push(err401);
+                      vErrors.push(err406);
                     }
                     errors++;
                   }
                 }
-                if (data118.locked !== void 0) {
-                  if (typeof data118.locked !== "boolean") {
-                    const err402 = { instancePath: instancePath + "/layout/labels/" + i13 + "/locked", schemaPath: "#/properties/layout/properties/labels/items/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                if (data121.locked !== void 0) {
+                  if (typeof data121.locked !== "boolean") {
+                    const err407 = { instancePath: instancePath + "/layout/labels/" + i13 + "/locked", schemaPath: "#/properties/layout/properties/labels/items/properties/locked/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                     if (vErrors === null) {
-                      vErrors = [err402];
+                      vErrors = [err407];
                     } else {
-                      vErrors.push(err402);
+                      vErrors.push(err407);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err403 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                const err408 = { instancePath: instancePath + "/layout/labels/" + i13, schemaPath: "#/properties/layout/properties/labels/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                 if (vErrors === null) {
-                  vErrors = [err403];
+                  vErrors = [err408];
                 } else {
-                  vErrors.push(err403);
+                  vErrors.push(err408);
                 }
                 errors++;
               }
             }
           } else {
-            const err404 = { instancePath: instancePath + "/layout/labels", schemaPath: "#/properties/layout/properties/labels/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            const err409 = { instancePath: instancePath + "/layout/labels", schemaPath: "#/properties/layout/properties/labels/type", keyword: "type", params: { type: "array" }, message: "must be array" };
             if (vErrors === null) {
-              vErrors = [err404];
+              vErrors = [err409];
             } else {
-              vErrors.push(err404);
+              vErrors.push(err409);
             }
             errors++;
           }
         }
       } else {
-        const err405 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err410 = { instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
-          vErrors = [err405];
+          vErrors = [err410];
         } else {
-          vErrors.push(err405);
+          vErrors.push(err410);
         }
         errors++;
       }
     }
   } else {
-    const err406 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err411 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err406];
+      vErrors = [err411];
     } else {
-      vErrors.push(err406);
+      vErrors.push(err411);
     }
     errors++;
   }

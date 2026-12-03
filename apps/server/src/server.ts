@@ -186,7 +186,7 @@ export async function buildServer(options: ServerOptions = {}) {
   });
   app.get<{Params:{name:string}}>('/api/examples/reference/:name', async (req, reply) => {
     const name = req.params.name;
-    if (!['dd-emg-4ch.json','INSTRUCTIONS.md','library-additions.json'].includes(name)) throw new ApiError(404,'Пример не найден.');
+    if (!['dd-emg-4ch.json','dd-emg-4ch-auto.json','INSTRUCTIONS.md','library-additions.json'].includes(name)) throw new ApiError(404,'Пример не найден.');
     const file = path.join(projectDir,'examples','reference',name);
     if (!existsSync(file)) throw new ApiError(404,'Пример отсутствует в сборке.');
     return reply.type(name.endsWith('.md') ? 'text/markdown; charset=utf-8' : 'application/json').send(readFileSync(file,'utf8'));

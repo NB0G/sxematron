@@ -293,3 +293,27 @@ test('an existing stock resistor is presented at 10 by 4 mm without a database r
   assert.deepEqual(JSON.parse(String(row.definition)),old);
  }finally{db.close();}
 });
+
+test('the automatic reference keeps the original connections and omits placed geometry',async t=>{
+  const {app}=await fixture(t);
+  const fixed=(await app.inject('/api/examples/reference/dd-emg-4ch.json')).json<Schematic>();
+  const response=await app.inject('/api/examples/reference/dd-emg-4ch-auto.json');
+  assert.equal(response.statusCode,200);
+  const automatic=response.json<Schematic>();
+  assert.equal(automatic.nets.length,175);
+  assert.equal(automatic.nets.reduce((total,net)=>total+net.pins.length,0),801);
+  assert.deepEqual(automatic.nets.map(({render,...net})=>net),fixed.nets.map(({render,...net})=>net));
+  assert.deepEqual(automatic.sheets,fixed.sheets);
+  assert.deepEqual(automatic.components.map(({sections})=>Object.fromEntries(
+    Object.entries(sections).map(([id,{sheet_id}])=>[id,{sheet_id}])
+  )),fixed.components.map(({sections})=>Object.fromEntries(
+    Object.entries(sections).map(([id,{sheet_id}])=>[id,{sheet_id}])
+  )));
+  assert.ok(automatic.components.every(({sections})=>Object.values(sections)
+    .every(section=>Object.keys(section).every(key=>key==='sheet_id'||key==='tag'))));
+  assert.deepEqual(automatic.components.map(({sections,tag,...rest})=>rest),fixed.components.map(({sections,tag,...rest})=>rest));
+  assert.deepEqual(automatic.layout.routes,[]);
+  assert.deepEqual(automatic.layout.labels,[]);
+  assert.ok(automatic.groups.some(g=>g.flow==='branch'));
+  assert.ok(automatic.groups.every(g=>!g.position&&!g.locked));
+});

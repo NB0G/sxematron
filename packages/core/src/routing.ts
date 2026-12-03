@@ -5,7 +5,7 @@ import {continuationPairs,PARALLEL_WIRE_SPACING,wireSpacingCheck} from './connec
 import {contactPoints,parallelGap,physicalPinKey} from './conductors.js';
 import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net,RoutingTrace} from './types.js';
 import {routingLimits,routingSettings} from './types.js';
-import {PAGE,WIRING_STAMP,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
+import {PAGE,WIRING_STAMP,WIRING_TOP_LEFT,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
 
 
 type Endpoint={point:Point;placed:PlacedSection;pin:Pin;terminal:Terminal};
@@ -48,7 +48,11 @@ class Heap {
 }
 
 function hit(a:Point,b:Point,c:Point,d:Point):Point|undefined{
- return contactPoints(a,b,c,d).sort((p,q)=>dist(a,p)-dist(a,q))[0];
+ // Routing needs an exact intersection. Audit tolerances also accept almost
+ // coincident endpoints, which would place a branch end off its own axis.
+ const on=(p:Point,u:Point,v:Point)=>(u.x===v.x&&p.x===u.x||u.y===v.y&&p.y===u.y)&&
+  between(p.x,u.x,v.x)&&between(p.y,u.y,v.y);
+ return contactPoints(a,b,c,d).filter(p=>on(p,a,b)&&on(p,c,d)).sort((p,q)=>dist(a,p)-dist(a,q))[0];
 }
 
 function stopAtTree(points:Point[],tree:Segment[]){
@@ -67,7 +71,7 @@ function withoutLoops(points:Point[]){
  const [start,...rest]=simplify(points);
  const out=[start];
  for(const end of rest){
-  while(!same(out.at(-1)!,end)){
+  while(out.at(-1)!.x!==end.x||out.at(-1)!.y!==end.y){
    const start=out.at(-1)!;
    let first:{i:number;point:Point}|undefined;
    for(let i=1;i<out.length-1;i++){
@@ -76,7 +80,7 @@ function withoutLoops(points:Point[]){
    }
    if(!first){out.push(end);break;}
    out.length=first.i;
-   if(!same(out.at(-1)!,first.point))out.push(first.point);
+   if(out.at(-1)!.x!==first.point.x||out.at(-1)!.y!==first.point.y)out.push(first.point);
   }
  }
  return simplify(out);
@@ -103,25 +107,48 @@ function occupied(wires:WireRoute[],net:string){
 }
 
 type Blocked=((a:Point,b:Point,owner?:PlacedSection)=>boolean)&{turn?:(p:Point)=>boolean;crossingCost?:(path:Point[])=>number};
-function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<typeof wireSpacingCheck>):Blocked{
+function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<typeof wireSpacingCheck>,pinExits?:Occupancy['tracks']):Blocked{
+ const horizontal=new Map<number,Box[]>(),vertical=new Map<number,Box[]>();
+ function near(horizontalEdge:boolean,axis:number){
+  const cache=horizontalEdge?horizontal:vertical;
+  let candidates=cache.get(axis);
+  if(!candidates){
+   candidates=boxes.filter(({bounds:b})=>horizontalEdge?axis>b.y&&axis<b.bottom:axis>b.x&&axis<b.right);
+   cache.set(axis,candidates);
+  }
+  return candidates;
+ }
  const blocked:Blocked=(a,b,owner)=>{
-  if(!inFrame(a)||!inFrame(b)||boxes.some(o=>(!owner||o.owner!==owner)&&segmentHits(a,b,o.bounds)))return true;
-  if(same(a,b))return false;
+  if(!inFrame(a)||!inFrame(b))return true;
+  const horizontalEdge=a.y===b.y;
+  const candidates=horizontalEdge?near(true,a.y):a.x===b.x?near(false,a.x):boxes;
+  if(candidates.some(o=>(!owner||o.owner!==owner)&&segmentHits(a,b,o.bounds)))return true;
+  if(a.x===b.x&&a.y===b.y)return false;
   const axis=a.x===b.x?'x':'y',at=axis==='x'?a.x:a.y,k=bucket(at);
-  for(let i=k-1;i<=k+1;i++)if(foreign.tracks.get(axis+i)?.some(([c,d,id])=>tooClose(a,b,c,d,net,id)))return true;
+  for(let i=k-1;i<=k+1;i++){
+   const key=axis+i;
+   if(foreign.tracks.get(key)?.some(([c,d,id])=>tooClose(a,b,c,d,net,id))||
+    pinExits?.get(key)?.some(([c,d,id])=>id!==net&&tooClose(a,b,c,d,net,id)))return true;
+  }
   return !!foreign.ends.get(axis+at)?.some(p=>pointOnSegment(p,a,b));
  };
  blocked.turn=p=>onForeign(p,foreign);
  blocked.crossingCost=path=>segments(path).reduce((cost,[a,b])=>cost+foreign.segments.filter(([c,d])=>(a.x===b.x)!==(c.x===d.x)&&hit(a,b,c,d)).length*4,0);
  return blocked;
 }
-const onForeign=(p:Point,foreign:Occupancy)=>foreign.segments.some(([a,b])=>pointOnSegment(p,a,b));
+function onForeign(p:Point,foreign:Occupancy){
+ for(const axis of ['x','y'] as const){
+  const at=p[axis],k=bucket(at);
+  for(let i=k-1;i<=k+1;i++)if(foreign.tracks.get(axis+i)?.some(([a,b])=>pointOnSegment(p,a,b)))return true;
+ }
+ return false;
+}
 
 // Try low-bend Manhattan paths first. Exact pin ordinates and obstacle edges are
 // retained in the fallback search, so just snapping cannot create a staircase.
 function findPath(start:Point,end:Point,boxes:Box[],blocked:Blocked,from:number,to?:number,search=true,onBudget?:()=>void):Point[]|undefined{
  if(!inFrame(start)||!inFrame(end))return;
- if(same(start,end))return to===opposite(from)?undefined:[start];
+ if(start.x===end.x&&start.y===end.y)return to===opposite(from)?undefined:[start];
  const bend=(a:number,b:number)=>a===b?0:BEND_COST;
  const score=(path:Point[])=>{let cost=shortJog(path)+(blocked.crossingCost?.(path)??0),last=from;for(const [a,b]of segments(path)){const next=direction(a,b);if(next===opposite(last)||next!==last&&blocked.turn?.(a)||blocked(a,b))return Infinity;cost+=dist(a,b)+bend(last,next);last=next;}return to===undefined?cost:to===opposite(last)?Infinity:cost+bend(last,to);};
  const mx=round((start.x+end.x)/2),my=round((start.y+end.y)/2);
@@ -165,7 +192,7 @@ function findPath(start:Point,end:Point,boxes:Box[],blocked:Blocked,from:number,
   const next=heap.pop(),i=next.id;if(closed[i])continue;if(next.score>=bestCost)break;
   closed[i]=1;visited++;
   const p=point(i),heading=i%4,x=Math.floor(i/4)%w,y=Math.floor(i/4/w);
-  if(same(p,end)){
+  if(p.x===end.x&&p.y===end.y){
    if(to!==opposite(heading)){
     const path:Point[]=[];for(let j=i;j!==-1;j=parent[j])path.push(point(j));
     const simple=simplify(path.reverse()),total=score(simple);
@@ -223,7 +250,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    if(c&&d.y&&x>c.x&&x<c.right)lead=Math.max(lead,d.y>0?c.bottom-y:y-c.y);
    return {x:round(x+d.x*lead),y:round(y+d.y*lead)};
   }
-  base.push({bounds:stamp,source:'stamp'});
+  base.push({bounds:stamp,source:'stamp'},{bounds:WIRING_TOP_LEFT,source:'top-left field'});
    const portBoxes=bodies.flatMap(placed=>placed.section.pins.map(pin=>{
    const terminal={instance_id:placed.instance.id,number:pin.number},id=terminalKey(terminal),point=pinPosition(placed,pin);
    const d=pinDirection(placed,pin),{x,y}=point;
@@ -246,6 +273,17 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   const sheetRoutes=locked.slice();
   const add=(r:WireRoute)=>{routes.push(r);sheetRoutes.push(r);};
   const sectionEndpoints=[...endpoints.values()].filter(e=>e.placed.sheet_id===sheet);
+  // Reserve the first leads of automatically placed terminals. A nearby
+  // connection can pass them using the same spacing exemption as real leads.
+  const exitTracks:Occupancy['tracks']=new Map();
+  for(const endpoint of sectionEndpoints){
+   const id=assignedNet.get(terminalKey(endpoint.terminal));
+   if(!id||endpoint.placed.placement.locked)continue;
+   const a=endpoint.point,d=pinDirection(endpoint.placed,endpoint.pin);
+   const p=pinExit(endpoint),lead=Math.max(2.5,dist(a,p));
+   const b={x:round(a.x+lead*d.x),y:round(a.y+lead*d.y)};
+   addToMap(exitTracks,a.x===b.x?'x'+bucket(a.x):'y'+bucket(a.y),[a,b,id]);
+  }
   const endpointAt=(net:string,p:Point)=>sectionEndpoints.find(e=>assignedNet.get(terminalKey(e.terminal))===net&&same(p,e.point));
   const limits=(points:Point[],padding:number):Bounds=>({
    x:Math.min(...points.map(p=>p.x))-padding,y:Math.min(...points.map(p=>p.y))-padding,
@@ -260,7 +298,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const from=a?pinExit(a):start,to=b?pinExit(b):end;
    const heading=direction(start,wire.points[1]),tail=direction(wire.points.at(-2)!,end);
    const foreign=occupied(wires,net.id),boxes=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   const clear=collision(boxes,foreign,net.id,tooClose);
+   const clear=collision(boxes,foreign,net.id,tooClose,exitTracks);
    // A replay must stay on the same pair of vertices. Only these two contacts
    // may still touch any same-net conductor after the move.
    const sameNet=wires.filter(w=>w.net_id===net.id).flatMap(w=>segments(w.points));
@@ -313,8 +351,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    // A distant sheet is not a reason to split a compact circuit on this one.
    const isLabel=net.render==='label'||net.render==='auto'&&density===0;
    return [{net,local,peers,fixed,isLabel}];
-  }).sort((a,b)=>Number(b.net===first)-Number(a.net===first)||
-   Number(b.net.render==='wire')-Number(a.net.render==='wire'));
+  }).sort((a,b)=>(contactsFirst?Number(b.net.render==='wire')-Number(a.net.render==='wire'):0)||
+   Number(b.net===first)-Number(a.net===first)||Number(b.net.render==='wire')-Number(a.net.render==='wire'));
 
   function wireGroups(local:Endpoint[],net:Net){
    if(net.render!=='auto')return [local];
@@ -338,9 +376,13 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     for(const [i,peer] of peers.entries())enqueue(net,portAnchor(net,local,i,peer),peer);
     for(const e of local)if(!peers.some((peer,i)=>portAnchor(net,local,i,peer)===e))enqueue(net,e);
    }
-   placeLabels();
   }
+  let placeEarlyLabels=contactsFirst;
   for(const {net,local,peers,fixed,isLabel} of plans){
+   if(placeEarlyLabels&&net.render!=='wire'){
+    placeEarlyLabels=false;
+    placeLabels();
+   }
    for(const [i,peer] of peers.entries())enqueue(net,portAnchor(net,local,i,peer),peer);
    if(isLabel&&!fixed.length){
     for(const e of local)if(!peers.some((peer,i)=>portAnchor(net,local,i,peer)===e))enqueue(net,e);
@@ -350,7 +392,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    if(!fixed.length&&local.length===1)continue;
    let foreign=occupied(sheetRoutes,net.id);
    const obstacles:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   let blocked=collision(obstacles,foreign,net.id,tooClose),guide=[...obstacles,...trackGuides(foreign)];
+   let blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks),guide=[...obstacles,...trackGuides(foreign)];
    function toTree(start:Point,lead:Point,heading:number,tree:Segment[],search=true){
     const goals=new Map<string,Point>();
     for(const [a,b] of tree){
@@ -423,7 +465,22 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const groups=wireGroups(local,net);
    let serial=0;
    for(const group of groups){
-   const root=group[0],remaining=group.slice(1).map(end=>({end,nearest:root,distance:dist(root.point,end.point)})),tree:Segment[]=[];
+   // Draw an aligned through connection before its taps. Starting at the
+   // nearest two pins could turn a short branch into a detour in the main line.
+   const directions=group.map(e=>pinDirection(e.placed,e.pin));
+   let trunk:{from:Endpoint;to:Endpoint}|undefined;
+   if(group.length>=3){
+    for(const [i,a] of group.entries())for(const [j,b] of group.entries()){
+     if(directions[i].x!==1||directions[j].x!==-1||a.point.x>=b.point.x||Math.abs(a.point.y-b.point.y)>.0011)continue;
+     if(!trunk||dist(a.point,b.point)>dist(trunk.from.point,trunk.to.point))trunk={from:a,to:b};
+    }
+   }
+   const root=trunk?.from??group[0];
+   const firstPeer=trunk?.to??(group.some(e=>e.placed===root.placed&&e!==root)?
+    group.filter(e=>e.placed!==root.placed).sort((a,b)=>dist(root.point,a.point)-dist(root.point,b.point))[0]:undefined);
+   const remaining=group.filter(end=>end!==root).map(end=>({
+    end,nearest:root,distance:end===firstPeer?-1:dist(root.point,end.point)
+   })),tree:Segment[]=[];
    if(groups.length>1&&!pending.some(p=>p.net===net&&group.includes(p.end)))enqueue(net,root);
    const exits=new Map(local.map(e=>[e,pinExit(e)]));
    while(remaining.length){
@@ -450,7 +507,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      if(removable.length){
       repairBudget--;
       const use=(wires:WireRoute[])=>{
-       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign,net.id,tooClose);guide=[...obstacles,...trackGuides(foreign)];
+       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks);guide=[...obstacles,...trackGuides(foreign)];
       };
       use(kept);
       const proposal=findBranch();
@@ -568,7 +625,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const tree=connected.size?[...connected]:allTree;
    const attached=connected.size>0;
    if(peer===undefined&&!manual&&attached&&labels.some(l=>l.net_id===net.id&&tree.some(([a,b])=>pointOnSegment(l.point,a,b))))return;
-   const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign,net.id,tooClose);
+   const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign,net.id,tooClose,exitTracks);
    // A short branch to a nearby already-drawn ground is more legible
    // than parallel stubs each terminating in a separate earth symbol.
    if(ground&&!manual&&!attached&&tree.length&&labels.some(l=>l.net_id===net.id)&&!conflicts(e.point,lead,e.placed)){
@@ -692,7 +749,21 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      if(previous!==bestScore)valid++;
      if(options?options.length===8&&score(c)>bestScore+9:valid>=6)break;
     }
-    if(!choice&&!options)for(const c of candidates.slice(0,12)){tryPath(c,true);if(choice)break;}
+    if(!choice&&!options){
+     const groups=new Map<string,Candidate[]>();
+     for(const c of candidates)addToMap(groups,JSON.stringify([c.approach,c.alignLeft,wrongSide(c)]),c);
+     // A fan of equally close labels may require the very same blocked
+     // corridor. Try distinct approaches before more labels on that side.
+     const ordered=new Set([...candidates.slice(0,3),...[...groups.values()].flatMap(list=>list.slice(0,1)),...candidates]);
+     const tails=new Set<string>();
+     for(const c of ordered){
+      const key=JSON.stringify([c.tail,c.approach]);
+      if(tails.has(key))continue;
+      tails.add(key);
+      tryPath(c,true);
+      if(choice||tails.size>=12)break;
+     }
+    }
    }
    if(!choice){
     const blockage=boxes.find(box=>box.owner!==e.placed&&segmentHits(e.point,lead,box.bounds));
