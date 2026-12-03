@@ -153,10 +153,10 @@ test('manual vertex edits preserve endpoints and orthogonal electrical routes',a
  for(let i=1;i<removed.length;i++)assert.ok(removed[i].x===removed[i-1].x||removed[i].y===removed[i-1].y);
 });
 
-test('OpenGOST physical uppercase letter height is calibrated to 3.5 mm',async()=>{
+test('OpenGOST font scaling preserves the intended physical uppercase height',async()=>{
  const {parseDrawingFont,DRAWING_FONT_SCALE}=await import('../packages/core/src/font.js');const fs=await import('node:fs');const buffer=fs.readFileSync(new URL('../assets/fonts/OpenGOSTTypeB-Regular.ttf',import.meta.url));const font=parseDrawingFont(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength));
  const box=font.charToGlyph('Н').getBoundingBox();assert.ok(Math.abs((box.y2-box.y1)/font.unitsPerEm*3.5*DRAWING_FONT_SCALE-3.5)<.001);
- const r=await buildSchematic(wired(),lib);assert.match(renderSheet(r,'sheet_1'),/font-size="5.95"/);
+ const r=await buildSchematic(wired(),lib);assert.match(renderSheet(r,'sheet_1'),/font-size="8.5"[^>]*>TEST\.0001\.Э3/);
 });
 
 test('explicit renumber follows placed page order and single sheet export retains original number',async()=>{

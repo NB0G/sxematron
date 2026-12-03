@@ -1,6 +1,6 @@
 import {contactPoints,conductors,distance,parallelGap} from './conductors.js';
 import {PARALLEL_WIRE_SPACING} from './connections.js';
-import {WIRING_STAMP,WIRING_TOP_LEFT,placedBodyBounds,printedTextBounds,pinLead,pointOnSegment,same,segmentHitsBounds,simplify,type Bounds} from './geometry.js';
+import {stampBounds,WIRING_TOP_LEFT,placedBodyBounds,printedTextBounds,pinLead,pointOnSegment,same,segmentHitsBounds,simplify,type Bounds} from './geometry.js';
 import {labelBounds,labelMarkBounds} from './label-geometry.js';
 import type {PlacedSection,Point,RenderedLabel,WireRoute} from './types.js';
 
@@ -12,13 +12,13 @@ const bends=(points:Point[])=>Math.max(0,points.length-2);
 
 /** Keep the printed pin exits, symbol approaches and every existing junction
  * fixed. Count or replace only shortcuts that preserve the isolated islands. */
-export function wireShortcuts(input:WireRoute[],sections:PlacedSection[],labels:RenderedLabel[],clearance:number,apply=false){
+export function wireShortcuts(input:WireRoute[],sections:PlacedSection[],labels:RenderedLabel[],clearance:number,firstSheet:string|undefined,apply=false){
  const routes=input.slice();
  if(!routes.some(w=>!w.locked&&w.points.length>=5))return {routes,avoidableBends:0};
  const sheets=new Map<string,{boxes:Bounds[];pins:ReturnType<typeof pinLead>[]}>();
  const get=(sheet:string)=>{
   let page=sheets.get(sheet);
-  if(!page){page={boxes:[WIRING_STAMP,WIRING_TOP_LEFT],pins:[]};sheets.set(sheet,page);}
+  if(!page){page={boxes:[stampBounds(sheet===firstSheet,1),WIRING_TOP_LEFT],pins:[]};sheets.set(sheet,page);}
   return page;
  };
  for(const section of sections){

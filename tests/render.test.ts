@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildSchematic,emptySchematic,exportSheets,pinPosition,placedBodyBounds,renderSheet} from '../packages/core/src/index.js';
+import {bundledDrawingFont} from '../packages/core/src/font.js';
 import {pinLead,printedGraphics} from '../packages/core/src/geometry.js';
 import type {ComponentDefinition} from '../packages/core/src/types.js';
 
@@ -56,4 +57,65 @@ test('library and project round trips keep one scale for painted geometry, bound
  assert.match(svg,/width="420mm" height="297mm"/);
  assert.match(svg,/width="5" height="3"/);
  assert.match(svg,/font-size="2.975"[^>]*>A<\/text>/);
+});
+
+test('A3 preview and print use the measured first stamp and compact continuation',async()=>{
+ const schematic=emptySchematic();
+ schematic.sheets.push({id:'continued'});
+ Object.assign(schematic.document,{
+  designation:'ИУЗ.5.003 Э3. Дополнительное обозначение электронной сборки',
+  title:'Аналоговая часть многоканального электромиографа с независимым питанием',
+  author:'Александров-Константинопольский А. В.',
+  checked:'Кузнецова-Рождественская Н. С.',
+  organization:'Лаборатория медицинской электроники и измерительных систем',
+ });
+ const diagram=await buildSchematic(schematic,[]);
+ const first=renderSheet(diagram,'sheet_1',{interactive:true});
+ const continuation=renderSheet(diagram,'continued',{interactive:true});
+ const ruling=(x1:number,y1:number,x2:number,y2:number)=>`x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
+ for(const [svg,y] of [[first,237],[continuation,277]] as const){
+  assert.ok(svg.includes(ruling(230,y,415,y)));
+  for(const x of [251,277,291,303])assert.ok(svg.includes(ruling(x,y,x,292)));
+  assert.match(svg,/rotate\(180 55 12\)/);
+  assert.match(svg,/Инв\. № подл\./);
+ }
+ assert.ok(first.includes(ruling(239,237,239,262)));
+ assert.ok(continuation.includes(ruling(239,277,239,292)));
+ assert.match(first,/Разраб\./);
+ assert.doesNotMatch(continuation,/Разраб\./);
+ assert.match(continuation,/Вер\./);
+ const inside=(svg:string,value:string,limits:number[])=>{
+  const item=[...svg.matchAll(/<text x="([^"]*)" y="([^"]*)" font-size="([^"]*)"[^>]*>([^<]*)<\/text>/g)]
+   .find((match)=>match[4]===value);
+  assert.ok(item,`missing ${value}`);
+  const box=bundledDrawingFont().getPath(value,Number(item[1]),Number(item[2]),Number(item[3]),{kerning:true}).getBoundingBox();
+  assert.ok(box.x1>limits[0]&&box.y1>limits[1]&&box.x2<limits[2]&&box.y2<limits[3],JSON.stringify(box));
+ };
+ inside(first,schematic.document.title,[303,258,363,266]);
+ inside(first,schematic.document.author!,[251,262,277,267]);
+ inside(first,schematic.document.checked!,[251,267,277,272]);
+ inside(first,schematic.document.organization!,[363,277,415,292]);
+ inside(continuation,schematic.document.designation,[303,277,385,292]);
+ for(const [sheetId,form] of [['sheet_1','reference'],['continued','2a']]){
+  const svg=new TextDecoder().decode(exportSheets(diagram,{sheetId}).bytes);
+  assert.match(svg,new RegExp(`data-form="${form}"`));
+  assert.doesNotMatch(svg,/<text\b/);
+  assert.ok(svg.includes(`<title>${schematic.document.designation}</title>`));
+ }
+});
+
+test('only continuation sheets can use the space between the two stamp tops',async()=>{
+ const schematic=emptySchematic();
+ schematic.sheets.push({id:'continued'});
+ const lib=JSON.parse(readFileSync(new URL('../examples/library.json',import.meta.url),'utf8'));
+ for(const [n,sheet_id] of schematic.sheets.map(s=>s.id).entries()){
+  const id=`component_${n}`;
+  schematic.components.push({id,component_code:'GEN_R',variant_code:'01',sections:{BODY:{sheet_id,position:{x:290,y:250},locked:true}}});
+  schematic.nets.push({id:`net_${n}`,name:`Сигнал ${n}`,render:'label',pins:[{instance_id:id,number:'2'}]});
+ }
+ const result=await buildSchematic(schematic,lib);
+ assert.deepEqual(result.issues.filter(i=>i.sheet_id==='continued'),[]);
+ assert.ok(result.issues.some(i=>i.sheet_id==='sheet_1'&&i.code==='OUT_OF_BOUNDS'));
+ assert.ok(result.routes.some(w=>w.sheet_id==='continued'&&w.points.every(p=>p.x>230&&p.y>237&&p.y<277)));
+ assert.ok(result.labels.some(l=>l.sheet_id==='continued'&&l.point.x>230&&l.point.y>237&&l.point.y<277));
 });

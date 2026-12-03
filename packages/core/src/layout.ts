@@ -1,7 +1,7 @@
 import {groupTag} from './types.js';
 import type {ComponentDefinition,Instance,Library,PlacedSection,Resolved,Schematic,Issue,Placement,Point,RoutingTrace} from './types.js';
 import {expandRepeats,isRotationLocked,validateSchematic} from './validation.js';
-import {PAGE,WIRING_TOP_LEFT,placedBounds,sectionBounds,sheetSection,intersects,round,pinPosition,pinDirection,printedSectionParts,segmentHitsBounds,type Bounds} from './geometry.js';
+import {PAGE,stampBounds,WIRING_TOP_LEFT,placedBounds,sectionBounds,sheetSection,intersects,round,pinPosition,pinDirection,printedSectionParts,segmentHitsBounds,type Bounds} from './geometry.js';
 import {standardBuiltInSymbol} from './gost-symbols.js';
 import {MAX_SCHEMATIC_SHEETS} from './schemas.js';
 import {chooseAutoShape,compactOrigins,pinNets,placementGroups,localEdges,type LayoutElk} from './auto-placement.js';
@@ -78,7 +78,10 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  let elk:Promise<LayoutElk>|undefined;
  const getElk=()=>elk??=createElk();
  const coarse=compactOrigins(5,350,250),fine=compactOrigins(5,395,265);
- const stamp={x:PAGE.stamp.x-4,y:PAGE.stamp.y-4,right:PAGE.stamp.x+PAGE.stamp.width,bottom:PAGE.stamp.y+PAGE.stamp.height};
+ const firstSheet=s.sheets[0]?.id;
+ const stampFor=(sheet:string)=>stampBounds(sheet===firstSheet,4);
+ // The flow lanes keep the same preferred height on all sheets.
+ const preferredBottom=PAGE.stamp.y-4;
  const sheetIds=new Set(s.sheets.map(sheet=>sheet.id));let nextSheet=s.sheets.length+1;
  const localBounds=new WeakMap<PlacedSection,ReturnType<typeof placedBounds>>(),obstacleBounds=new WeakMap<PlacedSection,ReturnType<typeof placedBounds>>();
  function boundsAt(a:PlacedSection,pos:{x:number;y:number}){let b=localBounds.get(a);if(!b){b=placedBounds({...a,position:{x:0,y:0}},2.5);localBounds.set(a,b);}return{x:b.x+pos.x,y:b.y+pos.y,right:b.right+pos.x,bottom:b.bottom+pos.y};}
@@ -134,8 +137,8 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   pinRooms.set(a,{rotation:a.rotation,choices});return choices;
  }
  const hardBounds=(a:PlacedSection,p:Point)=>placedBounds({...a,label_padding:undefined,position:p},2.5);
- const inField=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.y>=PAGE.drawing.y&&b.right<=PAGE.drawing.right&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,stamp)&&!intersects(b,WIRING_TOP_LEFT);
- function roomForPorts(a:PlacedSection,position:Point,obstacles:Bounds[]){
+ const inField=(b:Bounds,stamp:Bounds)=>b.x>=PAGE.drawing.x&&b.y>=PAGE.drawing.y&&b.right<=PAGE.drawing.right&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,stamp)&&!intersects(b,WIRING_TOP_LEFT);
+ function roomForPorts(a:PlacedSection,position:Point,obstacles:Bounds[],stamp:Bounds){
   const ink=[...obstacles,...printedSectionParts({...a,position})];
   return portChoices(a).every(options=>options.some(candidate=>candidate.every(box=>{
    const b={x:box.x+position.x,y:box.y+position.y,right:box.right+position.x,bottom:box.bottom+position.y};
@@ -144,7 +147,8 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  }
  function free(a:PlacedSection,sheet:string,pos:Point,reserve:boolean|'ports'=true){
   const b=reserve==='ports'?hardBounds(a,pos):boundsAt(a,pos);
-  if(!inField(b))return false;
+  const stamp=stampFor(sheet);
+  if(!inField(b,stamp))return false;
   if(reserve===true&&!a.placement.position){
    const room=marginFromFrame(a);
    if(room.x+pos.x<22||room.right+pos.x>413||room.y+pos.y<7||room.bottom+pos.y>290)return false;
@@ -156,8 +160,8 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   }
   if(reserve==='ports'){
    const neighbors=assigned.filter(other=>other.sheet_id===sheet),boxes=neighbors.map(other=>hardBounds(other,other.position));
-   return !boxes.some(o=>intersects(b,o))&&roomForPorts(a,pos,boxes)&&
-    neighbors.every((other,i)=>!intersects(boxes[i],b,30)||roomForPorts(other,other.position,[b,...boxes.filter((_,j)=>i!==j)]));
+   return !boxes.some(o=>intersects(b,o))&&roomForPorts(a,pos,boxes,stamp)&&
+    neighbors.every((other,i)=>!intersects(boxes[i],b,30)||roomForPorts(other,other.position,[b,...boxes.filter((_,j)=>i!==j)],stamp));
   }
   return !assigned.some(other=>{
    if(other.sheet_id!==sheet)return false;
@@ -167,6 +171,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   });
  }
  function fitOn(a:PlacedSection,sheet:string,reserve:boolean|'ports'=true,precise=false){
+   const stamp=stampFor(sheet);
    const neighbors=assigned.filter(section=>section.sheet_id===sheet);
    const related=localEdges([a,...neighbors],s.nets).filter(edge=>edge.from===a||edge.to===a);
    const rotations=turnable.has(a.key)?[...new Set([a.rotation,0,90,180,270])]:[a.rotation];
@@ -257,7 +262,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  }
  const {shape,elkFailed}=await chooseAutoShape(list,edges,byPin,turnable,getElk,!!(group?.locked&&group.position),
   group?.flow==='branch'?{incoming,outgoing,rowHeight:
-   (stamp.y-WIRING_TOP_LEFT.bottom-12)/Math.max(1,groups.filter(items=>
+   (preferredBottom-WIRING_TOP_LEFT.bottom-12)/Math.max(1,groups.filter(items=>
     items[0].sheet_id===target&&groupOf(items[0])?.flow==='branch').length)}:undefined);
  if(elkFailed)issues.push({severity:'warning',code:'LAYOUT_FALLBACK',message:'ELK не смог построить один из вариантов; использован доступный вариант раскладки'});
  const {offsets,rotations}=shape;
@@ -298,7 +303,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  let preferred:Point|undefined;
  if(flow&&target&&inlet&&lanes.length){
   const left=PAGE.drawing.x,right=PAGE.drawing.right;
-  const top=WIRING_TOP_LEFT.bottom+2,bottom=stamp.y-1;
+  const top=WIRING_TOP_LEFT.bottom+2,bottom=preferredBottom-1;
   const edges=assigned.filter(a=>inlet.includes(a)).map(a=>boundsAt(a,a.position).right);
   const inputRight=edges.length?Math.max(...edges):left;
   const mid=(top+bottom)/2;

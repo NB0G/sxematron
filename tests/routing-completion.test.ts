@@ -68,13 +68,13 @@ test('a fragmented fixed sheet is repacked around its immovable partitions',asyn
 test('unnecessary bends are measured and removed, with branch contacts kept in place',()=>{
  const points=[{x:40,y:70},{x:45,y:70},{x:45,y:75},{x:47,y:75},{x:47,y:80},{x:52,y:80}];
  const wire:WireRoute={id:'straighten',net_id:'net',sheet_id:'sheet_1',points};
- const r=wireShortcuts([wire],[],[],1.25,true);
+ const r=wireShortcuts([wire],[],[],1.25,wire.sheet_id,true);
  assert.equal(r.avoidableBends,2);
  assert.equal(r.routes[0].points.length,4);
  assert.deepEqual(r.routes[0].points[0],points[0]);
  assert.deepEqual(r.routes[0].points.at(-1),points.at(-1));
  const tee:WireRoute={...wire,id:'tee',points:[{x:46,y:75},{x:46,y:65}],locked:true};
- const fixed=wireShortcuts([wire,tee],[],[],1.25,true);
+ const fixed=wireShortcuts([wire,tee],[],[],1.25,wire.sheet_id,true);
  assert.deepEqual(fixed.routes[1],tee);
  const ink=fixed.routes[0].points;
  assert.ok(ink.some((p,i)=>i>0&&pointOnSegment(tee.points[0],ink[i-1],p)));

@@ -1,6 +1,6 @@
 import {conductors,physicalPinKey} from './conductors.js';
 import {auditConnections} from './connections.js';
-import {PAGE,WIRING_STAMP,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
+import {PAGE,stampBounds,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
 import {localEdges} from './auto-placement.js';
 import {measureQuality,betterQuality} from './quality.js';
 import {mergeRoutedSheets,routeSheetBatch,labelBounds,labelMarkBounds,type RoutedSheets} from './routing.js';
@@ -8,7 +8,7 @@ import {groupTag,routingSettings,type PlacedSection,type Point,type Pin,type Iss
 
 const key=(id:string,pin:string)=>id+'\0'+pin;
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-const title=WIRING_STAMP;
+
 type Pose={index:number;position:Point;rotation:number};
 type Move={poses:Pose[];gain:number;signature:string;kind:'clearance'|'connection'|'rotation'|'swap'|'block'};
 type End={index:number;pin:Pin};
@@ -59,7 +59,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  }
  const boxes=r.sections.map(s=>placedBounds({...s,label_padding:undefined},2.5));
  const choices:Move[]=[],considered=new Set<string>();
- const insideSheet=(b:Bounds)=>b.x>=PAGE.drawing.x&&b.right<=PAGE.drawing.right&&b.y>=PAGE.drawing.y&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,title)&&!intersects(b,WIRING_TOP_LEFT);
+ const insideSheet=(b:Bounds,sheet:string)=>b.x>=PAGE.drawing.x&&b.right<=PAGE.drawing.right&&b.y>=PAGE.drawing.y&&b.bottom<=PAGE.drawing.bottom&&!intersects(b,stampBounds(sheet===r.schematic.sheets[0]?.id,1))&&!intersects(b,WIRING_TOP_LEFT);
  const localSections=new Map<string,number[]>();
  r.sections.forEach((a,i)=>{const list=localSections.get(a.sheet_id)??[];list.push(i);localSections.set(a.sheet_id,list);});
  const environment=new Map([...localSections].map(([sheet,indices])=>[sheet,JSON.stringify(indices.map(i=>[r.sections[i].key,r.sections[i].position,r.sections[i].rotation]))]));
@@ -79,7 +79,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
   const after=new Map(poses.map(({index,position,rotation})=>[index,{...r.sections[index],position,rotation,label_padding:undefined}]));
   const nextBoxes=new Map([...after].map(([index,a])=>[index,placedBounds(a,2.5)]));
   for(const [index,b] of nextBoxes){
-   if(!insideSheet(b)||(localSections.get(sheet)??[]).some(j=>j!==index&&intersects(b,nextBoxes.get(j)??boxes[j])))return;
+   if(!insideSheet(b,sheet)||(localSections.get(sheet)??[]).some(j=>j!==index&&intersects(b,nextBoxes.get(j)??boxes[j])))return;
   }
   function estimate(moved:boolean){
    const boxAt=(j:number)=>moved?nextBoxes.get(j)??boxes[j]:boxes[j];
@@ -130,7 +130,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
     const position={x:round(x),y:round(y)},pose={index,position,rotation},signature=signatureFor(a.sheet_id,[pose]);
     if(seen.has(signature)||unique.has(signature)||rotation===a.rotation&&dist(position,a.position)<.01)return;
     const box:Bounds={x:b.x+x,y:b.y+y,right:b.right+x,bottom:b.bottom+y};
-    if(!insideSheet(box))return;
+    if(!insideSheet(box,a.sheet_id))return;
     const blocked=(localSections.get(a.sheet_id)??[]).filter(j=>j!==index&&intersects(box,boxes[j]));
     if(blocked.length){
      const j=blocked[0],peer=r.sections[j];
@@ -223,10 +223,12 @@ function checkWireGeometry(r:Resolved):Issue[]{
    issues.push({severity:'error',code,path:'sheets.'+wire.sheet_id,sheet_id:wire.sheet_id,net_id:wire.net_id,point:a,obstacle:section.key,
     message:`Маршрут ${wire.id} ${touches?'пересекает обозначение':'нарушает зазор до корпуса'} ${section.instance.designator}/${section.section.section_id}`});
   }
-  if(segmentHitsBounds(a,b,title)&&!reported.has(wire.id)){
+  const obstacle=segmentHitsBounds(a,b,stampBounds(wire.sheet_id===r.schematic.sheets[0]?.id,1))?'stamp':
+   segmentHitsBounds(a,b,WIRING_TOP_LEFT)?'top-left field':undefined;
+  if(obstacle&&!reported.has(wire.id)){
    reported.add(wire.id);
-   issues.push({severity:'error',code:'ROUTE_OUT_OF_BOUNDS',sheet_id:wire.sheet_id,net_id:wire.net_id,point:a,obstacle:'stamp',
-    message:`Маршрут ${wire.id} пересекает штамп`});
+   issues.push({severity:'error',code:'ROUTE_OUT_OF_BOUNDS',sheet_id:wire.sheet_id,net_id:wire.net_id,point:a,obstacle,
+    message:`Маршрут ${wire.id} пересекает ${obstacle==='stamp'?'штамп':'верхнюю графу'}`});
   }
  }
  return issues;
@@ -240,7 +242,7 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
   if(crowded.length)issues.push({severity:'warning',code:'SYMBOL_TEXT_CROWDED',sheet_id:a.sheet_id,point:a.position,obstacle:a.key,
    message:`${a.instance.designator}/${a.section.section_id}: в корпусе УГО не помещаются подписи ${crowded.join(', ')}`});
   if(physical.get(a)!.some(box=>box.x<=PAGE.frame.x+.175||box.y<=PAGE.frame.y+.175||box.right>=PAGE.frame.x+PAGE.frame.width-.175||
-   box.bottom>=PAGE.frame.y+PAGE.frame.height-.175||intersects(box,title))){
+   box.bottom>=PAGE.frame.y+PAGE.frame.height-.175||intersects(box,stampBounds(a.sheet_id===s.sheets[0]?.id,1))||intersects(box,WIRING_TOP_LEFT))){
    issues.push({severity:'error',code:'OUT_OF_BOUNDS',sheet_id:a.sheet_id,point:a.position,obstacle:a.key,message:`${a.instance.designator}/${a.section.section_id}: выходит за рабочее поле или заходит на штамп`});
   }
  }
@@ -257,7 +259,7 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
  for(let i=0;i<labelBoxes.length;i++){
   const a=labelBoxes[i],{sheet_id,net_id,point}=a.label;
   const issue={severity:'error' as const,sheet_id,net_id,point,pins:a.label.pin?[a.label.pin]:undefined};
-  if(a.box.x<20||a.box.right>415||a.box.y<5||a.box.bottom>292||intersects(a.box,title))issues.push({...issue,code:'LABEL_OUT_OF_BOUNDS',message:`Метка ${a.label.text}: выходит за рамку или заходит на штамп`});
+  if(a.box.x<20||a.box.right>415||a.box.y<5||a.box.bottom>292||intersects(a.box,stampBounds(sheet_id===s.sheets[0]?.id,1))||intersects(a.box,WIRING_TOP_LEFT))issues.push({...issue,code:'LABEL_OUT_OF_BOUNDS',message:`Метка ${a.label.text}: выходит за рамку или заходит на штамп`});
   const owner=sections.find(other=>other.sheet_id===sheet_id&&physical.get(other)!.some(b=>intersects(a.box,b)));
   if(owner)issues.push({...issue,obstacle:owner.key,code:'LABEL_OVERLAP',message:`Метка ${a.label.text}: пересекает ${owner.instance.designator}/${owner.section.section_id}`});
   for(let j=i+1;j<labelBoxes.length;j++){const b=labelBoxes[j];if(a.label!==b.label&&sheet_id===b.label.sheet_id&&intersects(a.box,b.box))issues.push({...issue,code:'LABEL_OVERLAP',message:`Пересекаются метки ${a.label.text} и ${b.label.text}`});}

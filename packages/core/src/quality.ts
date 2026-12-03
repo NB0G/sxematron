@@ -88,7 +88,7 @@ export function measureQuality(r:Resolved,audit=auditConnections(r)){
    for(const item of pending)item.gap=Math.min(item.gap,distance(a.position,item.a.position)+(a.sheet_id===item.a.sheet_id?0:80));
   }
  }
- const {avoidableBends}=wireShortcuts(r.routes,r.sections,r.labels,routingSettings(r.schematic.layout).bodyClearance);
+ const {avoidableBends}=wireShortcuts(r.routes,r.sections,r.labels,routingSettings(r.schematic.layout).bodyClearance,r.schematic.sheets[0]?.id);
  const errors=r.issues.filter(i=>i.severity==='error').length;
  const hardGeometry=r.issues.filter(i=>['OVERLAP','OUT_OF_BOUNDS','LABEL_OVERLAP','LABEL_OUT_OF_BOUNDS','LOCKED_ROUTE_CLEARANCE','LOCKED_ROUTE_OBSTACLE','ROUTE_CLEARANCE','ROUTE_OBSTACLE','ROUTE_OUT_OF_BOUNDS','NO_SPACE'].includes(i.code)).length;
  // Hard counts are compared lexicographically before the weighted engineering

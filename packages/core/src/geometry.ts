@@ -212,6 +212,11 @@ export function simplify(points:Point[]):Point[]{
 }
 export function pointOnSegment(p:Point,a:Point,b:Point){return (Math.abs(a.x-b.x)<.001&&Math.abs(p.x-a.x)<.001&&p.y>=Math.min(a.y,b.y)-.001&&p.y<=Math.max(a.y,b.y)+.001)||(Math.abs(a.y-b.y)<.001&&Math.abs(p.y-a.y)<.001&&p.x>=Math.min(a.x,b.x)-.001&&p.x<=Math.max(a.x,b.x)+.001);}
 
-export const WIRING_STAMP:Bounds={x:PAGE.stamp.x-1,y:PAGE.stamp.y-1,right:415,bottom:292};
+export const CONTINUATION_STAMP_HEIGHT=15;
+export function stampBounds(firstSheet:boolean,inset=0):Bounds{
+ const {x,y,width,height}=PAGE.stamp;
+ const bottom=y+height;
+ return {x:x-inset,y:(firstSheet?y:bottom-CONTINUATION_STAMP_HEIGHT)-inset,right:x+width,bottom};
+}
 
 export const WIRING_TOP_LEFT:Bounds={x:20,y:5,right:90,bottom:19};

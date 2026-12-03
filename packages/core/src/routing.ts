@@ -5,7 +5,7 @@ import {continuationPairs,PARALLEL_WIRE_SPACING,wireSpacingCheck} from './connec
 import {contactPoints,parallelGap,physicalPinKey} from './conductors.js';
 import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net,RoutingTrace} from './types.js';
 import {routingLimits,routingSettings} from './types.js';
-import {PAGE,WIRING_STAMP,WIRING_TOP_LEFT,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
+import {PAGE,stampBounds,WIRING_TOP_LEFT,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
 
 
 type Endpoint={point:Point;placed:PlacedSection;pin:Pin;terminal:Terminal};
@@ -17,7 +17,7 @@ const LABEL_LEAD=2.4;
 export {PARALLEL_WIRE_SPACING,labelBounds,labelMarkBounds};
 const BEND_COST=6;
 const MIN_X=21, MAX_X=414, MIN_Y=6, MAX_Y=291;
-const stamp=WIRING_STAMP;
+
 const dirs=[{x:1,y:0},{x:0,y:1},{x:-1,y:0},{x:0,y:-1}];
 const direction=(a:Point,b:Point)=>a.x===b.x?(a.y<b.y?1:3):(a.x<b.x?0:2);
 const opposite=(dir:number)=>(dir+2)%4;
@@ -231,6 +231,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
  const labelKey=(id:string,t:Terminal,peer?:number)=>JSON.stringify([id,terminalKey(t),peer===undefined?null:s.sheets[peer]?.id]);
  const manualLabels=new Map(s.layout.labels?.map(l=>[JSON.stringify([l.net_id,terminalKey(l),l.peerSheet??null]),l.position]));
  const sheetIndex=s.sheets.findIndex(sh=>sh.id===sheet);
+ const stamp=stampBounds(sheetIndex===0,1);
  const routeId=(type:'route'|'label',net:Net,ordinal:number)=>{
   const base=`${type}_${sheetIndex}_${netIds.get(net)}_${ordinal}`;
   let id=base;for(let n=1;reserved.has(id);n++)id=`${base}_r${n}`;
@@ -867,7 +868,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   pending.length=0;
   }
   placeLabels();
-  const compacted=wireShortcuts(sheetRoutes,bodies,labels,settings.bodyClearance,true);
+  const compacted=wireShortcuts(sheetRoutes,bodies,labels,settings.bodyClearance,s.sheets[0]?.id,true);
   const compactedById=new Map(compacted.routes.map(w=>[w.id,w]));
   for(let i=0;i<routes.length;i++)routes[i]=compactedById.get(routes[i].id)!;
  return {routes,labels,issues,retry,...(channelRepairs?{channelRepairs}:{})};
