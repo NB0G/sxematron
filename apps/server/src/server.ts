@@ -58,12 +58,18 @@ export async function buildServer(options: ServerOptions = {}) {
   if (options.seed !== false && !store.db.prepare("SELECT value FROM settings WHERE key = 'seed_applied'").get()) {
     const file = path.join(projectDir, 'examples', 'library.json');
     if (existsSync(file)) {
-      const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
-      const definitions = Array.isArray(value) ? value : (value as {components?:unknown[]})?.components;
-      if (!Array.isArray(definitions)) throw new Error('Некорректная начальная библиотека.');
-      definitions.forEach(assertComponent);
+      const additions = path.join(projectDir, 'examples', 'reference', 'library-additions.json');
+      const definitions = [file, ...(existsSync(additions) ? [additions] : [])].flatMap(seedFile => {
+        const value: unknown = JSON.parse(readFileSync(seedFile, 'utf8'));
+        const components = Array.isArray(value) ? value : (value as {components?:unknown[]})?.components;
+        if (!Array.isArray(components)) throw new Error('Некорректная начальная библиотека.');
+        return components.map(definition => {
+          assertComponent(definition);
+          return definition as ComponentDefinition;
+        });
+      });
       store.transaction(() => {
-        for (const definition of definitions as ComponentDefinition[]) {
+        for (const definition of definitions) {
           if (!store.reserved(definition.component_code)) store.create(definition);
         }
         store.db.prepare("INSERT INTO settings(key, value) VALUES ('seed_applied', '1')").run();
@@ -177,6 +183,13 @@ export async function buildServer(options: ServerOptions = {}) {
     const folder = path.join(projectDir,'examples');
     if (!existsSync(folder) || !readdirSync(folder).includes(req.params.name) || !req.params.name.endsWith('.json')) throw new ApiError(404,'Пример не найден.');
     return reply.type('application/json').send(readFileSync(path.join(folder,req.params.name),'utf8'));
+  });
+  app.get<{Params:{name:string}}>('/api/examples/reference/:name', async (req, reply) => {
+    const name = req.params.name;
+    if (!['dd-emg-4ch.json','INSTRUCTIONS.md','library-additions.json'].includes(name)) throw new ApiError(404,'Пример не найден.');
+    const file = path.join(projectDir,'examples','reference',name);
+    if (!existsSync(file)) throw new ApiError(404,'Пример отсутствует в сборке.');
+    return reply.type(name.endsWith('.md') ? 'text/markdown; charset=utf-8' : 'application/json').send(readFileSync(file,'utf8'));
   });
 
   const staticDir = path.resolve(options.staticDir ?? path.join(projectDir,'dist','web'));

@@ -1,0 +1,3361 @@
+{
+  "format_version": "1.0",
+  "components": [
+    {
+      "format_version": "1.0",
+      "component_code": "AD7779ACPZ",
+      "name": "AD7779ACPZ",
+      "category": "Микросхемы",
+      "positional_prefix": "DA",
+      "description": "LFCSP-64 + EPAD; секции одного физического корпуса.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        },
+        {
+          "number": "4"
+        },
+        {
+          "number": "5"
+        },
+        {
+          "number": "6"
+        },
+        {
+          "number": "7"
+        },
+        {
+          "number": "8"
+        },
+        {
+          "number": "9"
+        },
+        {
+          "number": "10"
+        },
+        {
+          "number": "11"
+        },
+        {
+          "number": "12"
+        },
+        {
+          "number": "13"
+        },
+        {
+          "number": "14"
+        },
+        {
+          "number": "15"
+        },
+        {
+          "number": "16"
+        },
+        {
+          "number": "17"
+        },
+        {
+          "number": "18"
+        },
+        {
+          "number": "19"
+        },
+        {
+          "number": "20"
+        },
+        {
+          "number": "21"
+        },
+        {
+          "number": "22"
+        },
+        {
+          "number": "23"
+        },
+        {
+          "number": "24"
+        },
+        {
+          "number": "25"
+        },
+        {
+          "number": "26"
+        },
+        {
+          "number": "27"
+        },
+        {
+          "number": "28"
+        },
+        {
+          "number": "29"
+        },
+        {
+          "number": "30"
+        },
+        {
+          "number": "31"
+        },
+        {
+          "number": "32"
+        },
+        {
+          "number": "33"
+        },
+        {
+          "number": "34"
+        },
+        {
+          "number": "35"
+        },
+        {
+          "number": "36"
+        },
+        {
+          "number": "37"
+        },
+        {
+          "number": "38"
+        },
+        {
+          "number": "39"
+        },
+        {
+          "number": "40"
+        },
+        {
+          "number": "41"
+        },
+        {
+          "number": "42"
+        },
+        {
+          "number": "43"
+        },
+        {
+          "number": "44"
+        },
+        {
+          "number": "45"
+        },
+        {
+          "number": "46"
+        },
+        {
+          "number": "47"
+        },
+        {
+          "number": "48"
+        },
+        {
+          "number": "49"
+        },
+        {
+          "number": "50"
+        },
+        {
+          "number": "51"
+        },
+        {
+          "number": "52"
+        },
+        {
+          "number": "53"
+        },
+        {
+          "number": "54"
+        },
+        {
+          "number": "55"
+        },
+        {
+          "number": "56"
+        },
+        {
+          "number": "57"
+        },
+        {
+          "number": "58"
+        },
+        {
+          "number": "59"
+        },
+        {
+          "number": "60"
+        },
+        {
+          "number": "61"
+        },
+        {
+          "number": "62"
+        },
+        {
+          "number": "63"
+        },
+        {
+          "number": "64"
+        },
+        {
+          "number": "EPAD"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "AIN0",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 25,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 12.5,
+                  "y": 2.5,
+                  "text": "CH0",
+                  "align": "center"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "AIN0+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "AIN0−",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "2",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "1",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "AIN1",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 25,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 12.5,
+                  "y": 2.5,
+                  "text": "CH1",
+                  "align": "center"
+                },
+                {
+                  "id": "t_4",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "AIN1+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "AIN1−",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "4",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "3",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "AIN2",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 25,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 12.5,
+                  "y": 2.5,
+                  "text": "CH2",
+                  "align": "center"
+                },
+                {
+                  "id": "t_10",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "AIN2+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_9",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "AIN2−",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "10",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "9",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "AIN3",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 25,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 12.5,
+                  "y": 2.5,
+                  "text": "CH3",
+                  "align": "center"
+                },
+                {
+                  "id": "t_12",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "AIN3+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_11",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "AIN3−",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "12",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "11",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "UNUSED",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 32.5,
+                  "height": 45
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 16.25,
+                  "y": 2.5,
+                  "text": "AIN4–7",
+                  "align": "center"
+                },
+                {
+                  "id": "t_47",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "AIN4+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_48",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "AIN4−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_45",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 15,
+                  "text": "AIN5+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_46",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 20,
+                  "text": "AIN5−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_39",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 25,
+                  "text": "AIN6+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_40",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 30,
+                  "text": "AIN6−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_37",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 35,
+                  "text": "AIN7+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_38",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 40,
+                  "text": "AIN7−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_63",
+                  "kind": "text",
+                  "x": 30.5,
+                  "y": 5,
+                  "text": "AUXAIN+",
+                  "align": "right"
+                },
+                {
+                  "id": "t_64",
+                  "kind": "text",
+                  "x": 30.5,
+                  "y": 10,
+                  "text": "AUXAIN−",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "47",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "48",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "45",
+                  "x": -5,
+                  "y": 15,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "46",
+                  "x": -5,
+                  "y": 20,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "39",
+                  "x": -5,
+                  "y": 25,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "40",
+                  "x": -5,
+                  "y": 30,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "37",
+                  "x": -5,
+                  "y": 35,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "38",
+                  "x": -5,
+                  "y": 40,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "63",
+                  "x": 37.5,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "64",
+                  "x": 37.5,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "POWER",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 42.5,
+                  "height": 40
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 21.25,
+                  "y": 2.5,
+                  "text": "PWR",
+                  "align": "center"
+                },
+                {
+                  "id": "t_6",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "AVDD1A",
+                  "align": "left"
+                },
+                {
+                  "id": "t_43",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "AVDD1B",
+                  "align": "left"
+                },
+                {
+                  "id": "t_58",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 15,
+                  "text": "AVDD2A",
+                  "align": "left"
+                },
+                {
+                  "id": "t_52",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 20,
+                  "text": "AVDD2B",
+                  "align": "left"
+                },
+                {
+                  "id": "t_62",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 25,
+                  "text": "AVDD4",
+                  "align": "left"
+                },
+                {
+                  "id": "t_24",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 30,
+                  "text": "IOVDD",
+                  "align": "left"
+                },
+                {
+                  "id": "t_22",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 35,
+                  "text": "DGND",
+                  "align": "left"
+                },
+                {
+                  "id": "t_5",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 5,
+                  "text": "AVSS1A",
+                  "align": "right"
+                },
+                {
+                  "id": "t_44",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 10,
+                  "text": "AVSS1B",
+                  "align": "right"
+                },
+                {
+                  "id": "t_60",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 15,
+                  "text": "AVSS2A",
+                  "align": "right"
+                },
+                {
+                  "id": "t_50",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 20,
+                  "text": "AVSS2B",
+                  "align": "right"
+                },
+                {
+                  "id": "t_53",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 25,
+                  "text": "AVSS3",
+                  "align": "right"
+                },
+                {
+                  "id": "t_61",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 30,
+                  "text": "AVSS4",
+                  "align": "right"
+                },
+                {
+                  "id": "t_EPAD",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 35,
+                  "text": "EPAD",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "6",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "43",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "58",
+                  "x": -5,
+                  "y": 15,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "52",
+                  "x": -5,
+                  "y": 20,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "62",
+                  "x": -5,
+                  "y": 25,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "24",
+                  "x": -5,
+                  "y": 30,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "22",
+                  "x": -5,
+                  "y": 35,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "5",
+                  "x": 47.5,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "44",
+                  "x": 47.5,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "60",
+                  "x": 47.5,
+                  "y": 15,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "50",
+                  "x": 47.5,
+                  "y": 20,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "53",
+                  "x": 47.5,
+                  "y": 25,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "61",
+                  "x": 47.5,
+                  "y": 30,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "EPAD",
+                  "x": 47.5,
+                  "y": 35,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "REF",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 42.5,
+                  "height": 30
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 21.25,
+                  "y": 2.5,
+                  "text": "REF",
+                  "align": "center"
+                },
+                {
+                  "id": "t_8",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "REF1+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_7",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "REF1−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_41",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 15,
+                  "text": "REF2+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_42",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 20,
+                  "text": "REF2−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_49",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 5,
+                  "text": "REF_OUT",
+                  "align": "right"
+                },
+                {
+                  "id": "t_57",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 10,
+                  "text": "VCM",
+                  "align": "right"
+                },
+                {
+                  "id": "t_59",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 15,
+                  "text": "AREG1CAP",
+                  "align": "right"
+                },
+                {
+                  "id": "t_51",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 20,
+                  "text": "AREG2CAP",
+                  "align": "right"
+                },
+                {
+                  "id": "t_23",
+                  "kind": "text",
+                  "x": 40.5,
+                  "y": 25,
+                  "text": "DREGCAP",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "8",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "7",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "41",
+                  "x": -5,
+                  "y": 15,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "42",
+                  "x": -5,
+                  "y": 20,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "49",
+                  "x": 47.5,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "57",
+                  "x": 47.5,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "59",
+                  "x": 47.5,
+                  "y": 15,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "51",
+                  "x": 47.5,
+                  "y": 20,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "23",
+                  "x": 47.5,
+                  "y": 25,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "DIGITAL",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 45,
+                  "height": 60
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 22.5,
+                  "y": 2.5,
+                  "text": "DIG",
+                  "align": "center"
+                },
+                {
+                  "id": "t_13",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "GPIO0",
+                  "align": "left"
+                },
+                {
+                  "id": "t_14",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "GPIO1",
+                  "align": "left"
+                },
+                {
+                  "id": "t_15",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 15,
+                  "text": "GPIO2",
+                  "align": "left"
+                },
+                {
+                  "id": "t_17",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 20,
+                  "text": "CONVST_SAR",
+                  "align": "left"
+                },
+                {
+                  "id": "t_18",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 25,
+                  "text": "CS",
+                  "align": "left"
+                },
+                {
+                  "id": "t_19",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 30,
+                  "text": "SCLK",
+                  "align": "left"
+                },
+                {
+                  "id": "t_20",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 35,
+                  "text": "SDI",
+                  "align": "left"
+                },
+                {
+                  "id": "t_21",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 40,
+                  "text": "SDO",
+                  "align": "left"
+                },
+                {
+                  "id": "t_36",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 45,
+                  "text": "RESET",
+                  "align": "left"
+                },
+                {
+                  "id": "t_33",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 50,
+                  "text": "START",
+                  "align": "left"
+                },
+                {
+                  "id": "t_35",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 55,
+                  "text": "SYNC_IN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_16",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 5,
+                  "text": "ALERT",
+                  "align": "right"
+                },
+                {
+                  "id": "t_34",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 10,
+                  "text": "SYNC_OUT",
+                  "align": "right"
+                },
+                {
+                  "id": "t_28",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 15,
+                  "text": "DOUT0",
+                  "align": "right"
+                },
+                {
+                  "id": "t_27",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 20,
+                  "text": "DOUT1",
+                  "align": "right"
+                },
+                {
+                  "id": "t_26",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 25,
+                  "text": "DOUT2",
+                  "align": "right"
+                },
+                {
+                  "id": "t_25",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 30,
+                  "text": "DOUT3",
+                  "align": "right"
+                },
+                {
+                  "id": "t_29",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 35,
+                  "text": "DCLK",
+                  "align": "right"
+                },
+                {
+                  "id": "t_30",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 40,
+                  "text": "DRDY",
+                  "align": "right"
+                },
+                {
+                  "id": "t_54",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 45,
+                  "text": "FORMAT1",
+                  "align": "right"
+                },
+                {
+                  "id": "t_55",
+                  "kind": "text",
+                  "x": 43,
+                  "y": 50,
+                  "text": "FORMAT0",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "13",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "14",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "15",
+                  "x": -5,
+                  "y": 15,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "17",
+                  "x": -5,
+                  "y": 20,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "18",
+                  "x": -5,
+                  "y": 25,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "19",
+                  "x": -5,
+                  "y": 30,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "20",
+                  "x": -5,
+                  "y": 35,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "21",
+                  "x": -5,
+                  "y": 40,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "36",
+                  "x": -5,
+                  "y": 45,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "33",
+                  "x": -5,
+                  "y": 50,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "35",
+                  "x": -5,
+                  "y": 55,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "16",
+                  "x": 50,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "34",
+                  "x": 50,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "28",
+                  "x": 50,
+                  "y": 15,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "27",
+                  "x": 50,
+                  "y": 20,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "26",
+                  "x": 50,
+                  "y": 25,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "25",
+                  "x": 50,
+                  "y": 30,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "29",
+                  "x": 50,
+                  "y": 35,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "30",
+                  "x": 50,
+                  "y": 40,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "54",
+                  "x": 50,
+                  "y": 45,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "55",
+                  "x": 50,
+                  "y": 50,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "CLOCK",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 25,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 12.5,
+                  "y": 2.5,
+                  "text": "CLK",
+                  "align": "center"
+                },
+                {
+                  "id": "t_56",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "CLK_SEL",
+                  "align": "left"
+                },
+                {
+                  "id": "t_31",
+                  "kind": "text",
+                  "x": 23,
+                  "y": 5,
+                  "text": "XTAL1",
+                  "align": "right"
+                },
+                {
+                  "id": "t_32",
+                  "kind": "text",
+                  "x": 23,
+                  "y": 10,
+                  "text": "XTAL2",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "56",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "31",
+                  "x": 30,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "32",
+                  "x": 30,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "AD8244BRMZ",
+      "name": "AD8244BRMZ",
+      "category": "Микросхемы",
+      "positional_prefix": "DA",
+      "description": "MSOP-10, четыре повторителя.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        },
+        {
+          "number": "4"
+        },
+        {
+          "number": "5"
+        },
+        {
+          "number": "6"
+        },
+        {
+          "number": "7"
+        },
+        {
+          "number": "8"
+        },
+        {
+          "number": "9"
+        },
+        {
+          "number": "10"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "A",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 10
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "A",
+                  "align": "center"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "IN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "1",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "B",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 10
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "B",
+                  "align": "center"
+                },
+                {
+                  "id": "t_5",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "IN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_4",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "5",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "4",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "C",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 10
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "C",
+                  "align": "center"
+                },
+                {
+                  "id": "t_6",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "IN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_7",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "6",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "7",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "D",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 10
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "D",
+                  "align": "center"
+                },
+                {
+                  "id": "t_10",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "IN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_9",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "10",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "9",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "POWER",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "PWR",
+                  "align": "center"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "V+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_8",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "V−",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "3",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "8",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "BAV199LT1G",
+      "name": "BAV199LT1G",
+      "category": "Диоды",
+      "positional_prefix": "VD",
+      "description": "SOT-23, два последовательных диода.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "BODY",
+              "graphics": [
+                {
+                  "id": "d1",
+                  "kind": "polygon",
+                  "points": [
+                    {
+                      "x": 0,
+                      "y": -2.5
+                    },
+                    {
+                      "x": 0,
+                      "y": 2.5
+                    },
+                    {
+                      "x": 5,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "k1",
+                  "kind": "line",
+                  "x": 5,
+                  "y": -2.5,
+                  "x2": 5,
+                  "y2": 2.5
+                },
+                {
+                  "id": "mid",
+                  "kind": "line",
+                  "x": 5,
+                  "y": 0,
+                  "x2": 10,
+                  "y2": 0
+                },
+                {
+                  "id": "d2",
+                  "kind": "polygon",
+                  "points": [
+                    {
+                      "x": 10,
+                      "y": -2.5
+                    },
+                    {
+                      "x": 10,
+                      "y": 2.5
+                    },
+                    {
+                      "x": 15,
+                      "y": 0
+                    }
+                  ]
+                },
+                {
+                  "id": "k2",
+                  "kind": "line",
+                  "x": 15,
+                  "y": -2.5,
+                  "x2": 15,
+                  "y2": 2.5
+                },
+                {
+                  "id": "tap",
+                  "kind": "line",
+                  "x": 7.5,
+                  "y": 0,
+                  "x2": 7.5,
+                  "y2": 2.5
+                }
+              ],
+              "pins": [
+                {
+                  "number": "1",
+                  "x": -5,
+                  "y": 0,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": 20,
+                  "y": 0,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "3",
+                  "x": 7.5,
+                  "y": 7.5,
+                  "side": "bottom",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "GEN_EMG_CABLE_7",
+      "name": "Разъём кабеля DD-ЭМГ, 7 контактов",
+      "category": "Разъёмы",
+      "positional_prefix": "X",
+      "description": "Условная нумерация кабельной сборки; физический артикул не выбран.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        },
+        {
+          "number": "4"
+        },
+        {
+          "number": "5"
+        },
+        {
+          "number": "6"
+        },
+        {
+          "number": "7"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "BODY",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 22.5,
+                  "height": 40
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 11.25,
+                  "y": 2.5,
+                  "text": "X",
+                  "align": "center"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 20.5,
+                  "y": 5,
+                  "text": "E1",
+                  "align": "right"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 20.5,
+                  "y": 10,
+                  "text": "E2a",
+                  "align": "right"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 20.5,
+                  "y": 15,
+                  "text": "E2b",
+                  "align": "right"
+                },
+                {
+                  "id": "t_4",
+                  "kind": "text",
+                  "x": 20.5,
+                  "y": 20,
+                  "text": "E3",
+                  "align": "right"
+                },
+                {
+                  "id": "t_5",
+                  "kind": "text",
+                  "x": 20.5,
+                  "y": 25,
+                  "text": "SH12",
+                  "align": "right"
+                },
+                {
+                  "id": "t_6",
+                  "kind": "text",
+                  "x": 20.5,
+                  "y": 30,
+                  "text": "SH23",
+                  "align": "right"
+                },
+                {
+                  "id": "t_7",
+                  "kind": "text",
+                  "x": 20.5,
+                  "y": 35,
+                  "text": "OUT SH",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "1",
+                  "x": 27.5,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": 27.5,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "3",
+                  "x": 27.5,
+                  "y": 15,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "4",
+                  "x": 27.5,
+                  "y": 20,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "5",
+                  "x": 27.5,
+                  "y": 25,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "6",
+                  "x": 27.5,
+                  "y": 30,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "7",
+                  "x": 27.5,
+                  "y": 35,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "GEN_HEADER_3",
+      "name": "Перемычка, 3 контакта",
+      "category": "Разъёмы",
+      "positional_prefix": "X",
+      "description": "Универсальная трёхконтактная колодка; съёмный шунт 1–2 или 2–3, не встроенная связь.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "BODY",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 20
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "JP",
+                  "align": "center"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "DD",
+                  "align": "left"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "COM",
+                  "align": "left"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 15,
+                  "text": "SD",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "1",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "3",
+                  "x": -5,
+                  "y": 15,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "INA821_D",
+      "name": "INA821 (SOIC-8)",
+      "category": "Микросхемы",
+      "positional_prefix": "DA",
+      "description": "Корпус D SOIC-8 выбран для проекта.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        },
+        {
+          "number": "4"
+        },
+        {
+          "number": "5"
+        },
+        {
+          "number": "6"
+        },
+        {
+          "number": "7"
+        },
+        {
+          "number": "8"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "BODY",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 25,
+                  "height": 25
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 12.5,
+                  "y": 2.5,
+                  "text": "INA",
+                  "align": "center"
+                },
+                {
+                  "id": "t_4",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+IN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−IN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 15,
+                  "text": "RG",
+                  "align": "left"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 20,
+                  "text": "RG",
+                  "align": "left"
+                },
+                {
+                  "id": "t_7",
+                  "kind": "text",
+                  "x": 23,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                },
+                {
+                  "id": "t_6",
+                  "kind": "text",
+                  "x": 23,
+                  "y": 10,
+                  "text": "REF",
+                  "align": "right"
+                },
+                {
+                  "id": "t_8",
+                  "kind": "text",
+                  "x": 23,
+                  "y": 15,
+                  "text": "V+",
+                  "align": "right"
+                },
+                {
+                  "id": "t_5",
+                  "kind": "text",
+                  "x": 23,
+                  "y": 20,
+                  "text": "V−",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "4",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "1",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": -5,
+                  "y": 15,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "3",
+                  "x": -5,
+                  "y": 20,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "7",
+                  "x": 30,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "6",
+                  "x": 30,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "8",
+                  "x": 30,
+                  "y": 15,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "5",
+                  "x": 30,
+                  "y": 20,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "OPA4189",
+      "name": "OPA4189",
+      "category": "Микросхемы",
+      "positional_prefix": "DA",
+      "description": "Четыре секции ОУ и отдельная секция питания, 14 выводов.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        },
+        {
+          "number": "4"
+        },
+        {
+          "number": "5"
+        },
+        {
+          "number": "6"
+        },
+        {
+          "number": "7"
+        },
+        {
+          "number": "8"
+        },
+        {
+          "number": "9"
+        },
+        {
+          "number": "10"
+        },
+        {
+          "number": "11"
+        },
+        {
+          "number": "12"
+        },
+        {
+          "number": "13"
+        },
+        {
+          "number": "14"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "A",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "A",
+                  "align": "center"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "3",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "1",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "B",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "B",
+                  "align": "center"
+                },
+                {
+                  "id": "t_5",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_6",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_7",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "5",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "6",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "7",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "C",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "C",
+                  "align": "center"
+                },
+                {
+                  "id": "t_10",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_9",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_8",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "10",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "9",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "8",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "D",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "D",
+                  "align": "center"
+                },
+                {
+                  "id": "t_12",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_13",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_14",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "12",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "13",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "14",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "POWER",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "PWR",
+                  "align": "center"
+                },
+                {
+                  "id": "t_4",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "V+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_11",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "V−",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "4",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "11",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "TLV9354IPWR",
+      "name": "TLV9354IPWR",
+      "category": "Микросхемы",
+      "positional_prefix": "DA",
+      "description": "Четыре секции ОУ и отдельная секция питания, 14 выводов.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        },
+        {
+          "number": "4"
+        },
+        {
+          "number": "5"
+        },
+        {
+          "number": "6"
+        },
+        {
+          "number": "7"
+        },
+        {
+          "number": "8"
+        },
+        {
+          "number": "9"
+        },
+        {
+          "number": "10"
+        },
+        {
+          "number": "11"
+        },
+        {
+          "number": "12"
+        },
+        {
+          "number": "13"
+        },
+        {
+          "number": "14"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "A",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "A",
+                  "align": "center"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "3",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "1",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "B",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "B",
+                  "align": "center"
+                },
+                {
+                  "id": "t_5",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_6",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_7",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "5",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "6",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "7",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "C",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "C",
+                  "align": "center"
+                },
+                {
+                  "id": "t_10",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_9",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_8",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "10",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "9",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "8",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "D",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "D",
+                  "align": "center"
+                },
+                {
+                  "id": "t_12",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_13",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "−",
+                  "align": "left"
+                },
+                {
+                  "id": "t_14",
+                  "kind": "text",
+                  "x": 13,
+                  "y": 5,
+                  "text": "OUT",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "12",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "13",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "14",
+                  "x": 20,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            },
+            {
+              "section_id": "POWER",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 15,
+                  "height": 15
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 7.5,
+                  "y": 2.5,
+                  "text": "PWR",
+                  "align": "center"
+                },
+                {
+                  "id": "t_4",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "V+",
+                  "align": "left"
+                },
+                {
+                  "id": "t_11",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "V−",
+                  "align": "left"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "4",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "11",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "TPS7A3901DSCR",
+      "name": "TPS7A3901DSCR",
+      "category": "Микросхемы",
+      "positional_prefix": "DA",
+      "description": "WSON-10 с тепловой площадкой.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        },
+        {
+          "number": "3"
+        },
+        {
+          "number": "4"
+        },
+        {
+          "number": "5"
+        },
+        {
+          "number": "6"
+        },
+        {
+          "number": "7"
+        },
+        {
+          "number": "8"
+        },
+        {
+          "number": "9"
+        },
+        {
+          "number": "10"
+        },
+        {
+          "number": "EPAD"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "BODY",
+              "graphics": [
+                {
+                  "id": "body",
+                  "kind": "rectangle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 30,
+                  "height": 35
+                },
+                {
+                  "id": "title",
+                  "kind": "text",
+                  "x": 15,
+                  "y": 2.5,
+                  "text": "LDO",
+                  "align": "center"
+                },
+                {
+                  "id": "t_1",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 5,
+                  "text": "INP",
+                  "align": "left"
+                },
+                {
+                  "id": "t_2",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 10,
+                  "text": "EN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_3",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 15,
+                  "text": "NR/SS",
+                  "align": "left"
+                },
+                {
+                  "id": "t_4",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 20,
+                  "text": "GND",
+                  "align": "left"
+                },
+                {
+                  "id": "t_5",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 25,
+                  "text": "INN",
+                  "align": "left"
+                },
+                {
+                  "id": "t_EPAD",
+                  "kind": "text",
+                  "x": 2,
+                  "y": 30,
+                  "text": "EPAD",
+                  "align": "left"
+                },
+                {
+                  "id": "t_10",
+                  "kind": "text",
+                  "x": 28,
+                  "y": 5,
+                  "text": "OUTP",
+                  "align": "right"
+                },
+                {
+                  "id": "t_9",
+                  "kind": "text",
+                  "x": 28,
+                  "y": 10,
+                  "text": "FBP",
+                  "align": "right"
+                },
+                {
+                  "id": "t_8",
+                  "kind": "text",
+                  "x": 28,
+                  "y": 15,
+                  "text": "BUF",
+                  "align": "right"
+                },
+                {
+                  "id": "t_7",
+                  "kind": "text",
+                  "x": 28,
+                  "y": 20,
+                  "text": "FBN",
+                  "align": "right"
+                },
+                {
+                  "id": "t_6",
+                  "kind": "text",
+                  "x": 28,
+                  "y": 25,
+                  "text": "OUTN",
+                  "align": "right"
+                }
+              ],
+              "pins": [
+                {
+                  "number": "1",
+                  "x": -5,
+                  "y": 5,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": -5,
+                  "y": 10,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "3",
+                  "x": -5,
+                  "y": 15,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "4",
+                  "x": -5,
+                  "y": 20,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "5",
+                  "x": -5,
+                  "y": 25,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "EPAD",
+                  "x": -5,
+                  "y": 30,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "10",
+                  "x": 35,
+                  "y": 5,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "9",
+                  "x": 35,
+                  "y": 10,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "8",
+                  "x": 35,
+                  "y": 15,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "7",
+                  "x": 35,
+                  "y": 20,
+                  "side": "right",
+                  "length": 5
+                },
+                {
+                  "number": "6",
+                  "x": 35,
+                  "y": 25,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format_version": "1.0",
+      "component_code": "TXC_AA_8192",
+      "name": "TXC AA-8.192MAGE-T",
+      "category": "Кварцевые резонаторы",
+      "positional_prefix": "ZQ",
+      "description": "8,192 МГц, 12 пФ, два неполярных контакта.",
+      "physical_pins": [
+        {
+          "number": "1"
+        },
+        {
+          "number": "2"
+        }
+      ],
+      "variants": [
+        {
+          "variant_code": "01",
+          "name": "Основной",
+          "sections": [
+            {
+              "section_id": "BODY",
+              "graphics": [
+                {
+                  "id": "p1",
+                  "kind": "line",
+                  "x": 0,
+                  "y": -5,
+                  "x2": 0,
+                  "y2": 5
+                },
+                {
+                  "id": "cr",
+                  "kind": "rectangle",
+                  "x": 2.5,
+                  "y": -5,
+                  "width": 5,
+                  "height": 10
+                },
+                {
+                  "id": "p2",
+                  "kind": "line",
+                  "x": 10,
+                  "y": -5,
+                  "x2": 10,
+                  "y2": 5
+                }
+              ],
+              "pins": [
+                {
+                  "number": "1",
+                  "x": -5,
+                  "y": 0,
+                  "side": "left",
+                  "length": 5
+                },
+                {
+                  "number": "2",
+                  "x": 15,
+                  "y": 0,
+                  "side": "right",
+                  "length": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
