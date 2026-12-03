@@ -1,8 +1,41 @@
 import {conductors,contactPoints,parallelGap,physicalPinKey,visitPairs,type Conductor} from './conductors.js';
-import {pinPosition,pinLead,pointOnSegment,same} from './geometry.js';
+import {pinPosition,pinDirection,pinLead,pointOnSegment,same,symbolScale} from './geometry.js';
 import type {Issue, Net, PlacedSection, Point, Resolved, Schematic, Terminal} from './types.js';
 
 export const PARALLEL_WIRE_SPACING=3;
+
+type NearbyPins={section:PlacedSection;direction:number;low:number;high:number;net:string};
+export function wireSpacingCheck(sections:PlacedSection[],pinNets:ReadonlyMap<string,string>){
+ const exits=new Map<string,NearbyPins[]>();
+ for(const section of sections){
+  if(symbolScale(section.section)===1)continue;
+  for(const pin of section.section.pins){
+   const net=pinNets.get(physicalPinKey(section.instance.id,pin.number));
+   if(!net)continue;
+   const point=pinPosition(section,pin),out=pinDirection(section,pin);
+   const vertical=out.y!==0,along=vertical?point.y:point.x,direction=vertical?out.y:out.x;
+   const key=vertical?'x'+point.x:'y'+point.y;
+   const end=along+direction*6;
+   const interval={section,direction,net,low:Math.min(along,end),high:Math.max(along,end)};
+   const list=exits.get(key);
+   if(list)list.push(interval);else exits.set(key,[interval]);
+  }
+ }
+ return (a:Point,b:Point,c:Point,d:Point,netA:string,netB:string)=>{
+  const gap=parallelGap(a,b,c,d);
+  if(gap===undefined||gap>=PARALLEL_WIRE_SPACING-.001)return false;
+  if(gap<.35)return true;
+  const vertical=a.x===b.x;
+  const side=vertical?'x':'y',axis=vertical?'y':'x';
+  const low=Math.max(Math.min(a[axis],b[axis]),Math.min(c[axis],d[axis]));
+  const high=Math.min(Math.max(a[axis],b[axis]),Math.max(c[axis],d[axis]));
+  // The pitches of adjacent pins can be finer than the wiring grid.
+  // Allow the short parallel exit only along the two pins of the same symbol.
+  return !exits.get(side+a[side])?.some(x=>x.net===netA&&low>=x.low-.001&&high<=x.high+.001&&
+   exits.get(side+c[side])?.some(y=>y.net===netB&&y.section===x.section&&y.direction===x.direction&&low>=y.low-.001&&high<=y.high+.001));
+ };
+}
+
 
 export const portId=(net:string,a:string,b:string)=>JSON.stringify([net,...[a,b].sort()]);
 
@@ -33,6 +66,14 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
  };
  let crossings=0,spacingViolations=0,ambiguousContacts=0,selfLoops=0;
  const diagnosed=new Set<string>();
+ const netByPin=new Map<string,Net>(),locations=new Map<string,string>();
+ for(const net of r.schematic.nets)for(const p of net.pins){
+  const key=physicalPinKey(p.instance_id,p.number),previous=netByPin.get(key);
+  if(previous)report('DUPLICATE_DRAWING_PIN','',net.id,`${p.instance_id}.${p.number}: повторное назначение вывода`,undefined,[p],previous.id);
+  netByPin.set(key,net);
+ }
+ const pinNets=new Map([...netByPin].map(([pin,net])=>[pin,net.id]));
+ const checkSpacing=new Map(r.schematic.sheets.map(sheet=>[sheet.id,wireSpacingCheck(r.sections.filter(s=>s.sheet_id===sheet.id),pinNets)]));
  for(const [sheet,page] of pages)visitPairs(page,PARALLEL_WIRE_SPACING,(a,b)=>{
   if(a.index===b.index){
    if(!a.wire.locked){
@@ -46,13 +87,13 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
   }
   const sameNet=a.wire.net_id===b.wire.net_id;
   const [p,q,u,v]=[a.a,a.b,b.a,b.b];
-  const contact=contactPoints(p,q,u,v)[0],gap=parallelGap(p,q,u,v);
+  const contact=contactPoints(p,q,u,v)[0];
   if(sameNet){if(contact)join(a.index,b.index);return;}
   let code:string|undefined;
   if(contact&&((p.x===q.x)===(u.x===v.x)||[p,q,u,v].some(end=>same(end,contact)))){
    ambiguousContacts++;code='AMBIGUOUS_CROSSING';
   }else if(contact)crossings++;
-  else if(gap!==undefined&&gap<PARALLEL_WIRE_SPACING-.001){spacingViolations++;code='WIRE_SPACING';}
+  else if(checkSpacing.get(sheet)?.(p,q,u,v,a.wire.net_id,b.wire.net_id)){spacingViolations++;code='WIRE_SPACING';}
   if(code){
    const id=JSON.stringify([code,...[a.index,b.index].sort()]);
    if(diagnosed.has(id))return;
@@ -62,12 +103,6 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
     : `Лист ${sheet}: касание проводников разных цепей ${a.wire.net_id} и ${b.wire.net_id}`,contact??p,undefined,b.wire.id);
   }
  });
- const netByPin=new Map<string,Net>(),locations=new Map<string,string>();
- for(const net of r.schematic.nets)for(const p of net.pins){
-  const key=physicalPinKey(p.instance_id,p.number),previous=netByPin.get(key);
-  if(previous)report('DUPLICATE_DRAWING_PIN','',net.id,`${p.instance_id}.${p.number}: повторное назначение вывода`,undefined,[p],previous.id);
-  netByPin.set(key,net);
- }
  const contacts=(sheet:string,point:Point)=>(pages.get(sheet)??[]).filter(p=>pointOnSegment(point,p.a,p.b));
  const covered=new Map<string,{index:number;sheet:string;pin:Terminal;point:Point}[]>();
  let missingTerminals=0,orphanLabels=0,disconnectedGroups=0,unpairedPorts=0,foreignPins=0,duplicateGrounds=0,invalidLabels=0;

@@ -1,7 +1,7 @@
 export type Point={x:number;y:number};
 export type Primitive={id:string;kind:'line'|'polyline'|'rectangle'|'circle'|'arc'|'polygon'|'text'|'group';x?:number;y?:number;x2?:number;y2?:number;width?:number;height?:number;r?:number;start?:number;end?:number;text?:string;align?:'left'|'center'|'right';points?:Point[];children?:Primitive[];rotation?:number;mirror?:boolean};
 export type Pin={number:string;x:number;y:number;side:'left'|'right'|'top'|'bottom';length?:number};
-export type Section={section_id:string;graphics:Primitive[];pins:Pin[]};
+export type Section={section_id:string;graphics:Primitive[];pins:Pin[];sheetDrawing?:{crowded:string[]}};
 export type Variant={variant_code:string;name:string;sections:Section[]};
 export type ComponentDefinition={format_version:'1.0';component_code:string;name:string;category:string;positional_prefix:string;description?:string;rotationLocked?:boolean;physical_pins:{number:string}[];variants:Variant[]};
 export type Placement={sheet_id?:string;position?:Point;locked?:boolean;rotation?:number;autoRotation?:boolean;mirror?:boolean;relative?:boolean};

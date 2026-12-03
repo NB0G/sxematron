@@ -1,8 +1,10 @@
 import {drawingTextBounds,type Bounds} from './geometry.js';
 import type {Point,RenderedLabel} from './types.js';
 
+export const NET_LABEL_HEIGHT=1.75;
+
 export function labelBounds(text:string,point:Point,left:boolean,shift=0):Bounds{
- const b=drawingTextBounds(text,point.x+(left?-1:1),point.y-1.5+shift,3.5,left?'right':'left');
+ const b=drawingTextBounds(text,point.x+(left?-1:1),point.y-1.5+shift,NET_LABEL_HEIGHT,left?'right':'left');
  return {x:b.x-.15,right:b.right+.15,y:b.y-.15,bottom:b.bottom+.15};
 }
 

@@ -1,4 +1,4 @@
-import {transform} from './geometry.js';
+import {symbolScale,transform} from './geometry.js';
 import type {ComponentDefinition,Issue,Library,Schematic,Primitive,Section,Point} from './types.js';
 import {validateComponentJson,validateSchematicJson} from './generated-validators.js';
 export {componentSchema,schematicSchema} from './schemas.js';
@@ -29,6 +29,7 @@ export function expandRepeats(input:Schematic):{schematic:Schematic;issues:Issue
 export function isRotationLocked(def:ComponentDefinition,section:Section):boolean{
  if(def.rotationLocked)return true;
  if(def.physical_pins.length<3)return false;
+ const tolerance=symbolScale(section);
  const left=section.pins.filter(pin=>pin.side==='left'),right=section.pins.filter(pin=>pin.side==='right');
  if(!left.length||!right.length)return false;
  function rectangles(primitives:Primitive[],world:(p:Point)=>Point):Point[][]{
@@ -52,7 +53,7 @@ export function isRotationLocked(def:ComponentDefinition,section:Section):boolea
    corners.some((p,i)=>{const q=corners[(i+1)%4];return (p.x===q.x)===(p.y===q.y);}))return false;
   const meets=(pin:typeof left[number],edge:number,from:number)=>{
    const tip=pin.x+from*(pin.length??5);
-   return Math.abs(tip-edge)<=1&&pin.y>=ys[0]-1&&pin.y<=ys[1]+1;
+   return Math.abs(tip-edge)<=tolerance&&pin.y>=ys[0]-tolerance&&pin.y<=ys[1]+tolerance;
   };
   return left.every(pin=>meets(pin,xs[0],1))&&right.every(pin=>meets(pin,xs[1],-1));
  });

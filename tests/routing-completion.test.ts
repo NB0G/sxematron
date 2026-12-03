@@ -47,7 +47,8 @@ test('a crowded exit moves exactly the conflicting automatic branch',async()=>{
 });
 
 test('a fragmented fixed sheet is repacked around its immovable partitions',async()=>{
- const s=emptySchematic(),partition=[model('FLOOR',379,140),model('POST',25,67),model('LOW',198,48),model('SMALL',90,24),model('BIG',190,55)];
+ const physicalModel=(code:string,width:number,height:number)=>model(code,width*2,height*2);
+ const s=emptySchematic(),partition=[physicalModel('FLOOR',379,140),physicalModel('POST',25,67),physicalModel('LOW',198,48),physicalModel('SMALL',90,24),physicalModel('BIG',190,55)];
  add(s,'floor','FLOOR',{x:30,y:94});add(s,'post','POST',{x:237,y:20});
  add(s,'lower','LOW',{x:26,y:243});add(s,'small','SMALL');
  const original=await buildSchematic(s,[...lib,...partition]);
@@ -102,7 +103,7 @@ test('printed pin captions inside a rectangular case are separated without editi
 test('a component occupying a fixed pin gives the blocker and coordinates and stops export',async()=>{
  const s=emptySchematic();
  add(s,'fixed','GEN_R',{x:60,y:60});
- add(s,'blocker','GEN_R',{x:75,y:61});
+ add(s,'blocker','GEN_R',{x:67.5,y:60.5});
  s.nets=[{id:'required',render:'label',pins:[{instance_id:'fixed',number:'2'}]}];
  const trials:RoutingTrial[]=[];
  const r=await buildSchematic(s,lib,{},undefined,trial=>trials.push(trial));
@@ -111,7 +112,7 @@ test('a component occupying a fixed pin gives the blocker and coordinates and st
  assert.ok(trials.some(t=>t.phase==='sheet'&&t.improved===false&&t.issues.some(i=>i.code==='LABEL_CROWDED')));
  assert.equal(failure.reason,'PIN_EXIT');
  assert.equal(failure.obstacle,'blocker/BODY');
- assert.deepEqual(failure.point,{x:75,y:62.5});
+ assert.deepEqual(failure.point,{x:67.5,y:61.25});
  assert.deepEqual(failure.pins,s.nets[0].pins);
  assert.deepEqual(r.schematic.components[0].sections.BODY.position,{x:60,y:60});
  assert.throws(()=>exportSheets(r),/Экспорт заблокирован/);
@@ -164,7 +165,7 @@ test('density 0, 50 and 100 balance long nets and retain nearby wire branches',a
 
 test('placement compares a swap and a connected block shift with the same electrical audit',async()=>{
  const s=emptySchematic();
- for(const [id,x,y] of [['a',60,80],['b',110,80],['c',85,80],['d',170,82]] as const){
+ for(const [id,x,y] of [['a',60,80],['b',110,80],['c',75,80],['d',125,81]] as const){
   add(s,id,'GEN_R',{x,y});s.components.at(-1)!.sections.BODY.locked=false;
  }
  s.nets=[{id:'signal',render:'wire',pins:[{instance_id:'a',number:'2'},{instance_id:'b',number:'1'}]},

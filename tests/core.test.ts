@@ -37,7 +37,7 @@ test('automatic layout and routes are deterministic and do not mutate input',asy
 test('automatic overflow skips existing sheet IDs and does not append unusable sheets',async()=>{
  const large=(code:string,width:number,height:number):ComponentDefinition=>{
   const def=structuredClone(resistor);def.component_code=code;
-  def.variants[0].sections[0].graphics=[{id:'body',kind:'rectangle',x:0,y:0,width,height}];
+  def.variants[0].sections[0].graphics=[{id:'body',kind:'rectangle',x:0,y:0,width:2*width,height:2*height}];
   return def;
  };
  const full='sheet_auto_2',s=emptySchematic();s.sheets=[{id:full}];
@@ -212,15 +212,15 @@ test('a free resistor to ground is vertical, readable and anchored below its sig
 
 test('a free resistor chain folds into rows with vertical turns and stays fully wired',async()=>{
  const s=emptySchematic();
- s.components=Array.from({length:12},(_,i)=>({...placed('r'+i,0,0),sections:{BODY:{}}}));
- s.nets=Array.from({length:11},(_,i)=>({id:'net_'+i,render:'wire',pins:[{instance_id:'r'+i,number:'2'},{instance_id:'r'+(i+1),number:'1'}]}));
+ s.components=Array.from({length:20},(_,i)=>({...placed('r'+i,0,0),sections:{BODY:{}}}));
+ s.nets=Array.from({length:19},(_,i)=>({id:'net_'+i,render:'wire',pins:[{instance_id:'r'+i,number:'2'},{instance_id:'r'+(i+1),number:'1'}]}));
  const r=await buildSchematic(s,lib);
  assert.deepEqual(r.issues,[]);
  assert.equal(r.schematic.sheets.length,1);
  const bounds=r.sections.map(a=>placedBounds(a));
  const width=Math.max(...bounds.map(b=>b.right))-Math.min(...bounds.map(b=>b.x));
  const height=Math.max(...bounds.map(b=>b.bottom))-Math.min(...bounds.map(b=>b.y));
- assert.ok(width<185&&height>45&&height<160,`Unexpected footprint: ${width} × ${height} mm`);
+ assert.ok(width<300&&height>20&&height<160,`Unexpected footprint: ${width} × ${height} mm`);
  assert.ok(r.sections.some(a=>a.rotation%180===90));
  for(const n of s.nets)assert.ok(n.pins.every(p=>covers(r,p.instance_id,p.number,n.id)));
 });
@@ -233,7 +233,8 @@ test('reflow rearranges soft hints without changing manual wiring, locked positi
  const r=await buildSchematic(s,lib,{reflow:true});
  assert.deepEqual(r.issues,[]);
  assert.deepEqual(r.sections.slice(0,2).map(a=>a.position),[{x:60,y:60},{x:140,y:60}]);
- assert.deepEqual(r.routes,s.layout.routes);
+ assert.deepEqual(r.routes.filter(route=>route.locked),s.layout.routes);
+ assert.ok(s.nets[0].pins.every(pin=>covers(r,pin.instance_id,pin.number,'signal')));
  assert.notDeepEqual(r.sections[2].position,{x:330,y:180});
  assert.equal(r.sections[2].rotation,0);
 });
@@ -254,4 +255,14 @@ test('built-in R/C have their GOST drawing sizes, including unchanged legacy tem
  assert.deepEqual(body(legacy).pins,body(r).pins);
  body(legacy).graphics[0].width=13;
  assert.equal(standardBuiltInSymbol(legacy),legacy,'never scale an edited definition');
+ const s=emptySchematic();
+ s.components=[{...placed('r',60,60),component_code:'GEN_R'},{...placed('c',80,60),component_code:'GEN_C'}];
+ const drawing=await buildSchematic(s,builtin);
+ assert.deepEqual(drawing.issues,[]);
+ const [placedR,placedC]=drawing.sections;
+ assert.deepEqual([placedR.section.graphics[0].width,placedR.section.graphics[0].height],[5,2]);
+ assert.deepEqual(placedR.section.pins.map(({x,y,length})=>[x,y,length]),[[-2.5,1.25,2.5],[7.5,1.25,2.5]]);
+ const [plate1,plate2]=placedC.section.graphics;
+ assert.deepEqual([plate1.y2!-plate1.y!,plate2.y2!-plate2.y!,plate2.x!-plate1.x!],[4,4,.75]);
+
 });

@@ -44,8 +44,8 @@ test('build workers use independent library snapshots, render previews and never
   const aa=a.json<Resolved & {previews?:Record<string,string>}>(),bb=b.json<typeof aa>();
   assert.equal(aa.schematic.document.title,'Проект А');
   assert.equal(bb.schematic.document.title,'Проект Б');
-  assert.equal(aa.sections[0].section.pins[0].x,-5);
-  assert.equal(bb.sections[0].section.pins[0].x,-10);
+  assert.equal(aa.sections[0].section.pins[0].x,-2.5);
+  assert.equal(bb.sections[0].section.pins[0].x,-5);
   assert.deepEqual(aa.sections[0].position,{x:300,y:200});
   assert.notDeepEqual(bb.sections[0].position,{x:300,y:200});
   assert.match(aa.previews?.sheet_1??'',/<svg[^>]+/);

@@ -29,7 +29,7 @@ try{
   const section=page.locator('[data-section-key="r_input/BODY"]');
   const originalTransform=await section.getAttribute('transform');
   const sheet=await page.locator('.sheet-wrap').boundingBox();
-  const from={x:sheet.x+65/420*sheet.width,y:sheet.y+67.5/297*sheet.height};
+  const from={x:sheet.x+62.5/420*sheet.width,y:sheet.y+66.25/297*sheet.height};
   const endpoint='**/api/schematics/build';
   let release;const gate=new Promise(resolve=>{release=resolve;});
   await page.route(endpoint,async route=>{await gate;await route.continue();});
@@ -56,7 +56,7 @@ try{
  await check('a wire segment slides; double-click adds/removes points and a bend can be dragged directly',async()=>{
   const id='editable_wire';
   const pins=[{instance_id:'left',number:'2'},{instance_id:'right',number:'1'}];
-  const initial=[{x:75,y:82.5},{x:100,y:82.5},{x:100,y:115},{x:150,y:115},{x:150,y:82.5},{x:175,y:82.5}];
+  const initial=[{x:67.5,y:81.25},{x:100,y:81.25},{x:100,y:115},{x:150,y:115},{x:150,y:81.25},{x:177.5,y:81.25}];
   const schematic={format_version:'1.0',document:{title:'Проверка жестов',designation:'WIRE'},sheets:[{id:'sheet_1'}],groups:[],
    components:[['left',60],['right',180]].map(([id,x])=>({id,component_code:'GEN_R',variant_code:'01',sections:{BODY:{sheet_id:'sheet_1',position:{x,y:80},locked:true}}})),
    nets:[{id:'net',render:'wire',pins}],layout:{mode:'mixed',unit:'mm',routes:[{id,net_id:'net',sheet_id:'sheet_1',locked:true,points:initial}]}};
@@ -78,7 +78,7 @@ try{
   await page.mouse.dblclick(...xy(127.5,125));
   await waitPoints(shifted);
   await page.mouse.move(...xy(100,125));await page.mouse.down();await page.mouse.move(...xy(105,130),{steps:5});await page.mouse.up();
-  const moved=[shifted[0],{x:105,y:82.5},{x:105,y:130},{x:150,y:130},...shifted.slice(4)];
+  const moved=[shifted[0],{x:105,y:81.25},{x:105,y:130},{x:150,y:130},...shifted.slice(4)];
   await waitPoints(moved);
   await page.mouse.dblclick(...xy(105,130));
   await waitPoints([...moved.slice(0,2),...moved.slice(4)]);
@@ -168,7 +168,7 @@ try{
   const failure=page.locator('.issue').filter({hasText:'LABEL_CROWDED'});
   await failure.getByRole('button',{name:'Лист 2'}).click();
   await page.locator('[data-section-key="right/BODY"]').waitFor();
-  assert.match(await failure.textContent(),/X 150\.00, Y 77\.50 мм/);
+  assert.match(await failure.textContent(),/X 152\.50, Y 76\.25 мм/);
   assert.equal(await page.getByRole('button',{name:'↓ ZIP листов'}).isDisabled(),true);
   const diagnostic=await downloadJson();
   assert.deepEqual(diagnostic.layout.labels,broken.layout.labels);

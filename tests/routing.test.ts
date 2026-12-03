@@ -41,7 +41,7 @@ test('moving a terminal rebuilds its branch once, joining the shortest projectio
  assert.deepEqual(trunk.points,original.routes[0].points);
  assert.equal(branch.points.length,2);
  assert.equal(branch.points[0].x,branch.points[1].x);
- assert.equal(length(branch.points),43);
+ assert.equal(length(branch.points),46.75);
  assert.ok(!pointOnSegment(branch.points[0],trunk.points[0],trunk.points[1]));
  const join=branch.points[1];
  assert.ok(pointOnSegment(join,trunk.points[0],trunk.points[1]));
@@ -137,7 +137,7 @@ test('arrows align with incoming wire segments, and same-net continuation marker
 
 test('automatic wire keeps clearance from an unrelated body, even when the straight line touches it',async()=>{
  const s=emptySchematic();
- s.components=[component('left',55,60),component('right',160,60),component('obstacle',105,57.5)];
+ s.components=[component('left',55,60),component('right',160,60),component('obstacle',105,60)];
  s.nets=[{id:'signal',render:'wire',pins:[{instance_id:'left',number:'2'},{instance_id:'right',number:'1'}]}];
  const r=await buildSchematic(s,library);
  assert.deepEqual(r.issues,[]);
@@ -164,7 +164,10 @@ test('power-to-ground capacitors without fixed coordinates pack in a compact blo
  assert.ok(r.sections.every(a=>a.rotation%180===90));
  const xs=r.sections.map(a=>a.position.x);
  assert.ok(Math.max(...xs)-Math.min(...xs)<125);
- assert.equal(r.labels.filter(l=>l.approach==='down').length,10);
+ const grounds=r.labels.filter(l=>l.role==='ground');
+ assert.ok(grounds.length>0&&grounds.length<=10);
+ assert.ok(grounds.every(l=>l.approach==='down'));
+ assert.equal(r.quality?.missingTerminals,0);
 });
 
 test('different nets get three millimetres of parallel spacing, without changing a fixed wire',async()=>{

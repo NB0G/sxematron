@@ -22,14 +22,48 @@ export function drawingTextBounds(text:string,x:number,y:number,size=3.5,align='
  return {x:x+bounds.x,y:y+bounds.y,right:x+bounds.right,bottom:y+bounds.bottom};
 }
 const corners=(b:Bounds)=>[{x:b.x,y:b.y},{x:b.right,y:b.y},{x:b.right,y:b.bottom},{x:b.x,y:b.bottom}];
-function graphicPoints(p:PrintedPrimitive):Point[]{let pts:Point[]=[];const x=p.x??0,y=p.y??0;if(p.kind==='group')pts=(p.children??[]).flatMap(graphicPoints);else if(p.kind==='line')pts=[{x,y},{x:p.x2??x,y:p.y2??y}];else if(p.kind==='rectangle')pts=corners({x,y,right:x+(p.width??0),bottom:y+(p.height??0)});else if(p.kind==='circle'||p.kind==='arc'){const r=p.r??0;pts=corners({x:x-r,y:y-r,right:x+r,bottom:y+r});}else if(p.kind==='text'){pts=corners(drawingTextBounds(p.text??'',x,y,p.textHeight??3.5,p.align));}else pts=p.points??[];return pts.map(a=>{const t=transform(a,p.rotation,p.mirror);return p.kind==='group'?transform({x:a.x+x,y:a.y+y},p.rotation,p.mirror):t;});}
+function graphicPoints(p:PrintedPrimitive):Point[]{let pts:Point[]=[];const x=p.x??0,y=p.y??0;if(p.kind==='group')pts=(p.children??[]).flatMap(graphicPoints);else if(p.kind==='line')pts=[{x,y},{x:p.x2??x,y:p.y2??y}];else if(p.kind==='rectangle')pts=corners({x,y,right:x+(p.width??0),bottom:y+(p.height??0)});else if(p.kind==='circle'||p.kind==='arc'){const r=p.r??(p.kind==='arc'?1:0);pts=corners({x:x-r,y:y-r,right:x+r,bottom:y+r});}else if(p.kind==='text'){pts=corners(drawingTextBounds(p.text??'',x,y,p.textHeight??3.5,p.align));}else pts=p.points??[];return pts.map(a=>{const t=transform(a,p.rotation,p.mirror);return p.kind==='group'?transform({x:a.x+x,y:a.y+y},p.rotation,p.mirror):t;});}
 export type PrintedPrimitive=Primitive&{textHeight?:number};
 type PrintedGraphics={graphics:PrintedPrimitive[];crowded:string[]};
 const printCache=new WeakMap<Section,PrintedGraphics>();
+const sheetSections=new WeakMap<Section,Section>();
+export const SYMBOL_SCALE=0.5;
+export const symbolScale=(section:Section)=>section.sheetDrawing?SYMBOL_SCALE:1;
+
+function scalePrimitive(primitive:PrintedPrimitive):PrintedPrimitive{
+ const scaled={...primitive};
+ for(const key of ['x','y','x2','y2','width','height','r'] as const){
+  const value=primitive[key];
+  if(value!==undefined)scaled[key]=value*SYMBOL_SCALE;
+ }
+ if(primitive.kind==='arc'&&primitive.r===undefined)scaled.r=SYMBOL_SCALE;
+ if(primitive.kind==='text')scaled.textHeight=(primitive.textHeight??3.5)*SYMBOL_SCALE;
+ if(primitive.points)scaled.points=primitive.points.map(({x,y})=>({x:x*SYMBOL_SCALE,y:y*SYMBOL_SCALE}));
+ if(primitive.children)scaled.children=primitive.children.map(scalePrimitive);
+ return scaled;
+}
+
+/** Convert the library drawing into physical sheet coordinates once. */
+export function sheetSection(section:Section):Section{
+ if(section.sheetDrawing)return section;
+ const cached=sheetSections.get(section);
+ if(cached)return cached;
+ const {graphics,crowded}=printedGraphics(section);
+ const scaled:Section={
+  section_id:section.section_id,
+  graphics:graphics.map(scalePrimitive),
+  pins:section.pins.map(pin=>({...pin,x:pin.x*SYMBOL_SCALE,y:pin.y*SYMBOL_SCALE,length:(pin.length??5)*SYMBOL_SCALE})),
+  sheetDrawing:{crowded}
+ };
+ sheetSections.set(section,scaled);
+ return scaled;
+}
+
 
 /** Reflow captions inside a plain rectangular case for print. The stored
  * component definition remains the author's editable drawing. */
 export function printedGraphics(section:Section):PrintedGraphics{
+ if(section.sheetDrawing)return {graphics:section.graphics,crowded:section.sheetDrawing.crowded};
  const cached=printCache.get(section);if(cached)return cached;
  const rectangle=section.graphics.filter(p=>p.kind==='rectangle'&&!p.rotation&&!p.mirror)
   .sort((a,b)=>(b.width??0)*(b.height??0)-(a.width??0)*(a.height??0))[0];
@@ -80,29 +114,30 @@ function symbolPoints(s:Section):Point[]{
   const d={left:{x:1,y:0},right:{x:-1,y:0},top:{x:0,y:1},bottom:{x:0,y:-1}}[p.side];
   pts.push({x:p.x+d.x*(p.length??5),y:p.y+d.y*(p.length??5)});
  }
- return pts.length?pts:[{x:0,y:0},{x:10,y:10}];
+ return pts.length?pts:[{x:0,y:0},{x:10*symbolScale(s),y:10*symbolScale(s)}];
 }
 function pointBounds(pts:Point[]):Bounds{return {x:Math.min(...pts.map(p=>p.x)),y:Math.min(...pts.map(p=>p.y)),right:Math.max(...pts.map(p=>p.x)),bottom:Math.max(...pts.map(p=>p.y))};}
 export function turnBounds(b:Bounds,rotation:number,mirror:boolean){return pointBounds([{x:b.x,y:b.y},{x:b.right,y:b.y},{x:b.right,y:b.bottom},{x:b.x,y:b.bottom}].map(p=>transform(p,rotation,mirror)));}
 export const isQuarterTurn=(rotation:number)=>Math.abs(rotation%180)===90;
 export const hasTurnedCaption=(rotation:number)=>rotation%360!==0;
-function turnedCaption(body:Bounds,rotation:number){return isQuarterTurn(rotation)?{x:body.right+2,y:(body.y+body.bottom)/2+3}:{x:body.x,y:body.y-4};}
+function turnedCaption(body:Bounds,rotation:number,scale:number){return isQuarterTurn(rotation)?{x:body.right+2*scale,y:(body.y+body.bottom)/2+3*scale}:{x:body.x,y:body.y-4*scale};}
 export function sectionCaption(s:Section,rotation:number,mirror:boolean,caption?:{value?:string;designator?:string}){
  const body=pointBounds(symbolPoints(s).map(p=>transform(p,rotation,mirror)));
- const p=hasTurnedCaption(rotation)?turnedCaption(body,rotation):{x:0,y:-4};
+ const scale=symbolScale(s);
+ const p=hasTurnedCaption(rotation)?turnedCaption(body,rotation,scale):{x:0,y:-4*scale};
  const label=(caption?.designator??'XXXX')+(s.section_id==='BODY'?'':'.'+s.section_id);
  const pins=s.pins.map(pin=>{
   const a=transform(pin,rotation,mirror),d=pinDirection({rotation,mirror},pin);
-  return {a,b:{x:a.x+8*d.x,y:a.y+8*d.y},d};
+  return {a,b:{x:a.x+8*scale*d.x,y:a.y+8*scale*d.y},d};
  });
  const overlaps=(point:Point)=>{
-  const box=drawingTextBounds(label,point.x,point.y),value=caption?.value&&drawingTextBounds(caption.value,point.x,point.y-4);
+  const box=drawingTextBounds(label,point.x,point.y,3.5*scale),value=caption?.value&&drawingTextBounds(caption.value,point.x,point.y-4*scale,3.5*scale);
   return pins.filter(({a,b})=>segmentHitsBounds(a,b,box)||!!value&&segmentHitsBounds(a,b,value));
  };
  const blocked=overlaps(p);
  if(!blocked.length)return p;
- const right=Math.max(p.x,...pins.filter(({d})=>d.y!==0).map(({a})=>a.x+2.5));
- const candidates=[{x:right,y:p.y},{x:p.x,y:body.y-6},{x:body.right+3,y:body.y-3}];
+ const right=Math.max(p.x,...pins.filter(({d})=>d.y!==0).map(({a})=>a.x+2.5*scale));
+ const candidates=[{x:right,y:p.y},{x:p.x,y:body.y-6*scale},{x:body.right+3*scale,y:body.y-3*scale}];
  return candidates.find(point=>!overlaps(point).length)??candidates[2];
 }
 export function sectionBounds(s:Section,rotation=0,mirror=false,caption?:{value?:string;designator?:string;label_padding?:Partial<Record<'left'|'right'|'top'|'bottom',number>>}):Bounds{
@@ -111,22 +146,23 @@ export function sectionBounds(s:Section,rotation=0,mirror=false,caption?:{value?
  b.y-=caption?.label_padding?.top??0;b.bottom+=caption?.label_padding?.bottom??0;
  return pointBounds([...corners(turnBounds(b,rotation,mirror)),...sectionTextBounds(s,rotation,mirror,caption).flatMap(corners)]);
 }
+export function pinCaption(pin:Pin,rotation:number,mirror:boolean,scale:number){
+ const at=transform(pin,rotation,mirror);
+ const d=pinDirection({rotation,mirror},pin);
+ const right=d.x>0;
+ const dy=rotation||mirror?(d.y<0?3.2:-1):(pin.side==='top'?2:-1);
+ return {x:at.x+(right?-1:1)*scale,y:at.y+dy*scale,size:2.5*scale,align:right?'right':'left'};
+}
 function sectionTextBounds(s:Section,rotation:number,mirror:boolean,caption?:{value?:string;designator?:string}){
- const p=sectionCaption(s,rotation,mirror,caption);
+ const scale=symbolScale(s),p=sectionCaption(s,rotation,mirror,caption);
  const label=(caption?.designator??'XXXX')+(s.section_id==='BODY'?'':'.'+s.section_id);
- const bounds=[drawingTextBounds(label,p.x,p.y)];
- if(caption?.value)bounds.push(drawingTextBounds(caption.value,p.x,p.y-4));
- const labels=bounds;
+ const bounds=[drawingTextBounds(label,p.x,p.y,3.5*scale)];
+ if(caption?.value)bounds.push(drawingTextBounds(caption.value,p.x,p.y-4*scale,3.5*scale));
  for(const pin of s.pins){
-  const a=transform(pin,rotation,mirror);
-  if(rotation||mirror){
-   const d=pinDirection({rotation,mirror},pin);
-   labels.push(drawingTextBounds(pin.number,a.x+(d.x>0?-1:1),a.y+(d.y<0?3.2:-1),2.5,d.x>0?'right':'left'));
-  }else{
-   labels.push(drawingTextBounds(pin.number,a.x+(pin.side==='right'?-1:1),a.y+(pin.side==='top'?2:-1),2.5,pin.side==='right'?'right':'left'));
-  }
+  const {x,y,size,align}=pinCaption(pin,rotation,mirror,scale);
+  bounds.push(drawingTextBounds(pin.number,x,y,size,align));
  }
- return labels;
+ return bounds;
 }
 export function printedTextBounds(s:PlacedSection):Bounds[]{
  return sectionTextBounds(s.section,s.rotation,s.mirror,s.instance).map(b=>({
@@ -139,10 +175,11 @@ export function pinLead(s:PlacedSection,p:Pin):[Point,Point]{
  return [a,{x:round(a.x-d.x*length),y:round(a.y-d.y*length)}];
 }
 export function printedSectionParts(s:PlacedSection){
- const body=placedBodyBounds(s,.175);
+ const halfStroke=.175*symbolScale(s.section);
+ const body=placedBodyBounds(s,halfStroke);
  const pins=s.section.pins.map(p=>{
   const [a,b]=pinLead(s,p);
-  return {x:Math.min(a.x,b.x)-.175,y:Math.min(a.y,b.y)-.175,right:Math.max(a.x,b.x)+.175,bottom:Math.max(a.y,b.y)+.175};
+  return {x:Math.min(a.x,b.x)-halfStroke,y:Math.min(a.y,b.y)-halfStroke,right:Math.max(a.x,b.x)+halfStroke,bottom:Math.max(a.y,b.y)+halfStroke};
  });
  return [...(body?[body]:[]),...printedTextBounds(s),...pins];
 }

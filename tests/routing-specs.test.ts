@@ -82,8 +82,8 @@ test('adjacent pin labels fit with straight leads on all rotations and both refl
  const d=structuredClone(lib.find(d=>d.component_code==='GEN_R')!);
  d.component_code='PIN_ROW';
  const section=d.variants[0].sections[0];
- section.graphics=[{id:'outline',kind:'rectangle',x:0,y:0,width:20,height:48}];
- section.pins=Array.from({length:8},(_,i)=>({number:String(i+1),x:25,y:4+5.5*i,side:'right',length:5}));
+ section.graphics=[{id:'outline',kind:'rectangle',x:0,y:0,width:40,height:96}];
+ section.pins=Array.from({length:8},(_,i)=>({number:String(i+1),x:50,y:8+11*i,side:'right',length:10}));
  d.physical_pins=section.pins.map(({number})=>({number}));
  for(const rotation of [0,90,180,270])for(const mirror of [false,true]){
   const s=emptySchematic();
@@ -113,8 +113,8 @@ test('an exported T gets a dot, while a foreign segment crossing its point is de
  s.nets=[{id:'t',render:'wire',pins:[a,b,c]}];
  const r=await buildSchematic(s,lib);
  assert.deepEqual(r.issues,[]);
- assert.match(renderSheet(r,'sheet_1'),/<circle cx="102\.5" cy="82\.5" r="0\.8"/);
- const foreign={id:'other',net_id:'other',sheet_id:'sheet_1',points:[{x:90,y:82.5},{x:102.5,y:82.5},{x:102.5,y:70}]};
+ assert.match(renderSheet(r,'sheet_1'),/<circle cx="101\.25" cy="81\.25" r="0\.8"/);
+ const foreign={id:'other',net_id:'other',sheet_id:'sheet_1',points:[{x:90,y:81.25},{x:101.25,y:81.25},{x:101.25,y:70}]};
  const audit=auditConnections({...r,routes:[...r.routes,foreign]});
  assert.ok(audit.issues.some(i=>i.code==='AMBIGUOUS_CROSSING'&&i.point&&i.sheet_id==='sheet_1'));
 });
@@ -149,4 +149,23 @@ test('reordering sheets preserves the ID and manual position of a still-valid pa
  assert.equal(moved.pairId,anchor.pairId);
  assert.deepEqual(moved.point,position);
  assert.equal(moved.text,'ordered (л.1)');
+});
+
+test('only the correct adjacent pin wires can use the reduced spacing on a short exit',async()=>{
+ const d=structuredClone(lib.find(d=>d.component_code==='GEN_R')!);
+ d.component_code='SPACING_PAIR';
+ const section=d.variants[0].sections[0];
+ section.pins=[{number:'1',x:15,y:2.5,side:'right'},{number:'2',x:15,y:5,side:'right'}];
+ const s=emptySchematic();
+ s.components=[{id:'pair',component_code:d.component_code,variant_code:'01',sections:{BODY:{sheet_id:'sheet_1',position:{x:100,y:100},locked:true}}}];
+ s.nets=section.pins.map(({number})=>({id:'net'+number,render:'label',pins:[{instance_id:'pair',number}]}));
+ const r=await buildSchematic(s,[...lib,d]);
+ const route=(id:string,net_id:string,y:number,end:number)=>({id,net_id,sheet_id:'sheet_1',locked:true,points:[{x:107.5,y},{x:end,y}]});
+ const a=route('exit_a','net1',101.25,112),b=route('exit_b','net2',102.5,112);
+ const narrow=auditConnections({...r,routes:[a,b],labels:[]});
+ assert.equal(narrow.spacingViolations,0);
+ const long=auditConnections({...r,routes:[route('long_a','net1',101.25,125),route('long_b','net2',102.5,125)],labels:[]});
+ assert.equal(long.spacingViolations,1);
+ const unrelated=auditConnections({...r,routes:[a,{...b,net_id:'unrelated'}],labels:[]});
+ assert.equal(unrelated.spacingViolations,1);
 });

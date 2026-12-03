@@ -1,11 +1,11 @@
 import {labelBounds,labelMarkBounds} from './label-geometry.js';
 import {wireShortcuts} from './wire-shortcuts.js';
 import {betterQuality,measureQuality} from './quality.js';
-import {continuationPairs,PARALLEL_WIRE_SPACING} from './connections.js';
+import {continuationPairs,PARALLEL_WIRE_SPACING,wireSpacingCheck} from './connections.js';
 import {contactPoints,parallelGap,physicalPinKey} from './conductors.js';
 import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net,RoutingTrace} from './types.js';
 import {routingLimits,routingSettings} from './types.js';
-import {PAGE,WIRING_STAMP,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
+import {PAGE,WIRING_STAMP,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
 
 
 type Endpoint={point:Point;placed:PlacedSection;pin:Pin;terminal:Terminal};
@@ -82,7 +82,7 @@ function withoutLoops(points:Point[]){
  return simplify(out);
 }
 
-type Occupancy={segments:Segment[];tracks:Map<string,Segment[]>;ends:Map<string,Point[]>};
+type Occupancy={segments:Segment[];tracks:Map<string,[Point,Point,string][]>;ends:Map<string,Point[]>};
 const bucket=(n:number)=>Math.floor(n/PARALLEL_WIRE_SPACING);
 function parallelTooClose(a:Point,b:Point,c:Point,d:Point){
  return (parallelGap(a,b,c,d)??Infinity)<PARALLEL_WIRE_SPACING-.001;
@@ -96,19 +96,19 @@ function addToMap<T>(map:Map<string,T[]>,key:string,value:T){const found=map.get
 function occupied(wires:WireRoute[],net:string){
  const result:Occupancy={segments:[],tracks:new Map(),ends:new Map()};
  for(const wire of wires)if(wire.net_id!==net){
-  for(const s of segments(wire.points)){result.segments.push(s);addToMap(result.tracks,s[0].x===s[1].x?'x'+bucket(s[0].x):'y'+bucket(s[0].y),s);}
+  for(const s of segments(wire.points)){result.segments.push(s);addToMap(result.tracks,s[0].x===s[1].x?'x'+bucket(s[0].x):'y'+bucket(s[0].y),[...s,wire.net_id]);}
   for(const p of wire.points){addToMap(result.ends,'x'+p.x,p);addToMap(result.ends,'y'+p.y,p);}
  }
  return result;
 }
 
 type Blocked=((a:Point,b:Point,owner?:PlacedSection)=>boolean)&{turn?:(p:Point)=>boolean;crossingCost?:(path:Point[])=>number};
-function collision(boxes:Box[],foreign:Occupancy):Blocked{
+function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<typeof wireSpacingCheck>):Blocked{
  const blocked:Blocked=(a,b,owner)=>{
   if(!inFrame(a)||!inFrame(b)||boxes.some(o=>(!owner||o.owner!==owner)&&segmentHits(a,b,o.bounds)))return true;
   if(same(a,b))return false;
   const axis=a.x===b.x?'x':'y',at=axis==='x'?a.x:a.y,k=bucket(at);
-  for(let i=k-1;i<=k+1;i++)if(foreign.tracks.get(axis+i)?.some(([c,d])=>parallelTooClose(a,b,c,d)))return true;
+  for(let i=k-1;i<=k+1;i++)if(foreign.tracks.get(axis+i)?.some(([c,d,id])=>tooClose(a,b,c,d,net,id)))return true;
   return !!foreign.ends.get(axis+at)?.some(p=>pointOnSegment(p,a,b));
  };
  blocked.turn=p=>onForeign(p,foreign);
@@ -210,6 +210,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   return id;
  };
   const bodies=sections.filter(a=>a.sheet_id===sheet);
+ const assignedNet=new Map(s.nets.flatMap(net=>net.pins.map(pin=>[terminalKey(pin),net.id] as const)));
+ const tooClose=wireSpacingCheck(bodies,assignedNet);
   // Reservations for possible labels help auto placement, but are not ink.
   const bodyClearance=new Map(bodies.flatMap(a=>{const b=placedBodyBounds(a,settings.bodyClearance);return b?[[a,b] as const]:[];}));
   const base:Box[]=[...bodyClearance].map(([owner,bounds])=>({owner,bounds}));
@@ -222,20 +224,21 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    return {x:round(x+d.x*lead),y:round(y+d.y*lead)};
   }
   base.push({bounds:stamp,source:'stamp'});
-  const assignedNet=new Map(s.nets.flatMap(net=>net.pins.map(pin=>[terminalKey(pin),net.id] as const)));
-  const portBoxes=bodies.flatMap(placed=>placed.section.pins.map(pin=>{
+   const portBoxes=bodies.flatMap(placed=>placed.section.pins.map(pin=>{
    const terminal={instance_id:placed.instance.id,number:pin.number},id=terminalKey(terminal),point=pinPosition(placed,pin);
    const d=pinDirection(placed,pin),{x,y}=point;
-   const start=assignedNet.has(id)?1.25:.25;
+   const scale=symbolScale(placed.section);
+   const start=(assignedNet.has(id)?1.25:.25)*scale;
    const denseVertical=d.y!==0&&placed.section.pins.filter(other=>{
     const pointing=pinDirection(placed,other);
     return pointing.y===d.y&&assignedNet.has(physicalPinKey(placed.instance.id,other.number));
    }).length>=4;
-   const far=assignedNet.has(id)?denseVertical?10:3:.25;
+   const far=(assignedNet.has(id)?denseVertical?10:3:.25)*scale;
    const xx=x+d.x*far,yy=y+d.y*far,ax=x-d.x*(pin.length??5),ay=y-d.y*(pin.length??5);
    const bounds={x:round(Math.min(x,xx,ax)-start),right:round(Math.max(x,xx,ax)+start),y:round(Math.min(y,yy,ay)-start),bottom:round(Math.max(y,yy,ay)+start)};
-   const lead={x:Math.min(x,ax,x+d.x*3)-.8,right:Math.max(x,ax,x+d.x*3)+.8,
-    y:Math.min(y,ay,y+d.y*3)-.8,bottom:Math.max(y,ay,y+d.y*3)+.8};
+   const reach=3*scale,padding=.8*scale;
+   const lead={x:Math.min(x,ax,x+d.x*reach)-padding,right:Math.max(x,ax,x+d.x*reach)+padding,
+    y:Math.min(y,ay,y+d.y*reach)-padding,bottom:Math.max(y,ay,y+d.y*reach)+padding};
    return {netId:assignedNet.get(id),id,bounds,lead,source:placed.key};
   }));
   const otherPorts=(net:Net)=>portBoxes.filter(b=>b.netId!==net.id);
@@ -257,7 +260,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const from=a?pinExit(a):start,to=b?pinExit(b):end;
    const heading=direction(start,wire.points[1]),tail=direction(wire.points.at(-2)!,end);
    const foreign=occupied(wires,net.id),boxes=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   const clear=collision(boxes,foreign);
+   const clear=collision(boxes,foreign,net.id,tooClose);
    // A replay must stay on the same pair of vertices. Only these two contacts
    // may still touch any same-net conductor after the move.
    const sameNet=wires.filter(w=>w.net_id===net.id).flatMap(w=>segments(w.points));
@@ -347,7 +350,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    if(!fixed.length&&local.length===1)continue;
    let foreign=occupied(sheetRoutes,net.id);
    const obstacles:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   let blocked=collision(obstacles,foreign),guide=[...obstacles,...trackGuides(foreign)];
+   let blocked=collision(obstacles,foreign,net.id,tooClose),guide=[...obstacles,...trackGuides(foreign)];
    function toTree(start:Point,lead:Point,heading:number,tree:Segment[],search=true){
     const goals=new Map<string,Point>();
     for(const [a,b] of tree){
@@ -374,7 +377,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    }
    if(fixed.length){
     const pendingSegments=new Set(fixed.flatMap(w=>segments(w.points)));
-    const seed=[...pendingSegments].find(part=>local.some(e=>pointOnSegment(e.point,...part)));
+    // A saved trunk remains the starting point even when all terminals have moved.
+    const seed=[...pendingSegments].find(part=>local.some(e=>pointOnSegment(e.point,...part)))??pendingSegments.values().next().value;
     const tree:Segment[]=[];
     function grow(first:Segment){
      pendingSegments.delete(first);tree.push(first);
@@ -446,14 +450,14 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      if(removable.length){
       repairBudget--;
       const use=(wires:WireRoute[])=>{
-       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign);guide=[...obstacles,...trackGuides(foreign)];
+       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign,net.id,tooClose);guide=[...obstacles,...trackGuides(foreign)];
       };
       use(kept);
       const proposal=findBranch();
       if(proposal){
        const ink=[...segments(proposal)];
        const interfering=removable.filter(w=>{
-        const occupiedWire=occupied([w],net.id),blocks=collision([],occupiedWire);
+        const occupiedWire=occupied([w],net.id),blocks=collision([],occupiedWire,net.id,tooClose);
         return ink.some(([p,q])=>blocks(p,q))||proposal.some(p=>onForeign(p,occupiedWire));
        });
        blockers=interfering.map(w=>w.id);
@@ -564,7 +568,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const tree=connected.size?[...connected]:allTree;
    const attached=connected.size>0;
    if(peer===undefined&&!manual&&attached&&labels.some(l=>l.net_id===net.id&&tree.some(([a,b])=>pointOnSegment(l.point,a,b))))return;
-   const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign);
+   const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign,net.id,tooClose);
    // A short branch to a nearby already-drawn ground is more legible
    // than parallel stubs each terminating in a separate earth symbol.
    if(ground&&!manual&&!attached&&tree.length&&labels.some(l=>l.net_id===net.id)&&!conflicts(e.point,lead,e.placed)){
@@ -713,7 +717,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     const xs=segments(a.wire.points),ys=segments(b.wire.points);
     const clash=a.boxes.some(x=>b.boxes.some(y=>intersects(x,y,.18))||ys.some(([p,q])=>segmentHits(p,q,x)))||
      b.boxes.some(y=>xs.some(([p,q])=>segmentHits(p,q,y)))||
-     xs.some(([p,q])=>ys.some(([u,v])=>parallelTooClose(p,q,u,v)||contactPoints(p,q,u,v).some(at=>[p,q,u,v].some(end=>same(at,end)))));
+     xs.some(([p,q])=>ys.some(([u,v])=>tooClose(p,q,u,v,a.wire.net_id,b.wire.net_id)||contactPoints(p,q,u,v).some(at=>[p,q,u,v].some(end=>same(at,end)))));
     if(clash){graph.get(a)!.add(b);graph.get(b)!.add(a);}
    }
    let expanded=0,bestCost=Infinity,best:LabelOption[]|undefined;
