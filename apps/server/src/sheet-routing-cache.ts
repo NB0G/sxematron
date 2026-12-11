@@ -37,8 +37,8 @@ export class SheetRoutingCache {
    const page=Number(m[1]),list=reservations.get(page);
    if(list)list.push(r.id);else reservations.set(page,[r.id]);
   }
-  const {bodyClearance,wireDensity}=routingSettings(s.layout);
-  const common=JSON.stringify([s.sheets.map(sh=>sh.id),s.nets.length,s.components.length,bodyClearance,wireDensity]);
+  const settings=routingSettings(s.layout);
+  const common=JSON.stringify([s.sheets.map(sh=>sh.id),s.nets.length,s.components.length,settings]);
   return (sheet,calculate)=>{
    const own=local.get(sheet);
    if(!own?.length&&!locked.some(r=>r.sheet_id===sheet))return calculate();

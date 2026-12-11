@@ -10,7 +10,7 @@ const area=(b:{x:number;y:number;right:number;bottom:number})=>(b.right-b.x)*(b.
 
 export function measureQuality(r:Resolved,audit=auditConnections(r)){
  const {crossings,selfLoops,danglingEnds,spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels}=audit;
- let length=0,bends=0,excessLength=0,linkedSpan=0,labelRun=0,reverseLabels=0,shortBends=0;
+ let length=0,bends=0,excessLength=0,linkedSpan=0,labelRun=0,reverseLabels=0,shortBends=0,sidewaysGrounds=0;
  const branches:number[]=[];
  for(const wire of r.routes){
   let previous:boolean|undefined,travel=0;
@@ -35,6 +35,7 @@ export function measureQuality(r:Resolved,audit=auditConnections(r)){
     const d=pinDirection(terminal.owner,pin);
     if((label.point.x-terminal.point.x)*d.x+(label.point.y-terminal.point.y)*d.y<0)reverseLabels++;
    }
+   if(pin&&label.role==='ground'&&terminal.owner.section.pins.length===2&&pinDirection(terminal.owner,pin).y!==1)sidewaysGrounds++;
   }
  }
  for(const net of r.schematic.nets){
@@ -97,7 +98,7 @@ export function measureQuality(r:Resolved,audit=auditConnections(r)){
  const hard=hardGeometry+spacingViolations;
  const maxBranch=round(branches.at(-1)??0),p95Branch=round(branches[Math.max(0,Math.ceil(branches.length*.95)-1)]??0);
  const cost=round(length+8*bends+22*crossings+.6*excessLength+.08*labelRun+6*r.labels.length+.22*linkedSpan+
-  .006*envelopeArea+10*avoidableBends+.15*blockFragmentation+4*shortBends+7*reverseLabels+12*blockedCorridors+.6*p95Branch+.15*maxBranch+
+  .006*envelopeArea+10*avoidableBends+.15*blockFragmentation+4*shortBends+7*reverseLabels+30*sidewaysGrounds+12*blockedCorridors+.6*p95Branch+.15*maxBranch+
   5*r.issues.filter(i=>i.code==='AUTO_LABEL_FALLBACK').length);
  return {errors,electrical,hard,cost,length:round(length),bends,crossings,selfLoops,danglingEnds,labels:r.labels.length,excessLength:round(excessLength),spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels,maxBranch,p95Branch,avoidableBends,blockFragmentation:round(blockFragmentation),shortBends,reverseLabels,blockedCorridors,labelRun:round(labelRun),linkedSpan:round(linkedSpan),envelopeArea:round(envelopeArea),sectionArea:round(sectionArea),packing:round(sectionArea/(envelopeArea||1)),pageUtilization:round(envelopeArea/((boxes.size||1)*area(PAGE.drawing)))};
 }

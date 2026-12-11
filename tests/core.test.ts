@@ -131,6 +131,42 @@ test('crossing wire nets remain electrically separate and do not receive a junct
  const result=await buildSchematic(s,lib);assert.deepEqual(errors(result),[]);assert.equal(result.schematic.nets.length,2);assert.deepEqual(result.schematic.nets,s.nets);assert.ok(!result.issues.some(i=>i.code==='AMBIGUOUS_CROSSING'));assert.doesNotMatch(renderSheet(result,'sheet_1'),/<circle cx="105" cy="62.5"/);
 });
 
+test('a pinned junction includes the drawn terminal as the third ray in print and preview',async()=>{
+ const s=wired(),tip={x:67.5,y:61.25},right={x:137.5,y:61.25};
+ const branch=placed('below',68.75,100);
+ branch.sections.BODY.rotation=90;
+ s.components.push(branch);
+ s.nets[0].pins.push({instance_id:'below',number:'1'});
+ s.layout.routes=[
+  {id:'trunk',sheet_id:'sheet_1',net_id:'signal',points:[tip,right],locked:true},
+  {id:'drop',sheet_id:'sheet_1',net_id:'signal',points:[{...tip},{x:67.5,y:97.5}],locked:true}
+ ];
+ const result=await buildSchematic(s,lib);
+ assert.deepEqual(errors(result),[]);
+ assert.deepEqual(result.routes,s.layout.routes);
+ for(const svg of [renderSheet(result,'sheet_1',{interactive:true}),new TextDecoder().decode(exportSheets(result,{sheetId:'sheet_1'}).bytes)]){
+  assert.match(svg,/<circle cx="67.5" cy="61.25" r="0.8"/);
+  assert.doesNotMatch(svg,/<circle cx="137.5" cy="61.25" r="0.8"/);
+  assert.match(svg,/<g[^>]* stroke-width="0.175"><polyline/);
+  assert.match(svg,/stroke-width="0.175"[^>]*>(?:(?!<\/svg>).)*<line x1="-2.5"/);
+ }
+});
+
+test('an automatic drop joins a locked trunk past the terminal when there is room',async()=>{
+ const s=wired(),tip={x:67.5,y:61.25};
+ const branch=placed('below',68.75,100);
+ branch.sections.BODY.rotation=90;
+ s.components.push(branch);
+ s.nets[0].pins.push({instance_id:'below',number:'1'});
+ s.layout.routes=[{id:'trunk',sheet_id:'sheet_1',net_id:'signal',points:[tip,{x:137.5,y:61.25}],locked:true}];
+ const result=await buildSchematic(s,lib);
+ assert.deepEqual(errors(result),[]);
+ assert.deepEqual(result.routes[0],s.layout.routes[0]);
+ assert.deepEqual(result.routes[1].points.at(-1),{x:68.75,y:61.25});
+ assert.doesNotMatch(renderSheet(result,'sheet_1'),/<circle cx="67.5" cy="61.25" r="0.8"/);
+ assert.match(renderSheet(result,'sheet_1'),/<circle cx="68.75" cy="61.25" r="0.8"/);
+});
+
 
 test('standalone JSON validators work with string code generation disabled by CSP',()=>{
  const source=readFileSync(new URL('../packages/core/src/generated-validators.ts',import.meta.url),'utf8');

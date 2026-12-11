@@ -48,20 +48,26 @@ export function visitPairs(parts:Conductor[],margin:number,visit:(a:Conductor,b:
  }
 }
 
-export function junctionPoints(routes:WireRoute[]):Point[]{
+export function junctionPoints(routes:WireRoute[],pins:readonly {net_id:string;lead:[Point,Point]}[]=[]):Point[]{
  const parts=conductors(routes),points=new Map<string,Point>();
+ const candidates=new Map<string,{point:Point;netId:string}>();
+ const remember=(point:Point,netId:string)=>candidates.set(JSON.stringify([netId,round(point.x),round(point.y)]),{point,netId});
  visitPairs(parts,0,(a,b)=>{
   if(a.wire.net_id!==b.wire.net_id)return;
-  for(const p of contactPoints(a.a,a.b,b.a,b.b)){
-   const directions=new Set<string>();
-   for(const s of parts)if(s.wire.net_id===a.wire.net_id&&pointOnSegment(p,s.a,s.b)){
-    if(Math.min(s.a.x,s.b.x)<p.x)directions.add('left');
-    if(Math.max(s.a.x,s.b.x)>p.x)directions.add('right');
-    if(Math.min(s.a.y,s.b.y)<p.y)directions.add('up');
-    if(Math.max(s.a.y,s.b.y)>p.y)directions.add('down');
-   }
-   if(directions.size>=3)points.set(JSON.stringify([round(p.x),round(p.y)]),p);
-  }
+  for(const p of contactPoints(a.a,a.b,b.a,b.b))remember(p,a.wire.net_id);
  });
+ for(const {net_id,lead:[tip]} of pins)remember(tip,net_id);
+ for(const {point:p,netId} of candidates.values()){
+   const directions=new Set<string>();
+   const addRays=(a:Point,b:Point)=>{
+    if(Math.min(a.x,b.x)<p.x)directions.add('left');
+    if(Math.max(a.x,b.x)>p.x)directions.add('right');
+    if(Math.min(a.y,b.y)<p.y)directions.add('up');
+    if(Math.max(a.y,b.y)>p.y)directions.add('down');
+   };
+   for(const s of parts)if(s.wire.net_id===netId&&pointOnSegment(p,s.a,s.b))addRays(s.a,s.b);
+   for(const {net_id,lead:[tip,body]} of pins)if(net_id===netId&&tip.x===p.x&&tip.y===p.y)addRays(tip,body);
+   if(directions.size>=3)points.set(JSON.stringify([round(p.x),round(p.y)]),p);
+ }
  return [...points.values()].sort((a,b)=>a.x-b.x||a.y-b.y);
 }

@@ -33,7 +33,7 @@ export const groupTag=(a:Pick<PlacedSection,'placement'|'instance'>)=>a.placemen
 
 export type RoutingSettings={iterations?:number;bodyClearance?:number;wireDensity?:number};
 export const routingLimits={
- iterations:{min:1,max:8,default:2},
+ iterations:{min:1,max:8,default:3},
  bodyClearance:{min:0.5,max:5,default:1.25},
  wireDensity:{min:0,max:100,default:50}
 } as const;

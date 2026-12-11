@@ -15,7 +15,7 @@ function withComponent(){
 }
 test('project routing controls have defaults and reject unsafe ranges without mutating the input',()=>{
  const s=withComponent();
- assert.deepEqual(routingSettings(s.layout),{iterations:2,bodyClearance:1.25,wireDensity:50});
+ assert.deepEqual(routingSettings(s.layout),{iterations:3,bodyClearance:1.25,wireDensity:50});
  assert.equal(s.layout.settings,undefined);
  for(const settings of [{iterations:1,bodyClearance:.5,wireDensity:0},{iterations:8,bodyClearance:5,wireDensity:100}]){
   s.layout.settings=settings;assert.deepEqual(validateSchematic(s,lib),[]);assert.deepEqual(routingSettings(s.layout),settings);
@@ -45,7 +45,7 @@ test('rotation lock is shared between catalogue, UI and validation; two-pin rect
  s.components[0].sections.BODY.rotation=0;
  assert.deepEqual(validateSchematic(s,[d]),[]);
 });
-test('routing cache includes the effective clearances and wiring preference, not the search budget',()=>{
+test('routing cache includes effective clearance, wiring preference and pass limit',()=>{
  const s=withComponent(),cache=new SheetRoutingCache();
  const a:PlacedSection={key:'component/BODY',instance:s.components[0],placement:{},sheet_id:'sheet_1',position:{x:100,y:100},rotation:0,mirror:false,width:10,height:5,section:resistor.variants[0].sections[0]};
  let misses=0;
@@ -53,10 +53,11 @@ test('routing cache includes the effective clearances and wiring preference, not
   s.layout.settings=settings;cache.memo(s,[a])('sheet_1',()=>{misses++;return{routes:[],issues:[],labels:[]};});return misses;
  };
  assert.equal(route(),1);
- assert.equal(route({wireDensity:50,iterations:8}),1);
- assert.equal(route({bodyClearance:3}),2);
- assert.equal(route({bodyClearance:3,wireDensity:90}),3);
- assert.equal(route({bodyClearance:3,wireDensity:90,iterations:1}),3);
+ assert.equal(route({wireDensity:50,iterations:3}),1);
+ assert.equal(route({wireDensity:50,iterations:8}),2);
+ assert.equal(route({bodyClearance:3}),3);
+ assert.equal(route({bodyClearance:3,wireDensity:90}),4);
+ assert.equal(route({bodyClearance:3,wireDensity:90,iterations:1}),5);
 });
 test('manual point-to-point label anchors must refer to an existing peer sheet',()=>{
  const s=withComponent();s.nets=[{id:'n',render:'auto',pins:[{instance_id:'component',number:'1'}]}];

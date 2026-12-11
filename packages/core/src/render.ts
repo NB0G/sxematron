@@ -1,13 +1,15 @@
 import {NET_LABEL_HEIGHT} from './label-geometry.js';
-import {junctionPoints} from './conductors.js';
-import type {Resolved,PlacedSection,ComponentDefinition,WireRoute} from './types.js';
-import {PAGE,stampBounds,WIRING_TOP_LEFT,round,sectionBounds,hasTurnedCaption,sectionCaption,pinCaption,printedGraphics,symbolScale,type PrintedPrimitive} from './geometry.js';
+import {junctionPoints,physicalPinKey} from './conductors.js';
+import type {Resolved,PlacedSection,ComponentDefinition} from './types.js';
+import {PAGE,SYMBOL_SCALE,stampBounds,WIRING_TOP_LEFT,round,sectionBounds,hasTurnedCaption,sectionCaption,pinCaption,pinLead,printedGraphics,symbolScale,type PrintedPrimitive} from './geometry.js';
 import {DRAWING_FONT_FAMILY,DRAWING_FONT_SCALE,bundledDrawingFont,outlineSvgText,embedDrawingFont} from './font.js';
 import {FONT_BASE64} from './font-data.js';
 import {strToU8,zipSync} from 'fflate';
 export const escapeXml=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
 const attr=(v:unknown)=>escapeXml(v);
 const n=(v:number|undefined)=>round(v??0);
+const SYMBOL_STROKE=.35;
+export const SHEET_WIRE_STROKE=SYMBOL_STROKE*SYMBOL_SCALE;
 function text(x:number,y:number,value:unknown,size=3.5,anchor='start',extra=''){return `<text x="${n(x)}" y="${n(y)}" font-size="${n(size*DRAWING_FONT_SCALE)}" text-anchor="${anchor}" fill="#111" stroke="none" ${extra}>${escapeXml(value)}</text>`;}
 export function renderPrimitive(p:PrintedPrimitive):string{const transform=`${p.rotation?` rotate(${p.rotation})`:''}${p.mirror?' scale(-1 1)':''}`;let s='';switch(p.kind){case'line':s=`<line x1="${p.x}" y1="${p.y}" x2="${n(p.x2)}" y2="${n(p.y2)}"/>`;break;case'rectangle':s=`<rect x="${n(p.x)}" y="${n(p.y)}" width="${n(p.width)}" height="${n(p.height)}"/>`;break;case'circle':s=`<circle cx="${p.x}" cy="${p.y}" r="${n(p.r)}"/>`;break;case'arc':{const r=p.r??1,a=(p.start??0)*Math.PI/180,b=(p.end??180)*Math.PI/180;const x=p.x??0,y=p.y??0;const span=(p.end??180)-(p.start??0);s=`<path d="M ${n(x+r*Math.cos(a))} ${n(y+r*Math.sin(a))} A ${r} ${r} 0 ${Math.abs(span)>180?1:0} ${span>=0?1:0} ${n(x+r*Math.cos(b))} ${n(y+r*Math.sin(b))}"/>`;break;}case'polyline':case'polygon':s=`<${p.kind} points="${(p.points??[]).map(q=>`${n(q.x)},${n(q.y)}`).join(' ')}"/>`;break;case'text':s=text(p.x??0,p.y??0,p.text,p.textHeight??3.5,p.align==='center'?'middle':p.align==='right'?'end':'start');break;case'group':s=`<g transform="translate(${n(p.x)} ${n(p.y)})">${(p.children??[]).map(renderPrimitive).join('')}</g>`;break;}return `<g${transform?` transform="${transform.trim()}"`:''}>${s}</g>`;}
 function renderSection(s:PlacedSection,interactive:boolean){
@@ -28,7 +30,7 @@ function renderSection(s:PlacedSection,interactive:boolean){
  const p=sectionCaption(s.section,s.rotation,s.mirror,s.instance);
  const caption=text(p.x,p.y,label,3.5*scale)+(s.instance.value?text(p.x,p.y-4*scale,s.instance.value,3.5*scale):'');
  body+=hasTurnedCaption(s.rotation)||s.mirror?`<g${inverse}>${caption}</g>`:caption;
- return `<g${attrs} transform="translate(${n(s.position.x)} ${n(s.position.y)}) rotate(${s.rotation}) scale(${s.mirror?-1:1} 1)" stroke-width="${.35*scale}"${interactive?' class="schematic-section"':''}>${interactive?`<rect x="${hit.x-1}" y="${hit.y-1}" width="${hit.right-hit.x+2}" height="${hit.bottom-hit.y+2}" fill="transparent" stroke="none"/>`:''}${body}</g>`;
+ return `<g${attrs} transform="translate(${n(s.position.x)} ${n(s.position.y)}) rotate(${s.rotation}) scale(${s.mirror?-1:1} 1)" stroke-width="${SYMBOL_STROKE*scale}"${interactive?' class="schematic-section"':''}>${interactive?`<rect x="${hit.x-1}" y="${hit.y-1}" width="${hit.right-hit.x+2}" height="${hit.bottom-hit.y+2}" fill="transparent" stroke="none"/>`:''}${body}</g>`;
 }
 // Measure actual ink, including italic overhangs and descenders. SVG and print
 // outlines share the same font size and alphabetic baseline.
@@ -106,14 +108,18 @@ function frame(res:Resolved,sheetId:string){
  s+=frameText(303,292,44,5,'Копировал')+frameText(355,292,54,5,'Формат А3');
  return s+'</g>';
 }
-function junctions(routes:WireRoute[]){
- return junctionPoints(routes).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="0.8" fill="#111" stroke="none"/>`).join('');
-}
 export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:boolean;outlineFont?:any}={}):string{
  const inter=!!options.interactive,rs=res.routes.filter(r=>r.sheet_id===sheetId);let s=`<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" role="img" aria-label="${attr(res.schematic.document.title)}" font-family="${DRAWING_FONT_FAMILY}" fill="none" stroke="#111" stroke-width="0.35" stroke-linecap="round" stroke-linejoin="round"><title>${escapeXml(res.schematic.document.title)}</title><rect x="0" y="0" width="420" height="297" fill="white" stroke="none"/>${frame(res,sheetId)}`;
- if(inter)s+='<g class="schematic-wiring">';
+ s+=`<g${inter?' class="schematic-wiring"':''} stroke-width="${SHEET_WIRE_STROKE}">`;
  for(const r of rs){const points=r.points.map(p=>`${n(p.x)},${n(p.y)}`).join(' ');if(inter)s+=`<polyline points="${points}" stroke="transparent" stroke-width="2" data-route-id="${attr(r.id)}" data-net-id="${attr(r.net_id)}" class="schematic-route"/>`;s+=`<polyline points="${points}"${inter?` data-route-id="${attr(r.id)}" data-net-id="${attr(r.net_id)}" class="schematic-route"`:''}/>`;}
- s+=junctions(rs);if(inter)s+='</g>';for(const a of res.sections.filter(a=>a.sheet_id===sheetId))s+=renderSection(a,inter);
+ const sections=res.sections.filter(a=>a.sheet_id===sheetId);
+ const pinNets=new Map(res.schematic.nets.flatMap(net=>net.pins.map(pin=>[physicalPinKey(pin.instance_id,pin.number),net.id] as const)));
+ const leads=sections.flatMap(section=>section.section.pins.flatMap(pin=>{
+  const net_id=pinNets.get(physicalPinKey(section.instance.id,pin.number));
+  return net_id===undefined?[]:[{net_id,lead:pinLead(section,pin)}];
+ }));
+ s+=junctionPoints(rs,leads).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="0.8" fill="#111" stroke="none"/>`).join('')+'</g>';
+ for(const a of sections)s+=renderSection(a,inter);
  if(inter)s+='<g class="schematic-wiring">';
  for(const label of res.labels.filter(a=>a.sheet_id===sheetId&&!a.unpaired)){
   const {x,y}=label.point;
