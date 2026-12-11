@@ -106,6 +106,40 @@ function trackGuides(occupancy:Occupancy):Box[]{
   : {x:Math.min(a.x,b.x),right:Math.max(a.x,b.x),y:round(a.y-PARALLEL_WIRE_SPACING),bottom:round(a.y+PARALLEL_WIRE_SPACING)}}));
 }
 function addToMap<T>(map:Map<string,T[]>,key:string,value:T){const found=map.get(key);if(found)found.push(value);else map.set(key,[value]);}
+
+// A footprint can intersect only obstacles in its own grid cells. Keep the
+// existing geometric predicate for each candidate, including cell boundaries.
+class FootprintIndex<T>{
+ private cells=new Map<number,T[]>();
+ private static readonly cellSize=12.5;
+ private static readonly columns=Math.ceil(PAGE.width/FootprintIndex.cellSize);
+ private static readonly rows=Math.ceil(PAGE.height/FootprintIndex.cellSize);
+ private visit(bounds:Bounds,fn:(key:number)=>boolean){
+  const size=FootprintIndex.cellSize,columns=FootprintIndex.columns;
+  const right=Math.min(columns-1,Math.floor(bounds.right/size)),bottom=Math.min(FootprintIndex.rows-1,Math.floor(bounds.bottom/size));
+  const left=Math.max(0,Math.floor(bounds.x/size)),top=Math.max(0,Math.floor(bounds.y/size));
+  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+   if(fn(y*columns+x))return true;
+  }
+  return false;
+ }
+ add(bounds:Bounds,value:T){
+  this.visit(bounds,key=>{
+   const cell=this.cells.get(key);
+   if(cell)cell.push(value);else this.cells.set(key,[value]);
+   return false;
+  });
+ }
+ some(bounds:Bounds,test:(value:T)=>boolean){
+  return this.visit(bounds,key=>this.cells.get(key)?.some(test)??false);
+ }
+}
+
+function addFootprintBox(index:FootprintIndex<Bounds>,box:Bounds){
+ // Roundoff in x - gap and right + gap can differ at a cell boundary.
+ const gap=.18+1e-9;
+ index.add({x:box.x-gap,right:box.right+gap,y:box.y-gap,bottom:box.bottom+gap},box);
+}
 function occupied(wires:WireRoute[],net:string){
  const result:Occupancy={segments:[],tracks:new Map(),ends:new Map()};
  for(const wire of wires)if(wire.net_id!==net){
@@ -146,9 +180,14 @@ function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<
  return blocked;
 }
 function onForeign(p:Point,foreign:Occupancy){
- for(const axis of ['x','y'] as const){
-  const at=p[axis],k=bucket(at);
-  for(let i=k-1;i<=k+1;i++)if(foreign.tracks.get(axis+i)?.some(([a,b])=>pointOnSegment(p,a,b)))return true;
+ const x=bucket(p.x),y=bucket(p.y);
+ for(let i=x-1;i<=x+1;i++){
+  const track=foreign.tracks.get('x'+i);
+  if(track)for(const edge of track)if(pointOnSegment(p,edge[0],edge[1]))return true;
+ }
+ for(let i=y-1;i<=y+1;i++){
+  const track=foreign.tracks.get('y'+i);
+  if(track)for(const edge of track)if(pointOnSegment(p,edge[0],edge[1]))return true;
  }
  return false;
 }
@@ -279,6 +318,9 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    return {netId:assignedNet.get(id),id,bounds,lead,source:placed.key};
   }));
   const otherPorts=(net:Net)=>portBoxes.filter(b=>b.netId!==net.id);
+  const obstacleFootprints=new FootprintIndex<Bounds>();
+  for(const {bounds} of base)addFootprintBox(obstacleFootprints,bounds);
+  for(const {lead} of portBoxes)addFootprintBox(obstacleFootprints,lead);
   const labelBoxes:Bounds[]=[];
   const sheetRoutes=locked.slice();
   const add=(r:WireRoute)=>{routes.push(r);sheetRoutes.push(r);};
@@ -645,6 +687,26 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   const commitLabel=(option:LabelOption)=>{
    labels.push(option.label);labelBoxes.push(...option.boxes);add(option.wire);
   };
+  let wireFootprints:FootprintIndex<Segment>,labelFootprints:FootprintIndex<Bounds>;
+  let indexedRoutes=0,indexedLabels=0,diagonal=false;
+  function resetFootprints(){
+   wireFootprints=new FootprintIndex();
+   labelFootprints=new FootprintIndex();
+   indexedRoutes=indexedLabels=0;
+   diagonal=false;
+  }
+  resetFootprints();
+  function updateFootprints(){
+   for(;indexedRoutes<sheetRoutes.length;indexedRoutes++){
+    for(const edge of segments(sheetRoutes[indexedRoutes].points)){
+     const [a,b]=edge;
+     // segmentHits treats any diagonal as a collision, irrespective of its bounds.
+     if(a.x!==b.x&&a.y!==b.y){diagonal=true;continue;}
+     wireFootprints.add({x:Math.min(a.x,b.x),right:Math.max(a.x,b.x),y:Math.min(a.y,b.y),bottom:Math.max(a.y,b.y)},edge);
+    }
+   }
+   for(;indexedLabels<labelBoxes.length;indexedLabels++)addFootprintBox(labelFootprints,labelBoxes[indexedLabels]);
+  }
   function place({net,end:e,peer}:Job,options?:LabelOption[]):Issue|undefined{
    const dir=pinDirection(e.placed,e.pin),ground=net.role==='ground';
    const text=ground?'':(net.name||net.id)+(peer!==undefined?` (л.${peer+1})`:'');
@@ -652,7 +714,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const pinKey=labelKey(net.id,e.terminal,peer);
    const manual=manualLabels.get(pinKey);
    const lead=pinExit(e),heading=direction(e.point,lead);
-   const foreign=occupied(sheetRoutes,net.id),allSegments=sheetRoutes.flatMap(r=>segments(r.points));
+   const foreign=occupied(sheetRoutes,net.id);
+   updateFootprints();
    // Separate ground stubs are already electrically named. Keep their ink
    // disjoint, so two earth symbols cannot grow onto the same drawn island.
    const allTree=sheetRoutes.filter(r=>r.net_id===net.id).flatMap(r=>segments(r.points));
@@ -691,15 +754,16 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    blocked.crossingCost=conflicts.crossingCost;
    const candidates:Candidate[]=[],seen=new Set<string>();
    let firstFootprint:Bounds|undefined,footprintObstacle:string|undefined,markBlocked=false,textBlocked=false;
-   const blockedAreas=[...base.map(o=>o.bounds),...portBoxes.map(o=>o.lead),...labelBoxes,stamp];
+   const unavailable=(box:Bounds)=>box.x<20||box.right>415||box.y<5||box.bottom>292||diagonal||
+    obstacleFootprints.some(box,o=>intersects(box,o,.18))||
+    labelFootprints.some(box,o=>intersects(box,o,.18))||
+    wireFootprints.some(box,([a,b])=>segmentHits(a,b,box));
    function offer(p:Point,approach:Approach,alignLeft=approach==='left'){
     const point={x:round(p.x),y:round(p.y)},key=`${point.x},${point.y},${approach},${alignLeft}`;
     if(seen.has(key)||!inFrame(point))return;seen.add(key);
     const {x,y}=point,b=textBoxes[alignLeft?'left':'right'];
     const directionIndex=['right','down','left','up'].indexOf(approach),axis=dirs[directionIndex];
     const mark=labelMarkBounds(point,approach,ground);
-    const unavailable=(box:Bounds)=>box.x<20||box.right>415||box.y<5||box.bottom>292||
-     blockedAreas.some(o=>intersects(box,o,.18))||allSegments.some(([a,c])=>segmentHits(a,c,box));
     if(unavailable(mark)){
      markBlocked=true;
      firstFootprint??=mark;
@@ -887,6 +951,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     const start=displaced[0].before;
     const savedRoutes=routes.splice(start.routes),savedInk=sheetRoutes.splice(start.ink);
     const savedLabels=labels.splice(start.labels),savedBoxes=labelBoxes.splice(start.boxes);
+    resetFootprints();
     let success=true;
     const reordered=[job,...displaced.map(entry=>entry.job)],next:typeof recent=[];
     for(const candidate of reordered){
@@ -899,6 +964,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     sheetRoutes.splice(start.ink,sheetRoutes.length-start.ink,...savedInk);
     labels.splice(start.labels,labels.length-start.labels,...savedLabels);
     labelBoxes.splice(start.boxes,labelBoxes.length-start.boxes,...savedBoxes);
+    resetFootprints();
    }
    issues.push(failure);
   }
