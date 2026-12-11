@@ -57,14 +57,16 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  }
  const sections:PlacedSection[]=[];
  for(const c of s.components){const d=lib.find(d=>d.component_code===c.component_code)!;const f=fingerprint(d);if(c.definition_fingerprint&&c.definition_fingerprint!==f)issues.push({severity:'warning',code:'DEFINITION_CHANGED',message:`${c.designator}: библиотечное определение изменено; используется текущее`});c.definition_fingerprint=f;const v=d.variants.find(v=>v.variant_code===c.variant_code)!;for(const sourceSection of v.sections){const section=sheetSection(sourceSection);const p=c.sections[section.section_id]??{};c.sections[section.section_id]=p;const group=s.groups.find(g=>g.tag===(p.tag??c.tag));if(group?.locked&&group.position&&p.position)p.locked=true;const pos=p.position?{x:p.position.x+(p.relative?(group?.position?.x??0):0),y:p.position.y+(p.relative?(group?.position?.y??0):0)}:{x:0,y:0};const label_padding:Partial<Record<'left'|'right'|'top'|'bottom',number>>={};for(const pin of section.pins){const net=byPin.get(c.id+'\0'+pin.number);if(!net||net.render==='wire'&&net.pins.length>1)continue;const extent=labelExtent(net);if(pin.side==='left'||pin.side==='right')label_padding[pin.side]=Math.max(label_padding[pin.side]??0,extent);else{label_padding[pin.side]=Math.max(label_padding[pin.side]??0,net.role==='ground'?9:12);}}const b=sectionBounds(section,p.rotation,p.mirror,{...c,label_padding});sections.push({label_padding,key:`${c.id}/${section.section_id}`,instance:c,section,placement:p,sheet_id:p.sheet_id??group?.sheet_id??'',position:pos,rotation:p.rotation??0,mirror:p.mirror??false,width:b.right-b.x,height:b.bottom-b.y});}}
- // Never move an imported position, manual wire endpoint or explicit label
- // anchor during feedback. Reflow above deliberately releases only soft poses.
+ // The result JSON carries computed routes. Treat its poses as anchors on an
+ // ordinary reopen; fresh coordinate hints can be refined within a small radius.
+ const reopen=!options.reset&&!options.reflow&&s.layout.routes.some(w=>!w.locked);
  const handNets=new Set(s.layout.routes.filter(r=>r.locked).map(r=>r.net_id));
  const anchoredIds=new Set([...s.nets.filter(n=>handNets.has(n.id)).flatMap(n=>n.pins.map(p=>p.instance_id)),...(s.layout.labels??[]).map(l=>l.instance_id)]);
  const fixedTags=new Set(s.groups.filter(g=>g.locked).map(g=>g.tag));
- const movable=new Set(sections.filter(a=>!a.placement.position&&!a.placement.locked&&!anchoredIds.has(a.instance.id)&&!fixedTags.has(groupTag(a)??'')).map(a=>a.key));
+ const movable=new Set(sections.filter(a=>!(reopen&&a.placement.position)&&!a.placement.locked&&!anchoredIds.has(a.instance.id)&&!fixedTags.has(groupTag(a)??'')).map(a=>a.key));
+ const hints=new Map(sections.filter(a=>movable.has(a.key)&&a.placement.position).map(a=>[a.key,a.position]));
  const turnable=new Set(sections.filter(a=>a.placement.rotation===undefined&&!isRotationLocked(lib.find(d=>d.component_code===a.instance.component_code)!,a.section)).map(a=>a.key));
- const assigned=sections.filter(a=>(a.placement.locked||reflowAnchors.has(a.placement))&&a.placement.position);for(const a of assigned)if(!a.sheet_id)a.sheet_id=s.sheets[0].id;
+ const assigned=sections.filter(a=>(reopen||a.placement.locked||reflowAnchors.has(a.placement)||anchoredIds.has(a.instance.id)||fixedTags.has(groupTag(a)??''))&&a.placement.position);for(const a of assigned)if(!a.sheet_id)a.sheet_id=s.sheets[0].id;
  const unplaced=sections.filter(a=>!assigned.includes(a));
  const groupsByTag=new Map<string,Schematic['groups'][number]>();
  for(const group of s.groups)if(!groupsByTag.has(group.tag))groupsByTag.set(group.tag,group);
@@ -388,5 +390,5 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  const placed=sections.filter(a=>assigned.includes(a));
  for(const a of placed){const group=groupOf(a);const p=a.placement;p.sheet_id=a.sheet_id;if(a.rotation!==(p.rotation??0)){p.rotation=a.rotation;p.autoRotation=true;}if(p.relative&&group?.position)p.position={x:round(a.position.x-group.position.x),y:round(a.position.y-group.position.y)};else{p.position={...a.position};delete p.relative;}}
  const routed=await (route?route(s,placed):routeSchematic(s,placed,trace));
- return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable,trace);
+ return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable,trace,hints);
 }

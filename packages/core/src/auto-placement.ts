@@ -134,7 +134,35 @@ function parallelBranches(list:PlacedSection[],byPin:Map<string,Net>,taps:Return
  }
 }
 
-function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[],boxes:Bounds[],gap:number,taps:ReturnType<typeof tapTargets>,branches?:ReturnType<typeof parallelBranches>,incoming?:ReadonlySet<string>):Point[]|undefined{
+type Flow = {incoming:ReadonlySet<string>;outgoing:ReadonlySet<string>;rowHeight:number};
+type FlowLink = {from:number;to:number;exit:Pin;entry:Pin};
+function flowRow(list:PlacedSection[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,rotations:number[],flow:Flow){
+ const terminals=new Map(list.flatMap((a,index)=>a.section.pins.map(pin=>[terminal(a.instance.id,pin.number),{index,pin}] as const)));
+ const queue=list.flatMap((a,index)=>flow.incoming.has(a.key)?[{index,path:[] as FlowLink[],rotations:[...rotations]}]:[]);
+ const seen=new Set<string>();
+ for(const current of queue){
+  const {index,path,rotations}=current,a=list[index],entry=path.at(-1)?.entry;
+  if(path.length&&flow.outgoing.has(a.key))return current;
+  for(const exit of a.section.pins){
+   if(exit===entry||pinDirection({...a,rotation:rotations[index]},exit).x!==1)continue;
+   const net=byPin.get(terminal(a.instance.id,exit.number));
+   if(!net||rail(net)||net.render==='label')continue;
+   for(const pin of net.pins){
+    const peer=terminals.get(terminal(pin.instance_id,pin.number));
+    if(!peer||peer.index===index||path.some(edge=>edge.from===peer.index))continue;
+    const b=list[peer.index],r=[rotations[peer.index],...(canTurn(b,turnable)?[0,90,180,270]:[])].find(rotation=>
+     pinDirection({...b,rotation},peer.pin).x===-1);
+    const key=terminal(pin.instance_id,pin.number);
+    if(r===undefined||seen.has(key))continue;
+    seen.add(key);
+    const next=[...rotations];next[peer.index]=r;
+    queue.push({index:peer.index,path:[...path,{from:index,to:peer.index,exit,entry:peer.pin}],rotations:next});
+   }
+  }
+ }
+}
+
+function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[],boxes:Bounds[],gap:number,taps:ReturnType<typeof tapTargets>,branches?:ReturnType<typeof parallelBranches>,flow?:Flow,spine?:FlowLink[]):Point[]|undefined{
  const adjacent=list.map(a=>edges.flatMap(edge=>edge.from===a?[{pin:edge.pinFrom,peer:list.indexOf(edge.to),other:edge.pinTo,weight:edge.weight??1}]:
   edge.to===a?[{pin:edge.pinTo,peer:list.indexOf(edge.from),other:edge.pinFrom,weight:edge.weight??1}]:[]));
  const poses=list.map((section,i)=>({...section,rotation:rotations[i],position:{x:0,y:0}}));
@@ -143,6 +171,18 @@ function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[]
  const margin=gap/2;
  function world(i:number,p:Point):Bounds{
   const b=boxes[i];return {x:p.x+b.x,y:p.y+b.y,right:p.x+b.right,bottom:p.y+b.bottom};
+ }
+ if(spine?.length){
+  // Lay out the through connection first. Side branches fill the remaining space.
+  let position={x:0,y:0};
+  for(const {from,to,exit,entry} of spine){
+   poses[from].position=position;
+   occupied.set(from,world(from,position));remaining.delete(from);
+   const p=pinPosition(poses[from],exit),q=pinPosition(poses[to],entry);
+   position={x:occupied.get(from)!.right-boxes[to].x+gap,y:round(p.y-q.y)};
+  }
+  const last=spine.at(-1)!.to;
+  poses[last].position=position;occupied.set(last,world(last,position));remaining.delete(last);
  }
  if(branches){
   const {root,paths}=branches;
@@ -172,7 +212,7 @@ function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[]
  }
  while(remaining.size){
   const i=[...remaining].sort((a,b)=>{
-   const degree=(j:number)=>Number(!occupied.size&&incoming?.has(list[j].key))*20+adjacent[j].reduce((n,e)=>n+e.weight*(occupied.has(e.peer)?100:1),0);
+   const degree=(j:number)=>Number(!occupied.size&&flow?.incoming.has(list[j].key))*20+adjacent[j].reduce((n,e)=>n+e.weight*(occupied.has(e.peer)?100:1),0);
    return Number(!!taps[a])-Number(!!taps[b])||
     (taps[a]&&taps[b]?list[b].section.pins.length-list[a].section.pins.length:0)||degree(b)-degree(a)||list[a].key.localeCompare(list[b].key);
   })[0];
@@ -212,7 +252,7 @@ function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[]
    const test=world(i,p);
    if([...occupied.values()].some(o=>intersects(test,o,line?1:margin)))continue;
    const trial={...poses[i],position:p};
-    let score=.09*Math.abs(p.x)+(incoming?1.65:.09)*Math.abs(p.y);
+    let score=.09*Math.abs(p.x)+(flow?1.65:.09)*Math.abs(p.y);
    for(const edge of attached){
     const a=poses[edge.peer],q=pinPosition(a,edge.other),u=pinPosition(trial,edge.pin);
     const d=pinDirection(trial,edge.pin),v=pinDirection(a,edge.other),dx=q.x-u.x,dy=q.y-u.y;
@@ -254,7 +294,22 @@ function rotation(a:PlacedSection,vertical:boolean,byPin:Map<string,Net>,turnabl
 
 function bounds(a:PlacedSection,r:number){return sectionBounds(a.section,r,a.mirror,{...a.instance,label_padding:a.label_padding});}
 
-export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,elk:()=>Promise<LayoutElk>,hardGroup:boolean,flow?:{incoming:ReadonlySet<string>;outgoing:ReadonlySet<string>;rowHeight:number}):Promise<{shape:AutoShape;elkFailed:boolean}>{
+function returnRotation(a:PlacedSection,edges:AutoEdge[],turnable:ReadonlySet<string>){
+ if(!canTurn(a,turnable))return;
+ const links=edges.flatMap(edge=>edge.from===a?[{pin:edge.pinFrom,peer:edge.to,other:edge.pinTo}]:
+  edge.to===a?[{pin:edge.pinTo,peer:edge.from,other:edge.pinFrom}]:[]);
+ const [u,v]=links;
+ if(links.length!==2||u.peer!==v.peer||u.pin===v.pin)return;
+ const p=pinPosition(u.peer,u.other),q=pinPosition(v.peer,v.other),out=pinDirection(u.peer,u.other),other=pinDirection(v.peer,v.other);
+ if(out.x!==other.x||out.y!==other.y)return;
+ const order=(x:Point,y:Point)=>Math.sign(out.x?(x.y-y.y):(x.x-y.x));
+ return [0,90,180,270].find(rotation=>{
+  const pose={...a,rotation},ray=pinDirection(pose,u.pin);
+  return ray.x*out.x+ray.y*out.y===0&&order(pinPosition(pose,u.pin),pinPosition(pose,v.pin))===order(p,q);
+ });
+}
+
+export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,elk:()=>Promise<LayoutElk>,hardGroup:boolean,flow?:Flow):Promise<{shape:AutoShape;elkFailed:boolean}>{
  const index=new Map(list.map((a,i)=>[a,i]));
  let best:AutoShape|undefined, bestCost=Infinity, elkFailed=false;
  const gap=7;
@@ -308,8 +363,19 @@ export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPi
    const proximity=edges.length&&list.length<=80?orientedStarts(list,edges,rotations,boxes,gap,taps):undefined;
    if(proximity)candidate(rotations,boxes,proximity);
    if(flow&&edges.length&&list.length<=80){
-    const row=orientedStarts(list,edges,rotations,boxes,gap,taps,undefined,flow.incoming);
+    const row=orientedStarts(list,edges,rotations,boxes,gap,taps,undefined,flow);
     if(row&&Math.max(...row.map((p,i)=>p.x+sizes[i].w))<155)candidate(rotations,boxes,row,.85);
+    if(!vertical){
+     const spine=flowRow(list,byPin,turnable,rotations,flow);
+     if(spine){
+      const onSpine=new Set(spine.path.flatMap(link=>[link.from,link.to]));
+      const rowRotations=spine.rotations.map((angle,i)=>onSpine.has(i)?angle:returnRotation(list[i],edges,turnable)??angle);
+      const rowBoxes=list.map((a,i)=>bounds(a,rowRotations[i]));
+      const aligned=orientedStarts(list,edges,rowRotations,rowBoxes,4,taps,undefined,flow,spine.path);
+      if(aligned&&Math.max(...aligned.map((p,i)=>p.x+rowBoxes[i].right-rowBoxes[i].x))<240)
+       candidate(rowRotations,rowBoxes,aligned,.72);
+     }
+    }
    }
    if(branches&&!vertical){
     const parallel=orientedStarts(list,edges,rotations,boxes,gap,taps,branches);

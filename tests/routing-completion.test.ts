@@ -190,6 +190,26 @@ test('placement compares a swap and a connected block shift with the same electr
  assert.ok(after.quality!.cost<initial.quality!.cost);
 });
 
+test('fresh position hints can align a route and saved geometry survives reopening',async()=>{
+ const s=emptySchematic();
+ add(s,'a','GEN_R',{x:70,y:80});
+ add(s,'b','GEN_R',{x:110,y:82.5});
+ s.components[1].sections.BODY.locked=false;
+ s.components[1].sections.BODY.rotation=0;
+ s.nets=[{id:'signal',render:'wire',pins:[{instance_id:'a',number:'2'},{instance_id:'b',number:'1'}]}];
+ const first=await buildSchematic(s,lib);
+ assert.deepEqual(first.issues,[]);
+ assert.deepEqual(first.sections[0].position,{x:70,y:80});
+ assert.equal(first.sections[1].position.y,80);
+ assert.equal(first.sections[1].rotation,0);
+ assert.ok(Math.abs(first.sections[1].position.x-110)<=5);
+ assert.equal(first.routes[0].points.length,2);
+ const reopened=await buildSchematic(first.schematic,lib);
+ assert.deepEqual(reopened.issues,[]);
+ assert.deepEqual(reopened.sections.map(a=>a.position),first.sections.map(a=>a.position));
+ assert.deepEqual(reopened.routes,first.routes);
+});
+
 test('an unrelated large body cannot split a compact connector-to-input chain',async()=>{
  const s=emptySchematic(),blocker=model('FILLER',105,45);
  add(s,'source','GEN_R');add(s,'resistor','GEN_R');add(s,'input','GEN_R');

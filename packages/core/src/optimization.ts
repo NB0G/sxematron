@@ -17,7 +17,7 @@ type Link={pin:Pin;other:End;difficulty:number};
 /** Each trial targets an actual bottleneck. Align a terminal to a connected
  * neighbour's exit, shorten its span, or turn a crowded symbol towards clear
  * space. Estimate incident edges together before spending a routing pass. */
-export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<string>){
+export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<string>,hints:ReadonlyMap<string,Point>=new Map()){
  const terminals=new Map(r.sections.flatMap((a,index)=>a.section.pins.map(pin=>[key(a.instance.id,pin.number),{index,pin}] as const)));
  const links=new Map<number,Link[]>(),priority=new Map<number,number>();
  const ink=new Map<string,number>();
@@ -63,6 +63,10 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  const localSections=new Map<string,number[]>();
  r.sections.forEach((a,i)=>{const list=localSections.get(a.sheet_id)??[];list.push(i);localSections.set(a.sheet_id,list);});
  const environment=new Map([...localSections].map(([sheet,indices])=>[sheet,JSON.stringify(indices.map(i=>[r.sections[i].key,r.sections[i].position,r.sections[i].rotation]))]));
+ function withinHint({index,position}:Pose){
+  const hint=hints.get(r.sections[index].key);
+  return !hint||dist(hint,position)<=7.5;
+ }
  function signatureFor(sheet:string,poses:Pose[]){
   return JSON.stringify([sheet,environment.get(sheet),poses.toSorted((a,b)=>a.index-b.index)]);
  }
@@ -73,6 +77,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  const localEdgesBySheet=new Map<string,typeof incident>();
  for(const e of incident){const edges=localEdgesBySheet.get(e.from.sheet_id)??[];edges.push(e);localEdgesBySheet.set(e.from.sheet_id,edges);}
  function compound(poses:Pose[],kind:'swap'|'block',urgency:number){
+  if(!poses.every(withinHint))return;
   const from=r.sections[poses[0].index],sheet=from.sheet_id,signature=signatureFor(sheet,poses);
   if(seen.has(signature)||considered.has(signature))return;
   considered.add(signature);
@@ -128,7 +133,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
    const zero={...a,rotation,position:{x:0,y:0}},b=placedBounds({...zero,label_padding:undefined},2.5);
    function offer(x:number,y:number,kind:Move['kind']='connection'){
     const position={x:round(x),y:round(y)},pose={index,position,rotation},signature=signatureFor(a.sheet_id,[pose]);
-    if(seen.has(signature)||unique.has(signature)||rotation===a.rotation&&dist(position,a.position)<.01)return;
+    if(!withinHint(pose)||seen.has(signature)||unique.has(signature)||rotation===a.rotation&&dist(position,a.position)<.01)return;
     const box:Bounds={x:b.x+x,y:b.y+y,right:b.right+x,bottom:b.bottom+y};
     if(!insideSheet(box,a.sheet_id))return;
     const blocked=(localSections.get(a.sheet_id)??[]).filter(j=>j!==index&&intersects(box,boxes[j]));
@@ -157,6 +162,8 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
     offer(q.x-inlet.x,a.position.y);offer(a.position.x,q.y-inlet.y);
    }
    offer(a.position.x,a.position.y,'rotation');
+   if(hints.has(a.key))for(const gap of [1.25,2.5,5])for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])
+    offer(a.position.x+dx*gap,a.position.y+dy*gap,'clearance');
    if(pins.length||blockers.has(index))for(const gap of [5,12,22,36])for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])
     offer(a.position.x+dx*gap,a.position.y+dy*gap,'clearance');
    // A crowded labelled island may have no in-sheet electrical neighbours.
@@ -274,11 +281,11 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
  return result;
 }
 
-export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace):Resolved{
+export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace,hints?:ReadonlyMap<string,Point>):Resolved{
  let best=initial,tiles=baseline;
  const seen=new Set<string>(),limit=routingSettings(initial.schematic.layout).iterations;
  for(let step=1;step<limit&&movable.size;step++){
-  const moves=placementProposals(best,movable,turnable,seen);
+  const moves=placementProposals(best,movable,turnable,seen,hints);
   if(!moves.length)break;
   let winner=best,winningRoutes=tiles;
   for(const move of moves){

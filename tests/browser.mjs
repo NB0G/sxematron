@@ -193,13 +193,15 @@ try{
   const schematic={format_version:'1.0',document:{title:'Компактная расстановка',designation:'REFLOW'},sheets:[{id:'sheet_1'}],groups:[],
    components:[['fixed',80,70,true],['shunt',320,140,false]].map(([id,x,y,locked])=>({id,component_code:'GEN_R',variant_code:'01',sections:{BODY:{sheet_id:'sheet_1',position:{x,y},locked}}})),
    nets:[{id:'sig',render:'wire',pins:[{instance_id:'fixed',number:'2'},{instance_id:'shunt',number:'1'}]},{id:'gnd',render:'label',role:'ground',pins:[{instance_id:'shunt',number:'2'}]}],
-   layout:{mode:'mixed',unit:'mm',routes:[]}};
+   layout:{mode:'mixed',unit:'mm',settings:{iterations:1},routes:[]}};
   const fixed=page.locator('[data-section-key="fixed/BODY"]'),shunt=page.locator('[data-section-key="shunt/BODY"]');
   await page.locator('input[type=file]').first().setInputFiles({name:'reflow.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(schematic))});
   await shunt.waitFor();
   const original=await fixed.getAttribute('transform');
   assert.match(await shunt.getAttribute('transform'),/^translate\(320 140\) rotate\(0\)/);
+  const response=page.waitForResponse(r=>r.url().endsWith('/api/schematics/build')&&r.request().method()==='POST');
   await page.getByRole('button',{name:'Перестроить свободные',exact:true}).click();
+  assert.equal((await response).status(),200);
   await page.waitForFunction(()=>/rotate\((90|270)\)/.test(document.querySelector('[data-section-key="shunt/BODY"]')?.getAttribute('transform')??''));
   assert.equal(await fixed.getAttribute('transform'),original);
   assert.equal(await page.getByText('0 ошибок · 0 предупреждений',{exact:false}).count(),1);

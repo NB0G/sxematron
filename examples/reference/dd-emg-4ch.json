@@ -631,7 +631,7 @@
           "sheet_id": "ch1",
           "position": {
             "x": 117,
-            "y": 182.5
+            "y": 175
           },
           "locked": true,
           "rotation": 0,
@@ -756,8 +756,8 @@
         "BODY": {
           "sheet_id": "ch1",
           "position": {
-            "x": 91,
-            "y": 110
+            "x": 108,
+            "y": 105
           },
           "locked": true,
           "rotation": 90,
@@ -818,8 +818,8 @@
         "BODY": {
           "sheet_id": "ch1",
           "position": {
-            "x": 91,
-            "y": 155
+            "x": 108,
+            "y": 144
           },
           "locked": true,
           "rotation": 90,
@@ -860,7 +860,7 @@
           "sheet_id": "ch1",
           "position": {
             "x": 65,
-            "y": 183.75
+            "y": 176.25
           },
           "locked": true,
           "rotation": 0,
@@ -880,8 +880,8 @@
         "BODY": {
           "sheet_id": "ch1",
           "position": {
-            "x": 91,
-            "y": 200
+            "x": 108,
+            "y": 192
           },
           "locked": true,
           "rotation": 90,
@@ -902,7 +902,7 @@
           "sheet_id": "ch1",
           "position": {
             "x": 91,
-            "y": 170
+            "y": 162
           },
           "locked": true,
           "rotation": 0,
@@ -985,10 +985,10 @@
           "sheet_id": "ch1",
           "position": {
             "x": 210,
-            "y": 240
+            "y": 238.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -1069,10 +1069,10 @@
           "sheet_id": "ch1",
           "position": {
             "x": 210,
-            "y": 267
+            "y": 265.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -1592,7 +1592,7 @@
         "BODY": {
           "sheet_id": "ch1",
           "position": {
-            "x": 139,
+            "x": 146.5,
             "y": 197
           },
           "locked": true,
@@ -1909,7 +1909,7 @@
           "sheet_id": "ch2",
           "position": {
             "x": 117,
-            "y": 182.5
+            "y": 175
           },
           "locked": true,
           "rotation": 0,
@@ -2034,8 +2034,8 @@
         "BODY": {
           "sheet_id": "ch2",
           "position": {
-            "x": 91,
-            "y": 110
+            "x": 108,
+            "y": 105
           },
           "locked": true,
           "rotation": 90,
@@ -2096,8 +2096,8 @@
         "BODY": {
           "sheet_id": "ch2",
           "position": {
-            "x": 91,
-            "y": 155
+            "x": 108,
+            "y": 144
           },
           "locked": true,
           "rotation": 90,
@@ -2138,7 +2138,7 @@
           "sheet_id": "ch2",
           "position": {
             "x": 65,
-            "y": 183.75
+            "y": 176.25
           },
           "locked": true,
           "rotation": 0,
@@ -2158,8 +2158,8 @@
         "BODY": {
           "sheet_id": "ch2",
           "position": {
-            "x": 91,
-            "y": 200
+            "x": 108,
+            "y": 192
           },
           "locked": true,
           "rotation": 90,
@@ -2180,7 +2180,7 @@
           "sheet_id": "ch2",
           "position": {
             "x": 91,
-            "y": 170
+            "y": 162
           },
           "locked": true,
           "rotation": 0,
@@ -2263,10 +2263,10 @@
           "sheet_id": "ch2",
           "position": {
             "x": 210,
-            "y": 240
+            "y": 238.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -2347,10 +2347,10 @@
           "sheet_id": "ch2",
           "position": {
             "x": 210,
-            "y": 267
+            "y": 265.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -2870,7 +2870,7 @@
         "BODY": {
           "sheet_id": "ch2",
           "position": {
-            "x": 139,
+            "x": 146.5,
             "y": 197
           },
           "locked": true,
@@ -3187,7 +3187,7 @@
           "sheet_id": "ch3",
           "position": {
             "x": 117,
-            "y": 182.5
+            "y": 175
           },
           "locked": true,
           "rotation": 0,
@@ -3312,8 +3312,8 @@
         "BODY": {
           "sheet_id": "ch3",
           "position": {
-            "x": 91,
-            "y": 110
+            "x": 108,
+            "y": 105
           },
           "locked": true,
           "rotation": 90,
@@ -3374,8 +3374,8 @@
         "BODY": {
           "sheet_id": "ch3",
           "position": {
-            "x": 91,
-            "y": 155
+            "x": 108,
+            "y": 144
           },
           "locked": true,
           "rotation": 90,
@@ -3416,7 +3416,7 @@
           "sheet_id": "ch3",
           "position": {
             "x": 65,
-            "y": 183.75
+            "y": 176.25
           },
           "locked": true,
           "rotation": 0,
@@ -3436,8 +3436,8 @@
         "BODY": {
           "sheet_id": "ch3",
           "position": {
-            "x": 91,
-            "y": 200
+            "x": 108,
+            "y": 192
           },
           "locked": true,
           "rotation": 90,
@@ -3458,7 +3458,7 @@
           "sheet_id": "ch3",
           "position": {
             "x": 91,
-            "y": 170
+            "y": 162
           },
           "locked": true,
           "rotation": 0,
@@ -3541,10 +3541,10 @@
           "sheet_id": "ch3",
           "position": {
             "x": 210,
-            "y": 240
+            "y": 238.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -3625,10 +3625,10 @@
           "sheet_id": "ch3",
           "position": {
             "x": 210,
-            "y": 267
+            "y": 265.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -4148,7 +4148,7 @@
         "BODY": {
           "sheet_id": "ch3",
           "position": {
-            "x": 139,
+            "x": 146.5,
             "y": 197
           },
           "locked": true,
@@ -4465,7 +4465,7 @@
           "sheet_id": "ch4",
           "position": {
             "x": 117,
-            "y": 182.5
+            "y": 175
           },
           "locked": true,
           "rotation": 0,
@@ -4590,8 +4590,8 @@
         "BODY": {
           "sheet_id": "ch4",
           "position": {
-            "x": 91,
-            "y": 110
+            "x": 108,
+            "y": 105
           },
           "locked": true,
           "rotation": 90,
@@ -4652,8 +4652,8 @@
         "BODY": {
           "sheet_id": "ch4",
           "position": {
-            "x": 91,
-            "y": 155
+            "x": 108,
+            "y": 144
           },
           "locked": true,
           "rotation": 90,
@@ -4694,7 +4694,7 @@
           "sheet_id": "ch4",
           "position": {
             "x": 65,
-            "y": 183.75
+            "y": 176.25
           },
           "locked": true,
           "rotation": 0,
@@ -4714,8 +4714,8 @@
         "BODY": {
           "sheet_id": "ch4",
           "position": {
-            "x": 91,
-            "y": 200
+            "x": 108,
+            "y": 192
           },
           "locked": true,
           "rotation": 90,
@@ -4736,7 +4736,7 @@
           "sheet_id": "ch4",
           "position": {
             "x": 91,
-            "y": 170
+            "y": 162
           },
           "locked": true,
           "rotation": 0,
@@ -4819,10 +4819,10 @@
           "sheet_id": "ch4",
           "position": {
             "x": 210,
-            "y": 240
+            "y": 238.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -4903,10 +4903,10 @@
           "sheet_id": "ch4",
           "position": {
             "x": 210,
-            "y": 267
+            "y": 265.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 0,
           "mirror": false,
           "relative": false
         }
@@ -5426,7 +5426,7 @@
         "BODY": {
           "sheet_id": "ch4",
           "position": {
-            "x": 139,
+            "x": 146.5,
             "y": 197
           },
           "locked": true,
@@ -5720,7 +5720,7 @@
           "sheet_id": "common",
           "position": {
             "x": 143,
-            "y": 67
+            "y": 74
           },
           "locked": true,
           "rotation": 0,
@@ -5887,11 +5887,11 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 147,
-            "y": 49
+            "x": 157,
+            "y": 48
           },
           "locked": true,
-          "rotation": 0,
+          "rotation": 90,
           "mirror": false,
           "relative": false
         }
@@ -6244,8 +6244,8 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 249,
-            "y": 121
+            "x": 252,
+            "y": 181
           },
           "locked": true,
           "rotation": 90,
@@ -6265,8 +6265,8 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 270,
-            "y": 121
+            "x": 242,
+            "y": 194
           },
           "locked": true,
           "rotation": 90,
@@ -6328,8 +6328,8 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 258,
-            "y": 167
+            "x": 274,
+            "y": 172
           },
           "locked": true,
           "rotation": 90,
@@ -7889,7 +7889,7 @@
     {
       "id": "ch1_B2",
       "name": "ch1_B2",
-      "render": "auto",
+      "render": "label",
       "role": "signal",
       "pins": [
         {
@@ -8609,7 +8609,7 @@
     {
       "id": "ch2_B2",
       "name": "ch2_B2",
-      "render": "auto",
+      "render": "label",
       "role": "signal",
       "pins": [
         {
@@ -9329,7 +9329,7 @@
     {
       "id": "ch3_B2",
       "name": "ch3_B2",
-      "render": "auto",
+      "render": "label",
       "role": "signal",
       "pins": [
         {
@@ -10049,7 +10049,7 @@
     {
       "id": "ch4_B2",
       "name": "ch4_B2",
-      "render": "auto",
+      "render": "label",
       "role": "signal",
       "pins": [
         {
@@ -11089,11 +11089,11 @@
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 140
           },
           {
@@ -11113,8 +11113,12 @@
             "y": 122.5
           },
           {
-            "x": 47,
+            "x": 46,
             "y": 122.5
+          },
+          {
+            "x": 46,
+            "y": 120
           }
         ],
         "locked": true
@@ -11129,16 +11133,16 @@
             "y": 125
           },
           {
-            "x": 53,
+            "x": 48.5,
             "y": 125
           },
           {
-            "x": 53,
-            "y": 185
+            "x": 48.5,
+            "y": 177.5
           },
           {
             "x": 62.5,
-            "y": 185
+            "y": 177.5
           }
         ],
         "locked": true
@@ -11177,11 +11181,11 @@
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 140
           },
           {
@@ -11201,8 +11205,12 @@
             "y": 122.5
           },
           {
-            "x": 47,
+            "x": 46,
             "y": 122.5
+          },
+          {
+            "x": 46,
+            "y": 120
           }
         ],
         "locked": true
@@ -11217,16 +11225,16 @@
             "y": 125
           },
           {
-            "x": 53,
+            "x": 48.5,
             "y": 125
           },
           {
-            "x": 53,
-            "y": 185
+            "x": 48.5,
+            "y": 177.5
           },
           {
             "x": 62.5,
-            "y": 185
+            "y": 177.5
           }
         ],
         "locked": true
@@ -11265,11 +11273,11 @@
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 140
           },
           {
@@ -11289,8 +11297,12 @@
             "y": 122.5
           },
           {
-            "x": 47,
+            "x": 46,
             "y": 122.5
+          },
+          {
+            "x": 46,
+            "y": 120
           }
         ],
         "locked": true
@@ -11305,16 +11317,16 @@
             "y": 125
           },
           {
-            "x": 53,
+            "x": 48.5,
             "y": 125
           },
           {
-            "x": 53,
-            "y": 185
+            "x": 48.5,
+            "y": 177.5
           },
           {
             "x": 62.5,
-            "y": 185
+            "y": 177.5
           }
         ],
         "locked": true
@@ -11353,11 +11365,11 @@
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 120
           },
           {
-            "x": 47,
+            "x": 57,
             "y": 140
           },
           {
@@ -11377,8 +11389,12 @@
             "y": 122.5
           },
           {
-            "x": 47,
+            "x": 46,
             "y": 122.5
+          },
+          {
+            "x": 46,
+            "y": 120
           }
         ],
         "locked": true
@@ -11393,16 +11409,16 @@
             "y": 125
           },
           {
-            "x": 53,
+            "x": 48.5,
             "y": 125
           },
           {
-            "x": 53,
-            "y": 185
+            "x": 48.5,
+            "y": 177.5
           },
           {
             "x": 62.5,
-            "y": 185
+            "y": 177.5
           }
         ],
         "locked": true
@@ -11428,10 +11444,250 @@
         },
         "instance_id": "adc",
         "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 116
+        },
+        "instance_id": "ch1_ce1",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 155
+        },
+        "instance_id": "ch1_ce2",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 203
+        },
+        "instance_id": "ch1_ce3",
+        "locked": true
+      },
+      {
+        "net_id": "ch1_B3",
+        "number": "7",
+        "position": {
+          "x": 135,
+          "y": 170
+        },
+        "instance_id": "ch1_buf",
+        "locked": true
+      },
+      {
+        "net_id": "ch1_SH12",
+        "number": "5",
+        "position": {
+          "x": 63,
+          "y": 127.5
+        },
+        "instance_id": "ch1_cable",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "6",
+        "position": {
+          "x": 170.25,
+          "y": 193
+        },
+        "instance_id": "ch1_SD2_ina",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 116
+        },
+        "instance_id": "ch2_ce1",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 155
+        },
+        "instance_id": "ch2_ce2",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 203
+        },
+        "instance_id": "ch2_ce3",
+        "locked": true
+      },
+      {
+        "net_id": "ch2_B3",
+        "number": "7",
+        "position": {
+          "x": 135,
+          "y": 170
+        },
+        "instance_id": "ch2_buf",
+        "locked": true
+      },
+      {
+        "net_id": "ch2_SH12",
+        "number": "5",
+        "position": {
+          "x": 63,
+          "y": 127.5
+        },
+        "instance_id": "ch2_cable",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "6",
+        "position": {
+          "x": 170.25,
+          "y": 193
+        },
+        "instance_id": "ch2_SD2_ina",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 116
+        },
+        "instance_id": "ch3_ce1",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 155
+        },
+        "instance_id": "ch3_ce2",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 203
+        },
+        "instance_id": "ch3_ce3",
+        "locked": true
+      },
+      {
+        "net_id": "ch3_B3",
+        "number": "7",
+        "position": {
+          "x": 135,
+          "y": 170
+        },
+        "instance_id": "ch3_buf",
+        "locked": true
+      },
+      {
+        "net_id": "ch3_SH12",
+        "number": "5",
+        "position": {
+          "x": 63,
+          "y": 127.5
+        },
+        "instance_id": "ch3_cable",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "6",
+        "position": {
+          "x": 170.25,
+          "y": 193
+        },
+        "instance_id": "ch3_SD2_ina",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 116
+        },
+        "instance_id": "ch4_ce1",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 155
+        },
+        "instance_id": "ch4_ce2",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "2",
+        "position": {
+          "x": 106.75,
+          "y": 203
+        },
+        "instance_id": "ch4_ce3",
+        "locked": true
+      },
+      {
+        "net_id": "ch4_B3",
+        "number": "7",
+        "position": {
+          "x": 135,
+          "y": 170
+        },
+        "instance_id": "ch4_buf",
+        "locked": true
+      },
+      {
+        "net_id": "ch4_SH12",
+        "number": "5",
+        "position": {
+          "x": 63,
+          "y": 127.5
+        },
+        "instance_id": "ch4_cable",
+        "locked": true
+      },
+      {
+        "net_id": "AGND_DGND",
+        "number": "6",
+        "position": {
+          "x": 170.25,
+          "y": 193
+        },
+        "instance_id": "ch4_SD2_ina",
+        "locked": true
       }
     ],
     "settings": {
-      "iterations": 1,
+      "iterations": 3,
       "bodyClearance": 1,
       "wireDensity": 50
     }
