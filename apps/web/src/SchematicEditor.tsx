@@ -1,20 +1,24 @@
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState,useMemo} from 'react';
 import {Alert,Button,Chip,Checkbox,Dialog,DialogActions,DialogContent,DialogTitle,Divider,FormControlLabel,MenuItem,Select,TextField,Tooltip} from '@mui/material';
-import {emptySchematic,exportSheets,pinPosition,isRotationLocked,routingLimits,routingSettings,validateSchematic,renumberByPosition,placedBounds,round,SHEET_WIRE_STROKE} from '../../../packages/core/src/index.js';
+import {emptySchematic,exportSheets,pinPosition,isRotationLocked,routingLimits,routingSettings,validateSchematic,renumberByPosition,placedBounds,placedBodyBounds,round,SHEET_WIRE_STROKE} from '../../../packages/core/src/index.js';
 import type {ComponentDefinition,Issue,Library,Net,PlacedSection,Point,Resolved,Schematic,Terminal,WireRoute} from '../../../packages/core/src/types.js';
 import {api,clone,download,id,readJson} from './utils.js';
+import {retainMovedRoutes} from './sectionEditing.js';
 import {insertWireVertex,moveWireSegment,moveWireVertex,nearestWireSegment,onWire,removeWireVertex,samePoint,wireAnchors} from './wireEditing.js';
 
 type Props={library:Library;libraryLoaded:boolean;onNotify:(s:string)=>void;active?:boolean};
 type WireDrag={kind:'route';route:WireRoute;edit:'vertex'|'segment';index:number;start:Point};
-type Drag={kind:'section';section:PlacedSection;start:Point;original:Point}|WireDrag|{kind:'label';net_id:string;peerSheet?:string;pin:Terminal;start:Point}|{kind:'pan';x:number;y:number;left:number;top:number};
+type Drag={kind:'section';sections:PlacedSection[];start:Point}|{kind:'box';start:Point;add:boolean}|WireDrag|{kind:'label';label:Resolved['labels'][number];start:Point}|{kind:'pan';x:number;y:number;left:number;top:number};
 const snap=(n:number,enabled:boolean)=>enabled?Math.round(n/1.25)*1.25:round(n);
-type SectionPreview={key:string;sheetId:string;original:Point;position:Point};
+type SectionPreview={keys:string[];sheetId:string;delta:Point};
+const offset=(p:Point,d:Point):Point=>({x:round(p.x+d.x),y:round(p.y+d.y)});
+const bounds=(s:PlacedSection)=>placedBounds({...s,label_padding:undefined});
+const rectangle=(a:Point,b:Point)=>({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(a.x-b.x),height:Math.abs(a.y-b.y)});
 type ServerBuild=Resolved&{previews?:Record<string,string>};
 const terminalKey=(p:Terminal)=>p.instance_id+'::'+p.number;
 
 export default function SchematicEditor({library,libraryLoaded,onNotify,active=true}:Props){
- const [schematic,setSchematic]=useState<Schematic>(()=>emptySchematic());const [resolved,setResolved]=useState<ServerBuild>();const [busy,setBusy]=useState(false);const [dirty,setDirty]=useState(false);const [sheetId,setSheetId]=useState('sheet_1');const [zoom,setZoom]=useState(.8);const [grid,setGrid]=useState(true);const [snapEnabled,setSnapEnabled]=useState(true);const [selection,setSelection]=useState('');const [routeId,setRouteId]=useState('');const [routePoint,setRoutePoint]=useState(1);const [issues,setIssues]=useState<Issue[]>([]);const [showIssues,setShowIssues]=useState(true);const [metadata,setMetadata]=useState(false);const [addDialog,setAddDialog]=useState(false);const [addCode,setAddCode]=useState('');const [addVariant,setAddVariant]=useState('');const [addValue,setAddValue]=useState('');const [addTag,setAddTag]=useState('');const [netDialog,setNetDialog]=useState(false);const [netDraft,setNetDraft]=useState<Net>({id:'',name:'',render:'wire',pins:[]});const [editingNet,setEditingNet]=useState<string>();const [netSearch,setNetSearch]=useState('');const [historyCount,setHistoryCount]=useState(0);const [futureCount,setFutureCount]=useState(0);const [hoverPoint,setHoverPoint]=useState<Point>();const [drag,setDrag]=useState<Drag>();const [dragPoint,setDragPoint]=useState<Point>();const [outline,setOutline]=useState(true);
+ const [schematic,setSchematic]=useState<Schematic>(()=>emptySchematic());const [resolved,setResolved]=useState<ServerBuild>();const [busy,setBusy]=useState(false);const [dirty,setDirty]=useState(false);const [sheetId,setSheetId]=useState('sheet_1');const [zoom,setZoom]=useState(.8);const [grid,setGrid]=useState(true);const [snapEnabled,setSnapEnabled]=useState(true);const [selection,setSelectedKeys]=useState<string[]>([]);const setSelection=(key:string)=>setSelectedKeys(key?[key]:[]);const [routeId,setRouteId]=useState('');const [routePoint,setRoutePoint]=useState(1);const [issues,setIssues]=useState<Issue[]>([]);const [showIssues,setShowIssues]=useState(true);const [metadata,setMetadata]=useState(false);const [addDialog,setAddDialog]=useState(false);const [addCode,setAddCode]=useState('');const [addVariant,setAddVariant]=useState('');const [addValue,setAddValue]=useState('');const [addTag,setAddTag]=useState('');const [netDialog,setNetDialog]=useState(false);const [netDraft,setNetDraft]=useState<Net>({id:'',name:'',render:'wire',pins:[]});const [editingNet,setEditingNet]=useState<string>();const [netSearch,setNetSearch]=useState('');const [historyCount,setHistoryCount]=useState(0);const [futureCount,setFutureCount]=useState(0);const [hoverPoint,setHoverPoint]=useState<Point>();const [drag,setDrag]=useState<Drag>();const [dragPoint,setDragPoint]=useState<Point>();const [outline,setOutline]=useState(true);
  const [settingsOpen,setSettingsOpen]=useState(false);
  const [settingsDraft,setSettingsDraft]=useState(()=>routingSettings(schematic.layout));
  const [clearanceText,setClearanceText]=useState('');
@@ -33,7 +37,7 @@ export default function SchematicEditor({library,libraryLoaded,onNotify,active=t
  const [pendingSection,setPendingSection]=useState<SectionPreview>();
  const [pendingWire,setPendingWire]=useState<WireRoute>();
  const buildRequest=useRef<AbortController>(undefined);
- const history=useRef<Schematic[]>([]);const future=useRef<Schematic[]>([]);const current=useRef(schematic);const viewport=useRef<HTMLDivElement>(null);const sheetEl=useRef<HTMLDivElement>(null);const space=useRef(false);
+ const history=useRef<Schematic[]>([]);const future=useRef<Schematic[]>([]);const current=useRef(schematic);const viewport=useRef<HTMLDivElement>(null);const sheetEl=useRef<HTMLDivElement>(null);const space=useRef<{at:number;panned:boolean}|undefined>(undefined);
  const doBuild=useCallback(async(value:Schematic,options?:{reset?:boolean;reflow?:boolean})=>{
   buildRequest.current?.abort();
   const request=new AbortController();buildRequest.current=request;
@@ -49,7 +53,7 @@ export default function SchematicEditor({library,libraryLoaded,onNotify,active=t
    setSheetId(prev=>r.schematic.sheets.some(s=>s.id===prev)?prev:r.schematic.sheets[0]?.id??'sheet_1');
    return true;
   } catch(e) {
-   if(!request.signal.aborted){setIssues([{severity:'error',code:'BUILD',message:String(e)}]);onNotify(String(e));}
+   if(!request.signal.aborted){setPendingSection(undefined);setPendingWire(undefined);setIssues([{severity:'error',code:'BUILD',message:String(e)}]);onNotify(String(e));}
    return false;
   } finally {if(!request.signal.aborted)setBusy(false);}
  },[library,onNotify]);
@@ -60,17 +64,81 @@ export default function SchematicEditor({library,libraryLoaded,onNotify,active=t
  function undo(){const v=history.current.pop();if(!v)return;future.current.push(clone(current.current));setHistoryCount(history.current.length);setFutureCount(future.current.length);void commit(v,false);}
  function redo(){const v=future.current.pop();if(!v)return;history.current.push(clone(current.current));setHistoryCount(history.current.length);setFutureCount(future.current.length);void commit(v,false);}
  function saveJson(){download((schematic.document.designation||'schematic')+'.json',JSON.stringify(current.current,null,2));setDirty(false);onNotify('JSON скачан. Ручные позиции и маршруты сохранены.');}
- useEffect(()=>{if(!active)return;const down=(e:KeyboardEvent)=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test((e.target as Element).tagName))space.current=true;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveJson();}if(/INPUT|TEXTAREA|SELECT/.test((e.target as Element).tagName))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}};const up=(e:KeyboardEvent)=>{if(e.code==='Space')space.current=false;};window.addEventListener('keydown',down);window.addEventListener('keyup',up);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);};});
- const selected=resolved?.sections.find(s=>s.key===selection);const selectionBox=selected?placedBounds({...selected,label_padding:undefined},2):undefined;const selectedRoute=resolved?.routes.find(r=>r.id===routeId);const currentSheet=schematic.sheets.find(s=>s.id===sheetId);const allErrors=issues.filter(i=>i.severity==='error');
+ useEffect(()=>{
+  if(!active)return;
+  const isEditing=(e:KeyboardEvent)=>e.target instanceof Element&&!!e.target.closest('input,textarea,select,[contenteditable],[role="combobox"],[role="dialog"]');
+  const down=(e:KeyboardEvent)=>{
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveJson();}
+   if(isEditing(e))return;
+   if(e.code==='Space'){
+    e.preventDefault();if(!e.repeat&&!drag)space.current={at:performance.now(),panned:false};
+   }
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(!busy&&!drag)(e.shiftKey?redo:undo)();}
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();if(!busy&&!drag)redo();}
+  };
+  const clear=()=>{space.current=undefined;};
+  const up=(e:KeyboardEvent)=>{
+   if(e.code!=='Space')return;
+   const press=space.current;clear();
+   if(press&&!press.panned&&!isEditing(e)&&!busy&&!drag&&performance.now()-press.at<400)rotateSelected();
+  };
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);
+  return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);};
+ });
+ const selectedSections=resolved?.sections.filter(s=>s.sheet_id===sheetId&&selection.includes(s.key))??[];
+ const selected=selectedSections.length===1?selectedSections[0]:undefined;
+ const selectedRoute=resolved?.routes.find(r=>r.id===routeId);const currentSheet=schematic.sheets.find(s=>s.id===sheetId);const allErrors=issues.filter(i=>i.severity==='error');
+ function applySections(positions:Map<string,PlacedSection>,delta?:Point){
+  if(busy||!resolved||!positions.size)return;
+  change(s=>{
+   for(const placed of positions.values()){
+    const instance=s.components.find(c=>c.id===placed.instance.id)!;
+    const placement=instance.sections[placed.section.section_id];
+    instance.sections[placed.section.section_id]={...placement,position:placed.position,rotation:placed.rotation,relative:false,locked:true,sheet_id:sheetId};
+    delete instance.sections[placed.section.section_id].autoRotation;
+   }
+   retainMovedRoutes(s,resolved,positions,sheetId,delta);
+  });
+ }
+ function rotateSelected(sections=selectedSections){
+  const positions=new Map<string,PlacedSection>();
+  for(const section of sections){
+   const def=library.find(d=>d.component_code===section.instance.component_code);
+   if(!def||isRotationLocked(def,section.section))continue;
+   const next={...section,rotation:(section.rotation+90)%360};
+   const a=placedBodyBounds(section),b=placedBodyBounds(next);
+   if(a&&b)next.position=offset(section.position,{x:(a.x+a.right-b.x-b.right)/2,y:(a.y+a.bottom-b.y-b.bottom)/2});
+   positions.set(section.key,next);
+  }
+  applySections(positions);
+ }
  function point(e:{clientX:number;clientY:number}):Point{const rect=sheetEl.current!.getBoundingClientRect();return{x:(e.clientX-rect.left)/rect.width*420,y:(e.clientY-rect.top)/rect.height*297};}
- function pointerDown(e:React.PointerEvent){if(e.button===1||(space.current&&e.button===0)){e.preventDefault();if(!viewport.current)return;setDrag({kind:'pan',x:e.clientX,y:e.clientY,left:viewport.current.scrollLeft,top:viewport.current.scrollTop});sheetEl.current?.setPointerCapture(e.pointerId);return;}if(e.button!==0||busy||pendingSection||pendingWire)return;const target=e.target as Element;const pin=target.closest('[data-pin-number]');if(pin){const number=pin.getAttribute('data-pin-number');const instance_id=pin.getAttribute('data-instance-id')??pin.closest('[data-instance-id]')?.getAttribute('data-instance-id');if(number&&instance_id){const net=schematic.nets.find(n=>n.pins.some(p=>p.instance_id===instance_id&&p.number===number));openNet(net,{instance_id,number});e.stopPropagation();return;}}
- const section=target.closest('[data-section-key]');if(section&&resolved){const key=section.getAttribute('data-section-key')!;const placed=resolved.sections.find(s=>s.key===key);if(placed){setSelection(key);setRouteId('');setDrag({kind:'section',section:placed,start:point(e),original:placed.position});sheetEl.current?.setPointerCapture(e.pointerId);return;}}
- const route=pickWire(target);if(route){
+ function pointerDown(e:React.PointerEvent){if(e.button===1||(space.current&&e.button===0)){e.preventDefault();if(space.current)space.current.panned=true;if(!viewport.current)return;setDrag({kind:'pan',x:e.clientX,y:e.clientY,left:viewport.current.scrollLeft,top:viewport.current.scrollTop});sheetEl.current?.setPointerCapture(e.pointerId);return;}if(e.button!==0||busy||pendingSection||pendingWire)return;const target=e.target as Element;
+ if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+ const labelIndex=target.closest('[data-editor-label]')?.getAttribute('data-editor-label');
+ const label=labelIndex==null?undefined:sheetLabels[Number(labelIndex)];
+ if(label?.pin){
+  e.preventDefault();setDrag({kind:'label',label,start:point(e)});sheetEl.current?.setPointerCapture(e.pointerId);return;
+ }
+ const multi=e.ctrlKey||e.metaKey;
+ const pin=!multi&&target.closest('[data-pin-number]');if(pin){const number=pin.getAttribute('data-pin-number');const instance_id=pin.getAttribute('data-instance-id')??pin.closest('[data-instance-id]')?.getAttribute('data-instance-id');if(number&&instance_id){const net=schematic.nets.find(n=>n.pins.some(p=>p.instance_id===instance_id&&p.number===number));openNet(net,{instance_id,number});e.stopPropagation();return;}}
+ const section=target.closest('[data-section-key]');
+ const placed=resolved?.sections.find(s=>s.sheet_id===sheetId&&s.key===section?.getAttribute('data-section-key'));
+ if(placed){
+  e.preventDefault();setRouteId('');
+  if(multi){
+   setSelectedKeys(selection.includes(placed.key)?selection.filter(k=>k!==placed.key):[...selection,placed.key]);return;
+  }
+  const sections=selection.includes(placed.key)?selectedSections:[placed];
+  setSelectedKeys(sections.map(s=>s.key));
+  setDrag({kind:'section',sections,start:point(e)});sheetEl.current?.setPointerCapture(e.pointerId);return;
+ }
+ const route=multi?undefined:pickWire(target);if(route){
   const start=point(e),vertex=pickVertex(route,start,target),index=vertex??nearestWireSegment(route.points,start);
   setRouteId(route.id);setRoutePoint(vertex??1);setSelection('');
   if(index>=0)setDrag({kind:'route',route,edit:vertex===undefined?'segment':'vertex',index,start});
   return;
- }setSelection('');setRouteId('');}
+ }e.preventDefault();setRouteId('');setDrag({kind:'box',start:point(e),add:multi});sheetEl.current?.setPointerCapture(e.pointerId);}
  function pickWire(target:Element){const key=target.closest('[data-edit-wire],[data-route-id]');const id=key?.getAttribute('data-edit-wire')??key?.getAttribute('data-route-id');return resolved?.routes.find(r=>r.id===id&&!r.id.startsWith('label_')&&r.sheet_id===sheetId);}
  function pickVertex(route:WireRoute,p:Point,target:Element){
   const explicit=target.closest('[data-wire-vertex]')?.getAttribute('data-wire-vertex');
@@ -99,12 +167,54 @@ export default function SchematicEditor({library,libraryLoaded,onNotify,active=t
   const segment=nearestWireSegment(route.points,p);
   editRoute(route,r=>{r.points=insertWireVertex(r.points,segment,{x:snap(p.x,snapEnabled),y:snap(p.y,snapEnabled)});});
  }
- function pointerMove(e:React.PointerEvent){if(!sheetEl.current)return;const p=point(e);setHoverPoint(p);if(!drag)return;if(drag.kind==='pan'){if(viewport.current){viewport.current.scrollLeft=drag.left-(e.clientX-drag.x);viewport.current.scrollTop=drag.top-(e.clientY-drag.y);}return;}if(drag.kind==='route'){
+ function pointerMove(e:React.PointerEvent){
+  if(!sheetEl.current)return;
+  const p=point(e);setHoverPoint(p);
+  if(!drag)return;
+  if(drag.kind==='pan'){
+   if(viewport.current){viewport.current.scrollLeft=drag.left-(e.clientX-drag.x);viewport.current.scrollTop=drag.top-(e.clientY-drag.y);}
+   return;
+  }
   if(!dragPoint&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)*sheetEl.current.clientWidth/420<3)return;
   if(!sheetEl.current.hasPointerCapture(e.pointerId))sheetEl.current.setPointerCapture(e.pointerId);
-  setDragPoint(p);return;
- }const q={x:snap(p.x,snapEnabled),y:snap(p.y,snapEnabled)};if(drag.kind==='section'){const next={x:snap(drag.original.x+p.x-drag.start.x,snapEnabled),y:snap(drag.original.y+p.y-drag.start.y,snapEnabled)};setDragPoint(next);}else setDragPoint(q);}
- function pointerUp(e:React.PointerEvent){if(!drag)return;if(sheetEl.current?.hasPointerCapture(e.pointerId))sheetEl.current.releasePointerCapture(e.pointerId);const p=dragPoint;setDrag(undefined);setDragPoint(undefined);if(drag.kind==='section'){if(p&&(Math.abs(p.x-drag.original.x)>.01||Math.abs(p.y-drag.original.y)>.01)){setPendingSection({key:drag.section.key,sheetId,original:drag.original,position:p});change(s=>{const instance=s.components.find(c=>c.id===drag.section.instance.id)!;instance.sections[drag.section.section.section_id]={...instance.sections[drag.section.section.section_id],position:p,relative:false,locked:true,sheet_id:sheetId};});}}else if(drag.kind==='route'&&p){editRoute(drag.route,r=>{r.points=wireMove(drag,p);});}else if(drag.kind==='label'&&p&&!busy){change(s=>{s.layout.labels??=[];s.layout.labels=s.layout.labels.filter(l=>!(l.net_id===drag.net_id&&l.peerSheet===drag.peerSheet&&terminalKey(l)===terminalKey(drag.pin)));s.layout.labels.push({net_id:drag.net_id,...(drag.peerSheet?{peerSheet:drag.peerSheet}:{}),...drag.pin,position:p,locked:true});});}}
+  setDragPoint(p);
+ }
+ function deltaFor(start:Point,p:Point):Point{
+  return{x:snap(p.x-start.x,snapEnabled),y:snap(p.y-start.y,snapEnabled)};
+ }
+ function pointerUp(e:React.PointerEvent){
+  if(!drag)return;
+  if(sheetEl.current?.hasPointerCapture(e.pointerId))sheetEl.current.releasePointerCapture(e.pointerId);
+  const p=dragPoint?point(e):undefined;setDrag(undefined);setDragPoint(undefined);
+  if(drag.kind==='box'){
+   const keys=new Set(drag.add?selection:[]);
+   if(p){
+    const box=rectangle(drag.start,p);
+    for(const section of resolved?.sections??[]){
+     if(section.sheet_id!==sheetId)continue;
+     const b=bounds(section);
+     if(b.right>=box.x&&b.x<=box.x+box.width&&b.bottom>=box.y&&b.y<=box.y+box.height)keys.add(section.key);
+    }
+   }
+   setSelectedKeys([...keys]);
+  }else if(drag.kind==='section'&&p){
+   const delta=deltaFor(drag.start,p);
+   if(!delta.x&&!delta.y)return;
+   setPendingSection({keys:drag.sections.map(s=>s.key),sheetId,delta});
+   applySections(new Map(drag.sections.map(s=>[s.key,{...s,position:offset(s.position,delta)}])),delta);
+  }else if(drag.kind==='route'&&p){
+   editRoute(drag.route,r=>{r.points=wireMove(drag,p);});
+  }else if(drag.kind==='label'&&p&&!busy){
+   const {label}=drag;
+   const pin=label.pin!;
+   const delta=deltaFor(drag.start,p);
+   if(!delta.x&&!delta.y)return;
+   change(s=>{
+    s.layout.labels=(s.layout.labels??[]).filter(l=>!(l.net_id===label.net_id&&l.peerSheet===label.peerSheet&&terminalKey(l)===terminalKey(pin)));
+    s.layout.labels.push({net_id:label.net_id,...(label.peerSheet?{peerSheet:label.peerSheet}:{}),...pin,position:offset(label.point,delta),locked:true});
+   });
+  }
+ }
  function editRoute(route:WireRoute,fn:(r:WireRoute)=>void){
   if(busy||!resolved)return;
   const changed=clone(route);fn(changed);
@@ -127,17 +237,28 @@ export default function SchematicEditor({library,libraryLoaded,onNotify,active=t
  async function saveSvg(currentOnly=false){if(!resolved)return;try{if(allErrors.length){onNotify('Исправьте ошибки перед экспортом.');return;}const result=await exportSheets(resolved,{textMode:outline?'outline':'editable',...(currentOnly?{sheetId}:{})});download(result.name,result.bytes,result.mime);onNotify('Экспорт готов. При печати выберите А3, масштаб 100%, без подгонки.');}catch(e){onNotify(String(e));}}
  const svg=resolved?.previews?.[sheetId]??'';
  const svgContent=useMemo(()=>({__html:svg}),[svg]);
- const moving=drag?.kind==='section'?{key:drag.section.key,sheetId:drag.section.sheet_id,original:drag.original,position:dragPoint??drag.original}:pendingSection;
- const movingKey=moving?.key, movingX=moving?moving.position.x-moving.original.x:0, movingY=moving?moving.position.y-moving.original.y:0;
- const hideWiring=!!moving&&moving.sheetId===sheetId;
+ const moving=drag?.kind==='section'&&dragPoint?{keys:drag.sections.map(s=>s.key),sheetId,delta:deltaFor(drag.start,dragPoint)}:pendingSection;
+ const hideWiring=!!moving&&moving.sheetId===sheetId&&(!!moving.delta.x||!!moving.delta.y);
  useLayoutEffect(()=>{
-  if(!hideWiring||!movingKey)return;
-  const el=sheetEl.current?.querySelector(`[data-section-key="${CSS.escape(movingKey)}"]`);
+  if(!hideWiring||!moving)return;
+  const originals=moving.keys.flatMap(key=>{
+   const el=sheetEl.current?.querySelector(`[data-section-key="${CSS.escape(key)}"]`);
+   if(!el)return [];
+   const original=el.getAttribute('transform')??'';
+   el.setAttribute('transform',`translate(${moving.delta.x} ${moving.delta.y}) ${original}`);
+   return [{el,original}];
+  });
+  return()=>originals.forEach(({el,original})=>el.setAttribute('transform',original));
+ },[svgContent,hideWiring,moving]);
+ const sheetLabels=resolved?.labels.filter(l=>l.sheet_id===sheetId&&!l.unpaired)??[];
+ const labelDrag=drag?.kind==='label'&&dragPoint?{index:sheetLabels.indexOf(drag.label),delta:deltaFor(drag.start,dragPoint)}:undefined;
+ useLayoutEffect(()=>{
+  if(!labelDrag)return;
+  const el=sheetEl.current?.querySelector(`g[data-editor-label="${labelDrag.index}"]`);
   if(!el)return;
-  const original=el.getAttribute('transform')??'';
-  el.setAttribute('transform',`translate(${movingX} ${movingY}) ${original}`);
-  return()=>el.setAttribute('transform',original);
- },[svgContent,hideWiring,movingKey,movingX,movingY]);
+  el.setAttribute('transform',`translate(${labelDrag.delta.x} ${labelDrag.delta.y})`);
+  return()=>el.removeAttribute('transform');
+ },[svgContent,labelDrag]);
  const wirePreview=drag?.kind==='route'&&dragPoint?{...drag.route,points:wireMove(drag,dragPoint)}:pendingWire;
  const previewId=wirePreview?.sheet_id===sheetId?wirePreview.id:undefined;
  useLayoutEffect(()=>{
@@ -150,11 +271,14 @@ export default function SchematicEditor({library,libraryLoaded,onNotify,active=t
  const activeDef=library.find(c=>c.component_code===addCode);
  return <><div className="toolbar"><Button variant="contained" component="label" disabled={!libraryLoaded}>↑ Открыть JSON<input type="file" hidden accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];if(file)void importSchematic(file);e.target.value='';}}/></Button><Button variant="outlined" onClick={saveJson}>↓ JSON{dirty?' •':''}</Button><Button variant="outlined" onClick={()=>void saveSvg(false)} disabled={busy||hideWiring||!resolved||!!allErrors.length}>↓ {schematic.sheets.length>1?'ZIP листов':'SVG А3'}</Button>{schematic.sheets.length>1&&<Button variant="outlined" onClick={()=>void saveSvg(true)} disabled={busy||hideWiring||!resolved||!!allErrors.length}>↓ SVG листа</Button>}<Tooltip title="Контуры шрифта для печати или редактируемый текст со встроенным шрифтом"><FormControlLabel control={<Checkbox size="small" checked={outline} onChange={e=>setOutline(e.target.checked)}/>} label={<span style={{fontSize:11}}>Контуры</span>}/></Tooltip><Divider orientation="vertical" flexItem/><Button disabled={!historyCount||busy} onClick={undo} title="Ctrl+Z">↶</Button><Button disabled={!futureCount||busy} onClick={redo} title="Ctrl+Shift+Z">↷</Button><span className="spacer"/><Button onClick={()=>setMetadata(true)}>Реквизиты</Button><Button variant="outlined" disabled={busy} onClick={openSettings}>Настройки построения</Button><Button variant="outlined" disabled={busy} onClick={()=>void commit(clone(current.current),true,{reflow:true})}>{busy?'Компоновка…':'Перестроить свободные'}</Button><Button color="warning" disabled={busy} onClick={()=>{if(window.confirm('Снять фиксацию всех позиций и ручных маршрутов и заново разместить схему?'))void commit(clone(current.current),true,{reset:true});}}>Сбросить раскладку</Button></div>
  <div className="editor-layout"><aside className="panel"><div className="panel-title">Листы документа</div>{schematic.sheets.map((s,index)=><button className={'sheet-choice '+(s.id===sheetId?'active':'')} key={s.id} onClick={()=>{setSheetId(s.id);setSelection('');setRouteId('');}}><div className="sheet-mini"/><strong>Лист {index+1}</strong><span className="muted" style={{fontSize:10}}>{s.title||'А3 · 420 × 297 мм'}</span><div style={{fontSize:10,marginTop:6}}>{resolved?.sections.filter(x=>x.sheet_id===s.id).length??0} секций</div></button>)}<Button fullWidth onClick={()=>{const next=id('sheet');change(s=>s.sheets.push({id:next}));setSheetId(next);}}>+ Лист</Button><Divider sx={{my:2}}/><div className="panel-title">Элементы</div><Button variant="contained" fullWidth disabled={!library.length} onClick={()=>{const d=library[0];setAddCode(d.component_code);setAddVariant(d.variants[0].variant_code);setAddValue('');setAddTag('');setAddDialog(true);}}>+ Компонент</Button><Button fullWidth sx={{mt:1}} onClick={()=>openNet()}>+ Электрическая цепь</Button><Button fullWidth sx={{mt:.5,fontSize:11}} onClick={async()=>{if(dirty&&!window.confirm('Открыть демонстрационную схему вместо текущей?'))return;try{const r=await fetch('/api/examples/demo.json');if(!r.ok)throw new Error('Пример не найден.');const v=await r.json();if(await doBuild(v))setDirty(false);}catch(e){onNotify(String(e));}}}>Открыть пример</Button><Divider sx={{my:2}}/><div className="panel-title">Цепи · {schematic.nets.length}</div>{schematic.nets.map(n=><Button key={n.id} size="small" fullWidth sx={{justifyContent:'flex-start',fontSize:11,wordBreak:'break-all'}} onClick={()=>openNet(n)}>{n.name||n.id} <span className="muted" style={{marginLeft:5}}>({n.pins.length})</span></Button>)}</aside>
- <section className="canvas-zone" ref={viewport} onWheel={e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(z=>Math.min(2.5,Math.max(.25,z*(e.deltaY>0?.9:1.1))));}}}><div style={{position:'sticky',left:14,top:12,zIndex:2,width:'fit-content',display:'flex',alignItems:'center',gap:5,background:'var(--surface)',border:'1px solid var(--border)',padding:'4px 7px',borderRadius:20,margin:'10px 0 -42px 12px'}}><Button onClick={()=>setZoom(z=>Math.max(.25,z-.1))} style={{minWidth:28}}>−</Button><span style={{fontSize:11,width:40,textAlign:'center'}}>{Math.round(zoom*100)}%</span><Button onClick={()=>setZoom(z=>Math.min(2.5,z+.1))} style={{minWidth:28}}>+</Button><Button onClick={()=>{if(viewport.current)setZoom(Math.max(.25,(viewport.current.clientWidth-70)/1050));}} style={{fontSize:11}}>Вписать</Button><Tooltip title="Привязка к шагу 1,25 мм"><FormControlLabel sx={{m:0}} control={<Checkbox size="small" checked={snapEnabled} onChange={e=>setSnapEnabled(e.target.checked)}/>} label={<span style={{fontSize:10}}>Привязка</span>}/></Tooltip><Button onClick={()=>setGrid(!grid)} style={{minWidth:35,color:grid?'var(--primary)':'var(--muted)'}} title="Сетка">▦</Button></div><div className="canvas-mat"><div ref={sheetEl} className="sheet-wrap" style={{width:1050*zoom,height:742.5*zoom,touchAction:'auto'}} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onDoubleClick={wireDoubleClick} onPointerCancel={()=>{setDrag(undefined);setDragPoint(undefined);}}><div className={'sheet-svg'+(hideWiring?' wires-pending':'')} style={{width:'100%',height:'100%'}} dangerouslySetInnerHTML={svgContent}/>{!resolved&&<div className="empty-state">{busy?'Готовим чертёж…':!libraryLoaded?'Подключение к библиотеке…':'Загрузите JSON или добавьте компонент.'}</div>}<svg className="overlay" viewBox="0 0 420 297"><defs><pattern id="editor-grid" width="2.5" height="2.5" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".16" fill="#748c7c" opacity=".5"/></pattern></defs>{grid&&<rect width="420" height="297" fill="url(#editor-grid)"/>}{selected&&<rect x={selectionBox!.x+(selection===movingKey?movingX:0)} y={selectionBox!.y+(selection===movingKey?movingY:0)} width={selectionBox!.right-selectionBox!.x} height={selectionBox!.bottom-selectionBox!.y} fill="none" stroke="#287951" strokeWidth=".6" strokeDasharray="2 1"/>}{!hideWiring&&selectedRoute&&selectedRoute.sheet_id===sheetId&&<>
+ <section className="canvas-zone" ref={viewport} onWheel={e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(z=>Math.min(2.5,Math.max(.25,z*(e.deltaY>0?.9:1.1))));}}}><div style={{position:'sticky',left:14,top:12,zIndex:2,width:'fit-content',display:'flex',alignItems:'center',gap:5,background:'var(--surface)',border:'1px solid var(--border)',padding:'4px 7px',borderRadius:20,margin:'10px 0 -42px 12px'}}><Button onClick={()=>setZoom(z=>Math.max(.25,z-.1))} style={{minWidth:28}}>−</Button><span style={{fontSize:11,width:40,textAlign:'center'}}>{Math.round(zoom*100)}%</span><Button onClick={()=>setZoom(z=>Math.min(2.5,z+.1))} style={{minWidth:28}}>+</Button><Button onClick={()=>{if(viewport.current)setZoom(Math.max(.25,(viewport.current.clientWidth-70)/1050));}} style={{fontSize:11}}>Вписать</Button><Tooltip title="Привязка к шагу 1,25 мм"><FormControlLabel sx={{m:0}} control={<Checkbox size="small" checked={snapEnabled} onChange={e=>setSnapEnabled(e.target.checked)}/>} label={<span style={{fontSize:10}}>Привязка</span>}/></Tooltip><Button onClick={()=>setGrid(!grid)} style={{minWidth:35,color:grid?'var(--primary)':'var(--muted)'}} title="Сетка">▦</Button></div><div className="canvas-mat"><div ref={sheetEl} className="sheet-wrap" style={{width:1050*zoom,height:742.5*zoom,touchAction:'auto'}} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onDoubleClick={wireDoubleClick} onPointerCancel={()=>{setDrag(undefined);setDragPoint(undefined);}}><div className={'sheet-svg'+(hideWiring?' wires-pending':'')} style={{width:'100%',height:'100%'}} dangerouslySetInnerHTML={svgContent}/>{!resolved&&<div className="empty-state">{busy?'Готовим чертёж…':!libraryLoaded?'Подключение к библиотеке…':'Загрузите JSON или добавьте компонент.'}</div>}<svg className="overlay" viewBox="0 0 420 297"><defs><pattern id="editor-grid" width="2.5" height="2.5" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r=".16" fill="#748c7c" opacity=".5"/></pattern></defs>{grid&&<rect width="420" height="297" fill="url(#editor-grid)"/>}{selectedSections.map(section=>{
+  const b=bounds(section),delta=moving?.keys.includes(section.key)?moving.delta:{x:0,y:0};
+  return <rect key={section.key} data-selected-section={section.key} x={b.x+delta.x-2} y={b.y+delta.y-2} width={b.right-b.x+4} height={b.bottom-b.y+4} fill="none" stroke="#287951" strokeWidth=".6" strokeDasharray="2 1"/>;
+ })}{drag?.kind==='box'&&dragPoint&&<rect {...rectangle(drag.start,dragPoint)} fill="#287951" fillOpacity=".08" stroke="#287951" strokeWidth=".45"/>}{!hideWiring&&selectedRoute&&selectedRoute.sheet_id===sheetId&&<>
  <polyline points={selectedPoints.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#34845c" strokeWidth={SHEET_WIRE_STROKE} opacity=".8" data-wire-preview={previewId||undefined}/>
  {!busy&&!(drag?.kind==='route'&&dragPoint)&&selectedPoints.map((p,i)=>i>0&&i<selectedPoints.length-1?<rect className="handle wire-vertex" key={i} data-edit-wire={selectedRoute.id} data-wire-vertex={i} x={p.x-1.2} y={p.y-1.2} width="2.4" height="2.4" fill={i===routePoint?'#1a6843':'white'} stroke="#1a6843" strokeWidth=".4"/>:null)}
- </>}{!busy&&!hideWiring&&resolved?.labels.filter(l=>l.sheet_id===sheetId&&l.pin&&!l.unpaired).map((l,i)=><circle key={i} className="handle" cx={l.point.x} cy={l.point.y} r="1.3" fill="#fff" fillOpacity=".1" stroke="#62997b" strokeWidth=".3" onPointerDown={e=>{e.stopPropagation();setDrag({kind:'label',net_id:l.net_id,peerSheet:l.peerSheet,pin:l.pin!,start:point(e)});sheetEl.current?.setPointerCapture(e.pointerId);}}/>)}</svg></div></div></section>
- <aside className="panel inspector"><div className="panel-title">Свойства</div>{selected?<SectionInspector key={selected.key} selected={selected} sheets={schematic.sheets} library={library} reservedDesignators={schematic.components.filter(c=>c.id!==selected.instance.id).map(c=>c.designator??'')} onChange={fn=>change(s=>{const c=s.components.find(c=>c.id===selected.instance.id)!;fn(c.sections[selected.section.section_id],c);})} onDelete={()=>{if(window.confirm(`Удалить физический компонент ${selected.instance.designator??selected.instance.id} со всеми секциями и его контактами в цепях?`)){change(s=>{const affected=new Set(s.nets.filter(n=>n.pins.some(p=>p.instance_id===selected.instance.id)).map(n=>n.id));s.components=s.components.filter(c=>c.id!==selected.instance.id);s.nets=s.nets.map(n=>({...n,pins:n.pins.filter(p=>p.instance_id!==selected.instance.id)})).filter(n=>n.pins.length);s.layout.routes=s.layout.routes.filter(r=>!affected.has(r.net_id));s.layout.labels=(s.layout.labels??[]).filter(l=>l.instance_id!==selected.instance.id&&s.nets.some(n=>n.id===l.net_id));});setSelection('');}}} onConnect={p=>openNet(schematic.nets.find(n=>n.pins.some(t=>terminalKey(t)===terminalKey(p))),p)}/>:selectedRoute?<div className="stack"><Chip label="Ручной маршрут"/><strong>{schematic.nets.find(n=>n.id===selectedRoute.net_id)?.name||selectedRoute.net_id}</strong>{selectedRoute.points.length>2&&<><TextField select label="Точка перегиба" value={Math.min(routePoint,selectedRoute.points.length-2)} onChange={e=>setRoutePoint(Number(e.target.value))}>{selectedRoute.points.slice(1,-1).map((p,i)=><MenuItem key={i} value={i+1}>{i+1}: {p.x.toFixed(3)}, {p.y.toFixed(3)}</MenuItem>)}</TextField>{selectedRoute.points[Math.min(routePoint,selectedRoute.points.length-2)]&&<div className="inline-row"><TextField type="number" label="X, мм" value={selectedRoute.points[Math.min(routePoint,selectedRoute.points.length-2)].x} onChange={e=>{const v=Number(e.target.value);editRoute(selectedRoute,r=>{r.points=moveWireVertex(r.points,Math.min(routePoint,r.points.length-2),{...r.points[Math.min(routePoint,selectedRoute.points.length-2)],x:v});});}}/><TextField type="number" label="Y, мм" value={selectedRoute.points[Math.min(routePoint,selectedRoute.points.length-2)].y} onChange={e=>{const v=Number(e.target.value);editRoute(selectedRoute,r=>{r.points=moveWireVertex(r.points,Math.min(routePoint,r.points.length-2),{...r.points[Math.min(routePoint,selectedRoute.points.length-2)],y:v});});}}/></div>}</>}<Button variant="outlined" onClick={()=>{const at=Math.min(routePoint,selectedRoute.points.length-1);editRoute(selectedRoute,r=>{const a=r.points[at-1],b=r.points[at];r.points=insertWireVertex(r.points,at-1,{x:(a.x+b.x)/2,y:(a.y+b.y)/2});});}}>+ Точка перегиба</Button><Button disabled={selectedRoute.points.length<=2} onClick={()=>editRoute(selectedRoute,r=>{r.points=removeWireVertex(r.points,Math.min(routePoint,r.points.length-2));})}>Удалить точку</Button><Button onClick={()=>change(s=>{s.layout.routes=s.layout.routes.filter(r=>!(r.net_id===selectedRoute.net_id&&r.sheet_id===selectedRoute.sheet_id));})}>Снять фиксацию маршрута</Button><Alert severity="info" sx={{fontSize:11}}>Потяните участок поперёк провода или возьмитесь за квадрат на углу. Двойной клик по проводу добавит точку, по точке — удалит её.</Alert></div>:<><div style={{width:44,height:44,borderRadius:14,background:'var(--accent)',display:'grid',placeItems:'center',fontSize:25,marginBottom:16}}>⌁</div><h3 style={{fontSize:16,margin:'0 0 8px'}}>Чертёж А3</h3><p className="muted" style={{fontSize:12,lineHeight:1.7}}>Выберите секцию, провод или вывод на листе. Перетаскивание фиксирует положение в JSON.</p><Divider sx={{my:2}}/><div className="stack"><TextField label="Название листа" value={currentSheet?.title??''} onChange={e=>change(s=>{s.sheets.find(x=>x.id===sheetId)!.title=e.target.value;})}/><Button color="error" disabled={schematic.sheets.length<=1} onClick={()=>{if(resolved?.sections.some(s=>s.sheet_id===sheetId)){onNotify('Сначала перенесите все секции на другие листы.');return;}change(s=>{s.sheets=s.sheets.filter(x=>x.id!==sheetId);if(s.layout.labels)s.layout.labels=s.layout.labels.filter(l=>l.peerSheet!==sheetId);s.layout.routes=s.layout.routes.filter(r=>r.sheet_id!==sheetId);});}}>Удалить пустой лист</Button><TextField label="Маршруты листа" select disabled={busy} value={routeId} onChange={e=>{setRouteId(e.target.value);setSelection('');}}><MenuItem value="">Выберите провод</MenuItem>{resolved?.routes.filter(r=>r.sheet_id===sheetId&&!r.id.startsWith('label_')).map(r=><MenuItem key={r.id} value={r.id}>{schematic.nets.find(n=>n.id===r.net_id)?.name||r.net_id} · {r.points.length} точек</MenuItem>)}</TextField><Button onClick={()=>{if(window.confirm('Заново назначить все позиционные обозначения по расположению на листах?'))change(s=>renumberByPosition(s));}}>Перенумеровать элементы</Button><Button color="warning" onClick={()=>{if(!dirty||window.confirm('Очистить текущую схему? Нескачанные изменения будут потеряны.')){void commit(emptySchematic());setSelection('');}}}>Новый документ</Button></div><Divider sx={{my:2}}/><p className="muted" style={{fontSize:11,lineHeight:1.8}}><span className="keyboard-key">Пробел + drag</span> панорама<br/><span className="keyboard-key">Ctrl + колесо</span> масштаб<br/><span className="keyboard-key">Ctrl + S</span> скачать JSON<br/><span className="keyboard-key">Ctrl + Z</span> отмена</p></>}</aside></div>
+ </>}{!busy&&!hideWiring&&!labelDrag&&sheetLabels.map((l,i)=>l.pin&&<circle key={i} data-editor-label={i} className="handle" cx={l.point.x} cy={l.point.y} r="1.3" fill="#fff" fillOpacity=".1" stroke="#62997b" strokeWidth=".3"/>)}</svg></div></div></section>
+ <aside className="panel inspector"><div className="panel-title">Свойства</div>{selectedSections.length>1?<Alert severity="info">Выбрано секций: {selectedSections.length}. Перетащите любую из них, чтобы сдвинуть группу. Короткий пробел поворачивает секции на 90°.</Alert>:selected?<SectionInspector key={selected.key} selected={selected} onRotate={()=>rotateSelected([selected])} sheets={schematic.sheets} library={library} reservedDesignators={schematic.components.filter(c=>c.id!==selected.instance.id).map(c=>c.designator??'')} onChange={fn=>change(s=>{const c=s.components.find(c=>c.id===selected.instance.id)!;fn(c.sections[selected.section.section_id],c);})} onDelete={()=>{if(window.confirm(`Удалить физический компонент ${selected.instance.designator??selected.instance.id} со всеми секциями и его контактами в цепях?`)){change(s=>{const affected=new Set(s.nets.filter(n=>n.pins.some(p=>p.instance_id===selected.instance.id)).map(n=>n.id));s.components=s.components.filter(c=>c.id!==selected.instance.id);s.nets=s.nets.map(n=>({...n,pins:n.pins.filter(p=>p.instance_id!==selected.instance.id)})).filter(n=>n.pins.length);s.layout.routes=s.layout.routes.filter(r=>!affected.has(r.net_id));s.layout.labels=(s.layout.labels??[]).filter(l=>l.instance_id!==selected.instance.id&&s.nets.some(n=>n.id===l.net_id));});setSelection('');}}} onConnect={p=>openNet(schematic.nets.find(n=>n.pins.some(t=>terminalKey(t)===terminalKey(p))),p)}/>:selectedRoute?<div className="stack"><Chip label="Ручной маршрут"/><strong>{schematic.nets.find(n=>n.id===selectedRoute.net_id)?.name||selectedRoute.net_id}</strong>{selectedRoute.points.length>2&&<><TextField select label="Точка перегиба" value={Math.min(routePoint,selectedRoute.points.length-2)} onChange={e=>setRoutePoint(Number(e.target.value))}>{selectedRoute.points.slice(1,-1).map((p,i)=><MenuItem key={i} value={i+1}>{i+1}: {p.x.toFixed(3)}, {p.y.toFixed(3)}</MenuItem>)}</TextField>{selectedRoute.points[Math.min(routePoint,selectedRoute.points.length-2)]&&<div className="inline-row"><TextField type="number" label="X, мм" value={selectedRoute.points[Math.min(routePoint,selectedRoute.points.length-2)].x} onChange={e=>{const v=Number(e.target.value);editRoute(selectedRoute,r=>{r.points=moveWireVertex(r.points,Math.min(routePoint,r.points.length-2),{...r.points[Math.min(routePoint,selectedRoute.points.length-2)],x:v});});}}/><TextField type="number" label="Y, мм" value={selectedRoute.points[Math.min(routePoint,selectedRoute.points.length-2)].y} onChange={e=>{const v=Number(e.target.value);editRoute(selectedRoute,r=>{r.points=moveWireVertex(r.points,Math.min(routePoint,r.points.length-2),{...r.points[Math.min(routePoint,selectedRoute.points.length-2)],y:v});});}}/></div>}</>}<Button variant="outlined" onClick={()=>{const at=Math.min(routePoint,selectedRoute.points.length-1);editRoute(selectedRoute,r=>{const a=r.points[at-1],b=r.points[at];r.points=insertWireVertex(r.points,at-1,{x:(a.x+b.x)/2,y:(a.y+b.y)/2});});}}>+ Точка перегиба</Button><Button disabled={selectedRoute.points.length<=2} onClick={()=>editRoute(selectedRoute,r=>{r.points=removeWireVertex(r.points,Math.min(routePoint,r.points.length-2));})}>Удалить точку</Button><Button onClick={()=>change(s=>{s.layout.routes=s.layout.routes.filter(r=>!(r.net_id===selectedRoute.net_id&&r.sheet_id===selectedRoute.sheet_id));})}>Снять фиксацию маршрута</Button><Alert severity="info" sx={{fontSize:11}}>Потяните участок поперёк провода или возьмитесь за квадрат на углу. Двойной клик по проводу добавит точку, по точке — удалит её.</Alert></div>:<><div style={{width:44,height:44,borderRadius:14,background:'var(--accent)',display:'grid',placeItems:'center',fontSize:25,marginBottom:16}}>⌁</div><h3 style={{fontSize:16,margin:'0 0 8px'}}>Чертёж А3</h3><p className="muted" style={{fontSize:12,lineHeight:1.7}}>Выберите секцию, провод или вывод на листе. Перетаскивание фиксирует положение в JSON.</p><Divider sx={{my:2}}/><div className="stack"><TextField label="Название листа" value={currentSheet?.title??''} onChange={e=>change(s=>{s.sheets.find(x=>x.id===sheetId)!.title=e.target.value;})}/><Button color="error" disabled={schematic.sheets.length<=1} onClick={()=>{if(resolved?.sections.some(s=>s.sheet_id===sheetId)){onNotify('Сначала перенесите все секции на другие листы.');return;}change(s=>{s.sheets=s.sheets.filter(x=>x.id!==sheetId);if(s.layout.labels)s.layout.labels=s.layout.labels.filter(l=>l.peerSheet!==sheetId);s.layout.routes=s.layout.routes.filter(r=>r.sheet_id!==sheetId);});}}>Удалить пустой лист</Button><TextField label="Маршруты листа" select disabled={busy} value={routeId} onChange={e=>{setRouteId(e.target.value);setSelection('');}}><MenuItem value="">Выберите провод</MenuItem>{resolved?.routes.filter(r=>r.sheet_id===sheetId&&!r.id.startsWith('label_')).map(r=><MenuItem key={r.id} value={r.id}>{schematic.nets.find(n=>n.id===r.net_id)?.name||r.net_id} · {r.points.length} точек</MenuItem>)}</TextField><Button onClick={()=>{if(window.confirm('Заново назначить все позиционные обозначения по расположению на листах?'))change(s=>renumberByPosition(s));}}>Перенумеровать элементы</Button><Button color="warning" onClick={()=>{if(!dirty||window.confirm('Очистить текущую схему? Нескачанные изменения будут потеряны.')){void commit(emptySchematic());setSelection('');}}}>Новый документ</Button></div><Divider sx={{my:2}}/><p className="muted" style={{fontSize:11,lineHeight:1.8}}><span className="keyboard-key">Пробел + перетаскивание</span> панорама<br/><span className="keyboard-key">Короткий пробел</span> поворот секций<br/><span className="keyboard-key">Рамка / Ctrl (⌘) + клик</span> групповое выделение<br/><span className="keyboard-key">Ctrl + колесо</span> масштаб<br/><span className="keyboard-key">Ctrl + S</span> скачать JSON<br/><span className="keyboard-key">Ctrl + Z</span> отмена</p></>}</aside></div>
  <div className="statusbar"><span style={{color:busy?'#b47924':'var(--primary)'}}>● {busy?'Перестраиваем…':dirty?'Есть несохранённые изменения':'Готово'}</span><span>{schematic.components.length} компонентов · {resolved?.sections.length??0} секций · {schematic.nets.length} цепей</span><span>А3 · мм · 1:1</span><span className="muted">{hoverPoint?`${hoverPoint.x.toFixed(1)}; ${hoverPoint.y.toFixed(1)} мм`:''}</span><button style={{marginLeft:'auto',background:'none',border:0,color:'inherit',cursor:'pointer',fontSize:11}} onClick={()=>setShowIssues(!showIssues)}>{allErrors.length} ошибок · {issues.length-allErrors.length} предупреждений {showIssues?'▾':'▴'}</button></div>{showIssues&&issues.length>0&&<div className="issue-list">{issues.map((issue,i)=>{
   const sheet=schematic.sheets.findIndex(s=>s.id===issue.sheet_id);
   return <div key={i} className={'issue '+issue.severity}>
@@ -181,9 +305,9 @@ export default function SchematicEditor({library,libraryLoaded,onNotify,active=t
  </>;
 }
 
-function SectionInspector({selected,sheets,library,reservedDesignators,onChange,onDelete,onConnect}:{selected:PlacedSection;sheets:Schematic['sheets'];library:Library;reservedDesignators:string[];onChange:(f:(p:any,c:any)=>void)=>void;onDelete:()=>void;onConnect:(p:Terminal)=>void}){
+function SectionInspector({selected,onRotate,sheets,library,reservedDesignators,onChange,onDelete,onConnect}:{selected:PlacedSection;onRotate:()=>void;sheets:Schematic['sheets'];library:Library;reservedDesignators:string[];onChange:(f:(p:any,c:any)=>void)=>void;onDelete:()=>void;onConnect:(p:Terminal)=>void}){
  const [designatorDraft,setDesignatorDraft]=useState(selected.instance.designator??'');const [designatorError,setDesignatorError]=useState('');useEffect(()=>{setDesignatorDraft(selected.instance.designator??'');setDesignatorError('');},[selected.instance.designator]);
  function applyDesignator(){const value=designatorDraft.trim();if(!value){setDesignatorError('');onChange((_,c)=>{delete c.designator;});return;}if(!/^[A-ZА-Я]+[1-9][0-9]*$/.test(value)){setDesignatorError('Пример: R1, DA2. Номер начинается с 1.');return;}if(reservedDesignators.includes(value)){setDesignatorError('Это обозначение уже используется.');return;}setDesignatorError('');if(value!==selected.instance.designator)onChange((_,c)=>{c.designator=value;});}
  const p=selected.placement,c=selected.instance;const def=library.find(d=>d.component_code===c.component_code);
- return <div className="stack"><Chip label={`${c.designator??c.id} · ${selected.section.section_id}`} color="primary"/><strong style={{fontSize:14}}>{def?.name}</strong><span className="chip-code">{c.component_code} / {c.variant_code}</span><TextField label="Позиционное обозначение" value={designatorDraft} onChange={e=>{setDesignatorDraft(e.target.value);setDesignatorError('');}} error={!!designatorError} helperText={designatorError||'Пустое поле — назначить автоматически.'} onBlur={applyDesignator} onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();if(e.key==='Escape'){setDesignatorDraft(c.designator??'');setDesignatorError('');}}}/><TextField label="Номинал / значение" value={c.value??''} onChange={e=>onChange((_,c)=>{c.value=e.target.value;})}/><TextField label="Тег группы" value={c.tag??''} onChange={e=>onChange((_,c)=>{c.tag=e.target.value;})}/><Divider/><div className="inline-row"><TextField type="number" label="X, мм" value={selected.position.x} onChange={e=>onChange(p=>{p.position={x:Number(e.target.value),y:selected.position.y};p.relative=false;p.locked=true;})}/><TextField type="number" label="Y, мм" value={selected.position.y} onChange={e=>onChange(p=>{p.position={x:selected.position.x,y:Number(e.target.value)};p.relative=false;p.locked=true;})}/></div><TextField label="Лист секции" select value={selected.sheet_id} onChange={e=>onChange(p=>{p.sheet_id=e.target.value;p.locked=true;})}>{sheets.map((s,i)=><MenuItem key={s.id} value={s.id}>Лист {i+1}{s.title?' · '+s.title:''}</MenuItem>)}</TextField><div className="inline-row"><Button variant="outlined" disabled={!!def&&isRotationLocked(def,selected.section)} onClick={()=>onChange(p=>{p.rotation=((p.rotation??0)+90)%360;delete p.autoRotation;p.locked=true;})}>↻ 90°</Button><Button variant="outlined" onClick={()=>onChange(p=>{p.mirror=!p.mirror;p.locked=true;})}>↔ Отразить</Button></div><FormControlLabel control={<Checkbox checked={!!p.locked} onChange={e=>onChange(p=>{p.locked=e.target.checked;})}/>} label={<span style={{fontSize:12}}>Закрепить положение</span>}/><Divider/><div className="panel-title" style={{margin:0}}>Физические выводы</div><div className="inline-row">{selected.section.pins.map(pin=><Button key={pin.number} variant="outlined" onClick={()=>onConnect({instance_id:c.id,number:pin.number})}>№ {pin.number}</Button>)}</div><Button color="error" onClick={onDelete}>Удалить весь компонент</Button><p className="muted" style={{fontSize:11,lineHeight:1.6}}>Секции — части одного физического компонента. Отдельную обязательную секцию удалить нельзя.</p></div>;
+ return <div className="stack"><Chip label={`${c.designator??c.id} · ${selected.section.section_id}`} color="primary"/><strong style={{fontSize:14}}>{def?.name}</strong><span className="chip-code">{c.component_code} / {c.variant_code}</span><TextField label="Позиционное обозначение" value={designatorDraft} onChange={e=>{setDesignatorDraft(e.target.value);setDesignatorError('');}} error={!!designatorError} helperText={designatorError||'Пустое поле — назначить автоматически.'} onBlur={applyDesignator} onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();if(e.key==='Escape'){setDesignatorDraft(c.designator??'');setDesignatorError('');}}}/><TextField label="Номинал / значение" value={c.value??''} onChange={e=>onChange((_,c)=>{c.value=e.target.value;})}/><TextField label="Тег группы" value={c.tag??''} onChange={e=>onChange((_,c)=>{c.tag=e.target.value;})}/><Divider/><div className="inline-row"><TextField type="number" label="X, мм" value={selected.position.x} onChange={e=>onChange(p=>{p.position={x:Number(e.target.value),y:selected.position.y};p.relative=false;p.locked=true;})}/><TextField type="number" label="Y, мм" value={selected.position.y} onChange={e=>onChange(p=>{p.position={x:selected.position.x,y:Number(e.target.value)};p.relative=false;p.locked=true;})}/></div><TextField label="Лист секции" select value={selected.sheet_id} onChange={e=>onChange(p=>{p.sheet_id=e.target.value;p.locked=true;})}>{sheets.map((s,i)=><MenuItem key={s.id} value={s.id}>Лист {i+1}{s.title?' · '+s.title:''}</MenuItem>)}</TextField><div className="inline-row"><Button variant="outlined" disabled={!!def&&isRotationLocked(def,selected.section)} onClick={onRotate}>↻ 90°</Button><Button variant="outlined" onClick={()=>onChange(p=>{p.mirror=!p.mirror;p.locked=true;})}>↔ Отразить</Button></div><FormControlLabel control={<Checkbox checked={!!p.locked} onChange={e=>onChange(p=>{p.locked=e.target.checked;})}/>} label={<span style={{fontSize:12}}>Закрепить положение</span>}/><Divider/><div className="panel-title" style={{margin:0}}>Физические выводы</div><div className="inline-row">{selected.section.pins.map(pin=><Button key={pin.number} variant="outlined" onClick={()=>onConnect({instance_id:c.id,number:pin.number})}>№ {pin.number}</Button>)}</div><Button color="error" onClick={onDelete}>Удалить весь компонент</Button><p className="muted" style={{fontSize:11,lineHeight:1.6}}>Секции — части одного физического компонента. Отдельную обязательную секцию удалить нельзя.</p></div>;
 }

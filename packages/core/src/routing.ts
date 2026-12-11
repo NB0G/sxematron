@@ -398,6 +398,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     for(const e of local)if(!peers.some((peer,i)=>portAnchor(net,local,i,peer)===e))enqueue(net,e);
     continue;
    }
+   for(const e of local)if(manualLabels.has(labelKey(net.id,e.terminal)))enqueue(net,e);
    if(!peers.length&&(local.length===1||net.role==='ground'))enqueue(net,local[0]);
    if(!fixed.length&&local.length===1)continue;
    let foreign=occupied(sheetRoutes,net.id);

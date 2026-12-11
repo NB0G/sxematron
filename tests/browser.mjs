@@ -87,6 +87,108 @@ try{
   assert.deepEqual(json.nets[0].pins,pins);
   await openExample('demo.json');
  });
+ await check('marquee, additive selection, group drag, pan and rotation preserve manual circuits',async()=>{
+  const resistor=(id,x,y,sheet_id='sheet_1')=>({id,component_code:'GEN_R',variant_code:'01',sections:{BODY:{sheet_id,position:{x,y},locked:true}}});
+  const wire={id:'manual',net_id:'signal',sheet_id:'sheet_1',locked:true,points:[{x:67.5,y:81.25},{x:100,y:81.25},{x:100,y:115},{x:150,y:115},{x:150,y:81.25},{x:177.5,y:81.25}]};
+  const schematic={format_version:'1.0',document:{title:'Жесты редактора',designation:'SECTIONS'},sheets:[{id:'sheet_1'},{id:'sheet_2'}],groups:[],
+   components:[resistor('left',60,80),resistor('right',180,80),resistor('ground',110,152),resistor('remote',116,105,'sheet_2')],
+   nets:[
+    {id:'signal',render:'wire',pins:[{instance_id:'left',number:'2'},{instance_id:'right',number:'1'}]},
+    {id:'ground',render:'label',role:'ground',pins:[{instance_id:'ground',number:'2'}]},
+    {id:'peer',name:'Переход',render:'label',pins:[{instance_id:'ground',number:'1'},{instance_id:'remote',number:'1'}]}
+   ],layout:{mode:'mixed',unit:'mm',routes:[wire]}};
+  const build=async action=>{
+   const promise=page.waitForResponse(r=>r.url().endsWith('/api/schematics/build')&&r.request().method()==='POST');
+   await action();
+   const result=await (await promise).json();
+   await page.waitForFunction(()=>!document.querySelector('.statusbar')?.textContent.includes('Перестраиваем'));
+   return result;
+  };
+  const importJson=value=>build(()=>page.locator('input[type=file]').first().setInputFiles({name:'sections.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))}));
+  const original=await importJson(schematic);
+  assert.deepEqual(original.issues,[]);
+  const xy=async(x,y)=>{const b=await page.locator('.sheet-wrap').boundingBox();return [b.x+x/420*b.width,b.y+y/297*b.height];};
+  const drag=async(x,y,toX,toY)=>{
+   await page.mouse.move(...await xy(x,y));await page.mouse.down();await page.mouse.move(...await xy(toX,toY),{steps:6});await page.mouse.up();
+  };
+  const selected=page.locator('[data-selected-section]');
+  await drag(49,60,194,92);
+  assert.equal(await selected.count(),2);
+  await page.keyboard.down('Control');
+  await page.mouse.click(...await xy(182,80));
+  assert.equal(await selected.count(),1);
+  await page.mouse.click(...await xy(182,80));
+  await page.keyboard.up('Control');
+  assert.equal(await selected.count(),2);
+  const transforms=()=>page.locator('.sheet-svg [data-section-key]').evaluateAll(els=>els.map(el=>el.getAttribute('transform')));
+  const beforeDrag=await transforms();
+  await page.mouse.move(...await xy(62,80));await page.mouse.down();
+  await page.mouse.move(...await xy(74.5,92.5),{steps:6});
+  assert.ok((await transforms()).slice(0,2).every((transform,i)=>transform!==beforeDrag[i]));
+  const moved=await build(()=>page.mouse.up());
+  assert.deepEqual(moved.issues,[]);
+  assert.deepEqual(moved.schematic.layout.routes[0].points,wire.points.map(p=>({x:p.x+12.5,y:p.y+12.5})));
+  await build(()=>page.keyboard.press('Control+z'));
+  await build(()=>page.keyboard.press('Control+Shift+z'));
+  const rotated=await build(()=>page.keyboard.press('Space'));
+  assert.ok(rotated.schematic.components.slice(0,2).every(c=>c.sections.BODY.rotation===90));
+  assert.ok(!rotated.issues.some(i=>i.code==='LOCKED_ROUTE_DISCONNECTED'),JSON.stringify(rotated.issues));
+  const zoomIn=page.getByRole('button',{name:'+',exact:true});
+  for(let i=0;i<3;i++)await zoomIn.click();
+  await zoomIn.blur();
+  const before=await page.locator('.canvas-zone').evaluate(el=>el.scrollLeft);
+  await page.keyboard.down('Space');
+  await drag(140,130,110,130);
+  await page.keyboard.up('Space');
+  assert.ok(await page.locator('.canvas-zone').evaluate(el=>el.scrollLeft)>before);
+  await page.locator('.canvas-zone').evaluate(el=>el.scrollLeft=0);
+  await page.mouse.move(...await xy(140,130));await page.mouse.down({button:'middle'});
+  await page.mouse.move(...await xy(110,130),{steps:5});await page.mouse.up({button:'middle'});
+  assert.ok(await page.locator('.canvas-zone').evaluate(el=>el.scrollLeft)>before);
+  await page.locator('.canvas-zone').evaluate(el=>el.scrollLeft=0);
+  const zoomOut=page.getByRole('button',{name:'−',exact:true});
+  for(let i=0;i<3;i++)await zoomOut.click();
+  await zoomOut.blur();
+  const undone=await build(()=>page.keyboard.press('Control+z'));
+  assert.ok(undone.schematic.components.slice(0,2).every(c=>(c.sections.BODY.rotation??0)===0));
+  await importJson(schematic);
+  const partiallyMoved=await build(()=>drag(62,80,62,97.5));
+  assert.deepEqual(partiallyMoved.issues,[]);
+  assert.deepEqual(partiallyMoved.schematic.layout.routes[0].points,wire.points.slice(1));
+  assert.ok(partiallyMoved.routes.some(r=>r.net_id==='signal'&&!r.locked));
+  let last=partiallyMoved;
+  for(const net_id of ['ground','peer']){
+   const label=last.labels.find(l=>l.sheet_id==='sheet_1'&&l.net_id===net_id);
+   const index=last.labels.filter(l=>l.sheet_id==='sheet_1'&&!l.unpaired).indexOf(label);
+   const ink=page.locator(`g[data-editor-label="${index}"] ${net_id==='ground'?'path':'text'}`).first();
+   const location=await ink.boundingBox();
+   last=await build(async()=>{
+    const x=location.x+location.width/2,y=location.y+location.height/2;
+    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-15,y+10,{steps:5});await page.mouse.up();
+   });
+   const saved=last.schematic.layout.labels.find(l=>l.net_id===net_id);
+   assert.ok(saved,JSON.stringify(last.issues));
+   assert.equal(saved.peerSheet,label.peerSheet);
+   assert.deepEqual(last.labels.find(l=>l.net_id===net_id&&l.sheet_id==='sheet_1')?.point,saved.position,JSON.stringify(last.issues));
+  }
+  const saved=await downloadJson();
+  const restored=await importJson(saved);
+  assert.deepEqual(restored.schematic.layout.labels,saved.layout.labels);
+  const rebuilt=await build(()=>page.getByRole('button',{name:'Перестроить свободные',exact:true}).click());
+  assert.deepEqual(rebuilt.schematic.layout.labels,saved.layout.labels);
+  await page.mouse.click(...await xy(62,97.5));
+  const field=page.getByLabel('Номинал / значение',{exact:true});
+  await field.focus();
+  const typed=await build(()=>page.keyboard.press('Space'));
+  assert.equal(typed.schematic.components.find(c=>c.id==='left').sections.BODY.rotation??0,0);
+  await openExample('demo.json');
+  const block=page.locator('[data-section-key="amp/A"]');
+  const transform=await block.getAttribute('transform');
+  await page.mouse.click(...await xy(128,68));
+  assert.equal(await page.getByRole('button',{name:'↻ 90°'}).isDisabled(),true);
+  await page.keyboard.press('Space');
+  assert.equal(await block.getAttribute('transform'),transform);
+ });
  await check('reflow rotates and moves a soft ground resistor without moving the fixed part',async()=>{
   const schematic={format_version:'1.0',document:{title:'Компактная расстановка',designation:'REFLOW'},sheets:[{id:'sheet_1'}],groups:[],
    components:[['fixed',80,70,true],['shunt',320,140,false]].map(([id,x,y,locked])=>({id,component_code:'GEN_R',variant_code:'01',sections:{BODY:{sheet_id:'sheet_1',position:{x,y},locked}}})),

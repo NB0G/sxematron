@@ -121,7 +121,8 @@ export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:bo
  s+=junctionPoints(rs,leads).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="0.8" fill="#111" stroke="none"/>`).join('')+'</g>';
  for(const a of sections)s+=renderSection(a,inter);
  if(inter)s+='<g class="schematic-wiring">';
- for(const label of res.labels.filter(a=>a.sheet_id===sheetId&&!a.unpaired)){
+ for(const [index,label] of res.labels.filter(a=>a.sheet_id===sheetId&&!a.unpaired).entries()){
+  if(inter)s+=`<g data-editor-label="${index}" style="cursor:move;pointer-events:bounding-box">`;
   const {x,y}=label.point;
   const extra=inter?`data-label-net="${attr(label.net_id)}" data-instance-id="${attr(label.pin?.instance_id)}" data-pin-number="${attr(label.pin?.number)}"`:'';
   if(label.role==='ground'){
@@ -133,6 +134,7 @@ export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:bo
   }
   const left=label.alignLeft??false;
   if(label.text)s+=text(x+(left?-1:1),y-1.5+(label.textShift??0),label.text,NET_LABEL_HEIGHT,left?'end':'start',extra);
+  if(inter)s+='</g>';
  }
  if(inter)s+='</g>';s+='</svg>';return options.outlineFont?outlineSvgText(s,options.outlineFont):s;
 }
