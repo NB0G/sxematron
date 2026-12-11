@@ -129,6 +129,10 @@ class FootprintIndex<T>{
  some(bounds:Bounds,test:(value:T)=>boolean){
   return this.visit(bounds,key=>this.cells.get(key)?.some(test)??false);
  }
+ at(point:Point){
+  const size=FootprintIndex.cellSize;
+  return this.cells.get(Math.floor(point.y/size)*FootprintIndex.columns+Math.floor(point.x/size));
+ }
 }
 
 function addFootprintBox(index:FootprintIndex<Bounds>,box:Bounds){
@@ -322,10 +326,21 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   const add=(r:WireRoute)=>{routes.push(r);sheetRoutes.push(r);};
   const sectionEndpoints=[...endpoints.values()].filter(e=>e.placed.sheet_id===sheet);
   const printedPins=junctionPins(bodies,(instance,pin)=>assignedNet.get(physicalPinKey(instance,pin)));
+  const pinFootprints=new FootprintIndex<typeof printedPins[number]>();
+  for(const pin of printedPins){
+   const [tip,body]=pin.lead,padding=Math.max(pin.clearance,PREFERRED_JUNCTION_CLEARANCE);
+   pinFootprints.add({
+    x:Math.min(tip.x,body.x)-padding,y:Math.min(tip.y,body.y)-padding,
+    right:Math.max(tip.x,body.x)+padding,bottom:Math.max(tip.y,body.y)+padding
+   },pin);
+  }
   const tapCost=(point:Point)=>{
    let cost=labels.some(label=>label.sheet_id===sheet&&dist(point,label.point)<PREFERRED_JUNCTION_CLEARANCE-.001)
     ? NEAR_JUNCTION_COST : 0;
-   for(const {lead,clearance} of printedPins){
+   // Index cells cover the sheet. Locked wires can also contain off-sheet vertices.
+   const nearby=inFrame(point)?pinFootprints.at(point):printedPins;
+   if(!nearby)return cost;
+   for(const {lead,clearance} of nearby){
     const gap=distanceToLead(point,lead);
     if(gap<clearance-.001)return CROWDED_JUNCTION_COST;
     if(gap<PREFERRED_JUNCTION_CLEARANCE-.001)cost=NEAR_JUNCTION_COST;
@@ -776,33 +791,46 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     obstacleFootprints.some(box,o=>intersects(box,o,.18))||
     labelFootprints.some(box,o=>intersects(box,o,.18))||
     wireFootprints.some(box,([a,b])=>segmentHits(a,b,box));
-   function offer(p:Point,approach:Approach,alignLeft=approach==='left'){
-    const point={x:round(p.x),y:round(p.y)},key=`${point.x},${point.y},${approach},${alignLeft}`;
-    if(seen.has(key)||!inFrame(point))return;seen.add(key);
-    const {x,y}=point,b=textBoxes[alignLeft?'left':'right'];
+   function offer(p:Point,approach:Approach,alignLeft=approach==='left',alternate=alignLeft){
+    const point={x:round(p.x),y:round(p.y)};
+    if(!inFrame(point))return;
+    const {x,y}=point,key=`${x},${y},${approach},`;
+    const first=!seen.has(key+alignLeft),second=alignLeft!==alternate&&!seen.has(key+alternate);
+    if(!first&&!second)return;
+    if(first)seen.add(key+alignLeft);
+    if(second)seen.add(key+alternate);
     const directionIndex=['right','down','left','up'].indexOf(approach),axis=dirs[directionIndex];
     const mark=labelMarkBounds(point,approach,ground);
     if(unavailable(mark)){
      markBlocked=true;
      firstFootprint??=mark;
-     const object=base.find(o=>intersects(o.bounds,mark,.18));
-     footprintObstacle??=object?.owner?.key??object?.source;
+     rememberObstacle(mark);
      return;
     }
     const tail={x:round(x-axis.x*LABEL_LEAD),y:round(y-axis.y*LABEL_LEAD)};
     if(blocked(tail,point,e.placed)||onForeign(point,foreign))return;
-    for(const textShift of ground?[0]:axis.y?[0,.65,1.25,-.65,5.5,8.5]:[0,.65,1.25,-.65]){
-     const text=ground?mark:{x:x+b.x,right:x+b.right,y:y+b.y+textShift,bottom:y+b.bottom+textShift};
-     if(!ground&&unavailable(text)){
-      textBlocked=true;
-      firstFootprint??=text;
-      const object=base.find(o=>intersects(o.bounds,text,.18));
-      footprintObstacle??=object?.owner?.key??object?.source;
-      continue;
+    const shifts=ground?[0]:axis.y?[0,.65,1.25,-.65,5.5,8.5]:[0,.65,1.25,-.65];
+    function offerText(alignLeft:boolean){
+     const b=textBoxes[alignLeft?'left':'right'];
+     for(const textShift of shifts){
+      const text=ground?mark:{x:x+b.x,right:x+b.right,y:y+b.y+textShift,bottom:y+b.bottom+textShift};
+      if(!ground&&unavailable(text)){
+       textBlocked=true;
+       firstFootprint??=text;
+       rememberObstacle(text);
+       continue;
+      }
+      candidates.push({point,tail,approach,alignLeft,textShift,mark,text,dir:directionIndex});
+      if(!textShift)break;
      }
-     candidates.push({point,tail,approach,alignLeft,textShift,mark,text,dir:directionIndex});
-     if(!textShift)break;
     }
+    if(first)offerText(alignLeft);
+    if(second)offerText(alternate);
+   }
+   function rememberObstacle(bounds:Bounds){
+    if(footprintObstacle!==undefined)return;
+    const object=base.find(o=>intersects(o.bounds,bounds,.18));
+    footprintObstacle=object?.owner?.key??object?.source;
    }
    const headings:Approach[]=['right','down','left','up'];
    if(manual){
@@ -812,8 +840,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     for(const below of [LABEL_LEAD,6,8.75,12.5,17.5,25,35,45])for(const shift of [0,3,-3,6,-6,10,-10,15,-15,22.5,-22.5,30,-30]){
      const x=dir.x?lead.x+dir.x*6+shift:lead.x+shift;
      const y=Math.max(lead.y+below,e.point.y+below);
-     offer({x,y},'down',dir.x<0);
-     if(!dir.x)offer({x,y},'down',true);
+     offer({x,y},'down',dir.x<0,dir.x<=0);
     }
    }else{
     // Probe the straight escape first; then fan out along its tangent.
@@ -822,8 +849,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     for(const n of [LABEL_LEAD,4,6,8.75,11,13.75,17.5,22.5,28,35,42,50,65]){
      for(const shift of [0,-5,5,-10,10,-17.5,17.5,-30,30]){
       const x=lead.x+dir.x*n-dir.y*shift,y=lead.y+dir.y*n+dir.x*shift;
-      offer({x,y},headings[heading]);
-      offer({x,y},headings[heading],dir.x>=0);
+      offer({x,y},headings[heading],headings[heading]==='left',dir.x>=0);
       for(const k of [(heading+1)%4,(heading+3)%4])offer({x:x+dirs[k].x*LABEL_LEAD,y:y+dirs[k].y*LABEL_LEAD},headings[k]);
      }
     }
