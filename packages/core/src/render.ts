@@ -1,7 +1,7 @@
 import {NET_LABEL_HEIGHT} from './label-geometry.js';
-import {junctionPoints,physicalPinKey} from './conductors.js';
+import {JUNCTION_RADIUS,junctionPins,junctionPoints,physicalPinKey} from './conductors.js';
 import type {Resolved,PlacedSection,ComponentDefinition} from './types.js';
-import {PAGE,SYMBOL_SCALE,stampBounds,WIRING_TOP_LEFT,round,sectionBounds,hasTurnedCaption,sectionCaption,pinCaption,pinLead,printedGraphics,symbolScale,type PrintedPrimitive} from './geometry.js';
+import {PAGE,SYMBOL_SCALE,stampBounds,WIRING_TOP_LEFT,round,sectionBounds,hasTurnedCaption,sectionCaption,pinCaption,printedGraphics,symbolScale,type PrintedPrimitive} from './geometry.js';
 import {DRAWING_FONT_FAMILY,DRAWING_FONT_SCALE,bundledDrawingFont,outlineSvgText,embedDrawingFont} from './font.js';
 import {FONT_BASE64} from './font-data.js';
 import {strToU8,zipSync} from 'fflate';
@@ -114,11 +114,8 @@ export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:bo
  for(const r of rs){const points=r.points.map(p=>`${n(p.x)},${n(p.y)}`).join(' ');if(inter)s+=`<polyline points="${points}" stroke="transparent" stroke-width="2" data-route-id="${attr(r.id)}" data-net-id="${attr(r.net_id)}" class="schematic-route"/>`;s+=`<polyline points="${points}"${inter?` data-route-id="${attr(r.id)}" data-net-id="${attr(r.net_id)}" class="schematic-route"`:''}/>`;}
  const sections=res.sections.filter(a=>a.sheet_id===sheetId);
  const pinNets=new Map(res.schematic.nets.flatMap(net=>net.pins.map(pin=>[physicalPinKey(pin.instance_id,pin.number),net.id] as const)));
- const leads=sections.flatMap(section=>section.section.pins.flatMap(pin=>{
-  const net_id=pinNets.get(physicalPinKey(section.instance.id,pin.number));
-  return net_id===undefined?[]:[{net_id,lead:pinLead(section,pin)}];
- }));
- s+=junctionPoints(rs,leads).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="0.8" fill="#111" stroke="none"/>`).join('')+'</g>';
+ const leads=junctionPins(sections,(instance,pin)=>pinNets.get(physicalPinKey(instance,pin)));
+ s+=junctionPoints(rs,leads).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${JUNCTION_RADIUS}" fill="#111" stroke="none"/>`).join('')+'</g>';
  for(const a of sections)s+=renderSection(a,inter);
  if(inter)s+='<g class="schematic-wiring">';
  for(const [index,label] of res.labels.filter(a=>a.sheet_id===sheetId&&!a.unpaired).entries()){

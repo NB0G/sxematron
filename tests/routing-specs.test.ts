@@ -113,7 +113,7 @@ test('an exported T gets a dot, while a foreign segment crossing its point is de
  s.nets=[{id:'t',render:'wire',pins:[a,b,c]}];
  const r=await buildSchematic(s,lib);
  assert.deepEqual(r.issues,[]);
- assert.match(renderSheet(r,'sheet_1'),/<circle cx="101\.25" cy="81\.25" r="0\.8"/);
+ assert.match(renderSheet(r,'sheet_1'),/<circle cx="101\.25" cy="81\.25" r="0\.4"/);
  const foreign={id:'other',net_id:'other',sheet_id:'sheet_1',points:[{x:90,y:81.25},{x:101.25,y:81.25},{x:101.25,y:70}]};
  const audit=auditConnections({...r,routes:[...r.routes,foreign]});
  assert.ok(audit.issues.some(i=>i.code==='AMBIGUOUS_CROSSING'&&i.point&&i.sheet_id==='sheet_1'));

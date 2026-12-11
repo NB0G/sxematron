@@ -3,7 +3,7 @@ import {wireShortcuts} from './wire-shortcuts.js';
 import {betterQuality} from './quality.js';
 import {finishDrawing} from './optimization.js';
 import {continuationPairs,PARALLEL_WIRE_SPACING,wireSpacingCheck} from './connections.js';
-import {contactPoints,parallelGap,physicalPinKey} from './conductors.js';
+import {contactPoints,distanceToLead,junctionPins,junctions,parallelGap,physicalPinKey,PREFERRED_JUNCTION_CLEARANCE} from './conductors.js';
 import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net,RoutingTrace} from './types.js';
 import {routingLimits,routingSettings} from './types.js';
 import {PAGE,stampBounds,WIRING_TOP_LEFT,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
@@ -14,7 +14,8 @@ type Segment=[Point,Point];
 type Box={owner?:PlacedSection;source?:string;bounds:Bounds};
 const STEP=PAGE.grid;
 export const BODY_CLEARANCE=routingLimits.bodyClearance.default;
-const PIN_JUNCTION_CLEARANCE=1.25;
+const NEAR_JUNCTION_COST=8;
+const CROWDED_JUNCTION_COST=1000;
 export {PARALLEL_WIRE_SPACING,labelBounds,labelMarkBounds};
 const BEND_COST=6;
 const MIN_X=21, MAX_X=414, MIN_Y=6, MAX_Y=291;
@@ -23,16 +24,11 @@ const dirs=[{x:1,y:0},{x:0,y:1},{x:-1,y:0},{x:0,y:-1}];
 const direction=(a:Point,b:Point)=>a.x===b.x?(a.y<b.y?1:3):(a.x<b.x?0:2);
 const opposite=(dir:number)=>(dir+2)%4;
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-const pinTapCost=(point:Point,pins:Endpoint[])=>pins.reduce((cost,e)=>{
- const gap=dist(e.point,point);
- if(gap===0)return cost+18;
- return cost+(gap<PIN_JUNCTION_CLEARANCE?6*(1-gap/PIN_JUNCTION_CLEARANCE):0);
-},0);
 function shortJog(points:Point[]){
  let sum=0;
  for(let i=2;i<points.length-1;i++){
   const length=dist(points[i-1],points[i]);
-  if(length<PIN_JUNCTION_CLEARANCE)sum+=8*(1-length/PIN_JUNCTION_CLEARANCE);
+  if(length<PREFERRED_JUNCTION_CLEARANCE)sum+=8*(1-length/PREFERRED_JUNCTION_CLEARANCE);
  }
  return sum;
 }
@@ -325,6 +321,17 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   const sheetRoutes=locked.slice();
   const add=(r:WireRoute)=>{routes.push(r);sheetRoutes.push(r);};
   const sectionEndpoints=[...endpoints.values()].filter(e=>e.placed.sheet_id===sheet);
+  const printedPins=junctionPins(bodies,(instance,pin)=>assignedNet.get(physicalPinKey(instance,pin)));
+  const tapCost=(point:Point)=>{
+   let cost=labels.some(label=>label.sheet_id===sheet&&dist(point,label.point)<PREFERRED_JUNCTION_CLEARANCE-.001)
+    ? NEAR_JUNCTION_COST : 0;
+   for(const {lead,clearance} of printedPins){
+    const gap=distanceToLead(point,lead);
+    if(gap<clearance-.001)return CROWDED_JUNCTION_COST;
+    if(gap<PREFERRED_JUNCTION_CLEARANCE-.001)cost=NEAR_JUNCTION_COST;
+   }
+   return cost;
+  };
   // Reserve the first leads of automatically placed terminals. A nearby
   // connection can pass them using the same spacing exemption as real leads.
   const exitTracks:Occupancy['tracks']=new Map();
@@ -447,25 +454,25 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const obstacles:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
    let blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks),guide=[...obstacles,...trackGuides(foreign)];
    function toTree(start:Point,lead:Point,heading:number,tree:Segment[],search=true){
-    const nearPins=local.filter(e=>tree.some(([a,b])=>pointOnSegment(e.point,a,b)));
-    const junctionCost=(point:Point)=>pinTapCost(point,nearPins);
     const goals=new Map<string,Point>();
     for(const [a,b] of tree){
      const p=a.x===b.x?{x:a.x,y:clamp(lead.y,a.y,b.y)}:{x:clamp(lead.x,a.x,b.x),y:a.y};
      const alternatives=[p,a,b];
-     for(const e of nearPins)if(dist(p,e.point)<PIN_JUNCTION_CLEARANCE&&pointOnSegment(e.point,a,b)){
-      const d=pinDirection(e.placed,e.pin);
-      const away={x:round(e.point.x+d.x*PIN_JUNCTION_CLEARANCE),y:round(e.point.y+d.y*PIN_JUNCTION_CLEARANCE)};
-      if(pointOnSegment(away,a,b))alternatives.push(away);
+     for(const e of sectionEndpoints)if(dist(p,e.point)<PREFERRED_JUNCTION_CLEARANCE*2){
+      const axis=a.x===b.x?'y':'x';
+      for(const sign of [-1,1]){
+       const away={...p,[axis]:round(e.point[axis]+sign*PREFERRED_JUNCTION_CLEARANCE)};
+       if(pointOnSegment(away,a,b))alternatives.push(away);
+      }
      }
      for(const goal of alternatives)if(!onForeign(goal,foreign))goals.set(`${goal.x},${goal.y}`,goal);
     }
     let best:Point[]|undefined,cost=Infinity;
-    const ranked=(p:Point)=>dist(lead,p)+junctionCost(p);
+    const ranked=(p:Point)=>dist(lead,p)+tapCost(p);
     const ordered=[...goals.values()].sort((a,b)=>ranked(a)-ranked(b)).slice(0,10);
     const consider=(middle:Point[])=>{
      const path=stopAtTree(withoutLoops([start,...middle]),tree);
-     const score=segments(path).reduce((n,[a,b])=>n+dist(a,b),0)+BEND_COST*Math.max(0,path.length-2)+shortJog(path)+junctionCost(path.at(-1)!);
+     const score=segments(path).reduce((n,[a,b])=>n+dist(a,b),0)+BEND_COST*Math.max(0,path.length-2)+shortJog(path)+tapCost(path.at(-1)!);
      if(score<cost&&!onForeign(path.at(-1)!,foreign)){best=path;cost=score;}
     };
     for(const goal of ordered){
@@ -475,18 +482,30 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      consider(middle);
      // A shortest path can reach the trunk tangentially and hit its pin tip
      // before the intended junction. Approach the free part from the side.
-     if(junctionCost(stopAtTree(middle,tree).at(-1)!)<=junctionCost(goal))continue;
+     if(tapCost(stopAtTree(middle,tree).at(-1)!)<=tapCost(goal))continue;
      const axes=new Set(tree.filter(([a,b])=>pointOnSegment(goal,a,b)).map(([a,b])=>a.x===b.x?'x':'y'));
      for(const axis of axes){
       const side=Math.sign(lead[axis]-goal[axis]);
       if(!side)continue;
-      const approach={...goal,[axis]:round(goal[axis]+side*PIN_JUNCTION_CLEARANCE)};
+      const approach={...goal,[axis]:round(goal[axis]+side*PREFERRED_JUNCTION_CLEARANCE)};
       if(blocked(approach,goal)||onForeign(approach,foreign))continue;
       const normal=findPath(lead,approach,guide,blocked,heading,direction(approach,goal),false);
       if(normal)consider([...normal,goal]);
      }
     }
-    if(best||!search)return best;
+    if(!search||best&&tapCost(best.at(-1)!)<CROWDED_JUNCTION_COST)return best;
+    const safeApproach:Blocked=(a,b)=>blocked(a,b)||tree.some(([c,d])=>{
+     const contact=hit(a,b,c,d);
+     return contact!==undefined&&tapCost(contact)>=CROWDED_JUNCTION_COST;
+    });
+    safeApproach.turn=blocked.turn;
+    safeApproach.crossingCost=blocked.crossingCost;
+    for(const goal of ordered.filter(p=>tapCost(p)<CROWDED_JUNCTION_COST).slice(0,4)){
+     const middle=findPath(lead,goal,guide,safeApproach,heading);
+     if(middle)consider(middle);
+     if(best&&tapCost(best.at(-1)!)<CROWDED_JUNCTION_COST)return best;
+    }
+    if(best)return best;
     for(const goal of ordered.slice(0,4)){
      const middle=findPath(lead,goal,guide,blocked,heading);
      if(!middle)continue;
@@ -723,8 +742,6 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    for(const segment of connected)for(const other of allTree)if(!connected.has(other)&&hit(...segment,...other))connected.add(other);
    const tree=connected.size?[...connected]:allTree;
    const attached=connected.size>0;
-   const attachedPins=attached&&!manual?sectionEndpoints.filter(endpoint=>
-    assignedNet.get(terminalKey(endpoint.terminal))===net.id&&tree.some(([a,b])=>pointOnSegment(endpoint.point,a,b))):[];
    if(peer===undefined&&!manual&&attached&&labels.some(l=>l.net_id===net.id&&tree.some(([a,b])=>pointOnSegment(l.point,a,b))))return;
    const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign,net.id,tooClose,exitTracks);
    // A short branch to a nearby already-drawn ground is more legible
@@ -738,6 +755,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      if(!middle)continue;
      const path=stopAtTree(withoutLoops([e.point,...middle]),tree);
      const cost=segments(path).reduce((sum,[a,b])=>sum+dist(a,b),0)+4*(path.length-2);
+     if(tapCost(path.at(-1)!)>=CROWDED_JUNCTION_COST)continue;
      if(path.length>=2&&cost<best&&cost<=20){branch=path;best=cost;}
     }
     if(branch){
@@ -826,8 +844,12 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     const lateral=(c:Candidate)=>dir.y?Math.abs(c.point.x-e.point.x):Math.abs(c.point.y-e.point.y);
     const score=(c:Candidate)=>dist(lead,c.tail)+sidePenalty(c);
     candidates.sort((a,b)=>score(a)-score(b));
-    function tryPath(c:Candidate,search:boolean){
-     const avoidLabel:Blocked=(a,b)=>blocked(a,b)||segmentHits(a,b,c.text)||segmentHits(a,b,c.mark);
+    function tryPath(c:Candidate,search:boolean,requireClearTap=false){
+     const avoidLabel:Blocked=(a,b)=>blocked(a,b)||segmentHits(a,b,c.text)||segmentHits(a,b,c.mark)||
+      requireClearTap&&tree.some(([u,v])=>{
+       const contact=hit(a,b,u,v);
+       return contact!==undefined&&tapCost(contact)>=CROWDED_JUNCTION_COST;
+      });
      avoidLabel.turn=blocked.turn;
      const middle=findPath(lead,c.tail,search?[...boxes,...trackGuides(foreign),{bounds:c.text},{bounds:c.mark}]:boxes,avoidLabel,heading,c.dir,search,()=>{searchBudget=true;});
      if(!middle)return;
@@ -836,7 +858,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      const a=path.at(-2),b=path.at(-1);
      if(!a||!b||!same(b,c.point)||direction(a,b)!==c.dir||dist(a,b)<LABEL_LEAD-.001||
       !ground&&segments(path).some(([p,q])=>segmentHits(p,q,c.text)))return;
-     const cost=segments(path).reduce((sum,[a,b])=>sum+dist(a,b),0)+9*Math.max(0,path.length-2)+shortJog(path)+sidePenalty(c)+.8*lateral(c)+pinTapCost(path[0],attachedPins);
+     const cost=segments(path).reduce((sum,[a,b])=>sum+dist(a,b),0)+9*Math.max(0,path.length-2)+shortJog(path)+sidePenalty(c)+.8*lateral(c)+ (attached?tapCost(path[0]):0);
      if(options){
       options.push(labelOption(c,path,cost));
       options.sort((a,b)=>a.cost-b.cost);
@@ -844,14 +866,15 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      }
      if(cost<bestScore){choice=c;points=path;bestScore=cost;}
     }
+    const clearTap=()=>!attached||points.length>0&&tapCost(points[0])<CROWDED_JUNCTION_COST;
     let valid=0;
     for(const c of candidates){
-     if(choice&&!attached&&score(c)+LABEL_LEAD>(options?(options.at(-1)?.cost??bestScore)+16:bestScore))break;
+     if(choice&&(!attached||bestScore<NEAR_JUNCTION_COST)&&score(c)+LABEL_LEAD>(options?(options.at(-1)?.cost??bestScore)+16:bestScore))break;
      const previous=bestScore;tryPath(c,false);
      if(previous!==bestScore)valid++;
-     if(options?options.length===8&&score(c)>bestScore+9:valid>=6)break;
+     if(clearTap()&&(options?options.length===8&&score(c)>bestScore+9:valid>=6))break;
     }
-    if(!choice&&!options){
+    if((!choice||!clearTap())&&!options){
      const groups=new Map<string,Candidate[]>();
      for(const c of candidates)addToMap(groups,JSON.stringify([c.approach,c.alignLeft,wrongSide(c)]),c);
      // A fan of equally close labels may require the very same blocked
@@ -862,8 +885,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
       const key=JSON.stringify([c.tail,c.approach]);
       if(tails.has(key))continue;
       tails.add(key);
-      tryPath(c,true);
-      if(choice||tails.size>=12)break;
+      tryPath(c,true,attached&&!!choice);
+      if(choice&&clearTap()||tails.size>=12)break;
      }
     }
    }
@@ -976,6 +999,18 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const result=wireShortcuts(compacted,bodies,labels,settings.bodyClearance,s.sheets[0]?.id,true);
    if(!result.avoidableBends)break;
    compacted=result.routes;
+  }
+  for(const {point,netId} of junctions(compacted,printedPins)){
+   const pin=printedPins.find(pin=>distanceToLead(point,pin.lead)<pin.clearance-.001);
+   if(!pin)continue;
+   const lockedAtPoint=locked.filter(wire=>wire.net_id===netId&&segments(wire.points).some(([a,b])=>pointOnSegment(point,a,b)));
+   const net=s.nets.find(net=>net.id===netId);
+   retry??=net;
+   issues.push({
+    severity:'error',code:'JUNCTION_PIN_CLEARANCE',sheet_id:sheet,net_id:netId,point,pins:[pin.terminal],
+    obstacle:pin.section.key,obstacles:lockedAtPoint.map(wire=>wire.id),
+    message:`${net?.name||netId} (${point.x}, ${point.y} мм): нет просвета между точкой соединения и выводом ${pin.section.instance.designator??pin.section.instance.id}.${pin.terminal.number}${lockedAtPoint.length?`; закреплённые провода: ${lockedAtPoint.map(wire=>wire.id).join(', ')}`:''}`
+   });
   }
   const compactedById=new Map(compacted.map(w=>[w.id,w]));
   for(let i=0;i<routes.length;i++)routes[i]=compactedById.get(routes[i].id)!;

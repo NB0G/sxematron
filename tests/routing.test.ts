@@ -45,7 +45,7 @@ test('moving a terminal rebuilds its branch once, joining the shortest projectio
  assert.ok(!pointOnSegment(branch.points[0],trunk.points[0],trunk.points[1]));
  const join=branch.points[1];
  assert.ok(pointOnSegment(join,trunk.points[0],trunk.points[1]));
- const dots=renderSheet(result,'sheet_1').match(/<circle[^>]*r="0\.8"[^>]*>/g)??[];
+ const dots=renderSheet(result,'sheet_1').match(/<circle[^>]*r="0\.4"[^>]*>/g)??[];
  assert.equal(dots.length,1);
 });
 

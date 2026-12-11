@@ -1,5 +1,5 @@
-import {pointOnSegment, round} from './geometry.js';
-import type {Point, WireRoute} from './types.js';
+import {pinLead, pointOnSegment, round, symbolScale} from './geometry.js';
+import type {PlacedSection, Point, WireRoute} from './types.js';
 
 export type Conductor = {a:Point; b:Point; wire:WireRoute; index:number};
 export const physicalPinKey=(id:string,number:string)=>id+'\0'+number;
@@ -48,15 +48,38 @@ export function visitPairs(parts:Conductor[],margin:number,visit:(a:Conductor,b:
  }
 }
 
-export function junctionPoints(routes:WireRoute[],pins:readonly {net_id:string;lead:[Point,Point]}[]=[]):Point[]{
- const parts=conductors(routes),points=new Map<string,Point>();
- const candidates=new Map<string,{point:Point;netId:string}>();
+export const JUNCTION_RADIUS=.4;
+export const PREFERRED_JUNCTION_CLEARANCE=1.25;
+const PRINTED_JUNCTION_GAP=.15;
+
+export function junctionPins(sections:readonly PlacedSection[],netOf:(instance:string,pin:string)=>string|undefined){
+ return sections.flatMap(section=>section.section.pins.map(pin=>({
+  net_id:netOf(section.instance.id,pin.number),
+  lead:pinLead(section,pin),
+  clearance:JUNCTION_RADIUS+.175*symbolScale(section.section)+PRINTED_JUNCTION_GAP,
+  terminal:{instance_id:section.instance.id,number:pin.number},
+  section
+ })));
+}
+
+export function distanceToLead(point:Point,[tip,body]:readonly [Point,Point]){
+ const dx=Math.max(0,Math.min(tip.x,body.x)-point.x,point.x-Math.max(tip.x,body.x));
+ const dy=Math.max(0,Math.min(tip.y,body.y)-point.y,point.y-Math.max(tip.y,body.y));
+ return Math.hypot(dx,dy);
+}
+
+type JunctionPin={net_id?:string;lead:readonly [Point,Point]};
+type Junction={point:Point;netId:string};
+
+export function junctions(routes:readonly WireRoute[],pins:readonly JunctionPin[]=[]):Junction[]{
+ const parts=conductors(routes),points:Junction[]=[];
+ const candidates=new Map<string,Junction>();
  const remember=(point:Point,netId:string)=>candidates.set(JSON.stringify([netId,round(point.x),round(point.y)]),{point,netId});
  visitPairs(parts,0,(a,b)=>{
   if(a.wire.net_id!==b.wire.net_id)return;
   for(const p of contactPoints(a.a,a.b,b.a,b.b))remember(p,a.wire.net_id);
  });
- for(const {net_id,lead:[tip]} of pins)remember(tip,net_id);
+ for(const {net_id,lead:[tip]} of pins)if(net_id!==undefined)remember(tip,net_id);
  for(const {point:p,netId} of candidates.values()){
    const directions=new Set<string>();
    const addRays=(a:Point,b:Point)=>{
@@ -67,7 +90,11 @@ export function junctionPoints(routes:WireRoute[],pins:readonly {net_id:string;l
    };
    for(const s of parts)if(s.wire.net_id===netId&&pointOnSegment(p,s.a,s.b))addRays(s.a,s.b);
    for(const {net_id,lead:[tip,body]} of pins)if(net_id===netId&&tip.x===p.x&&tip.y===p.y)addRays(tip,body);
-   if(directions.size>=3)points.set(JSON.stringify([round(p.x),round(p.y)]),p);
+   if(directions.size>=3)points.push({point:p,netId});
  }
- return [...points.values()].sort((a,b)=>a.x-b.x||a.y-b.y);
+ return points.sort((a,b)=>a.point.x-b.point.x||a.point.y-b.point.y);
+}
+
+export function junctionPoints(routes:readonly WireRoute[],pins:readonly JunctionPin[]=[]):Point[]{
+ return [...new Map(junctions(routes,pins).map(({point})=>[JSON.stringify(point),point])).values()];
 }

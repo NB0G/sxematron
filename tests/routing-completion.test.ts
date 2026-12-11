@@ -5,7 +5,7 @@ import {buildSchematic,emptySchematic,exportSheets,renderSheet} from '../package
 import {drawingTextBounds,intersects,pinPosition,placedBodyBounds,pointOnSegment,printedGraphics,simplify,segmentHitsBounds} from '../packages/core/src/geometry.js';
 import {placementProposals,refineDrawing} from '../packages/core/src/optimization.js';
 import {mergeRoutedSheets,routeSheetBatch} from '../packages/core/src/routing.js';
-import {conductors} from '../packages/core/src/conductors.js';
+import {conductors,distanceToLead,junctionPins,PREFERRED_JUNCTION_CLEARANCE} from '../packages/core/src/conductors.js';
 import {wireShortcuts} from '../packages/core/src/wire-shortcuts.js';
 import type {Library,Point,Schematic,WireRoute,RoutingTrial} from '../packages/core/src/types.js';
 
@@ -268,10 +268,17 @@ test('rail taps approach a horizontal signal from the side their pin faces',asyn
   const tip=pinPosition(a,a.section.pins.find(p=>p.number==='3')!);
   const branch=r.routes.find(w=>w.net_id==='signal'&&w.points[0].x===tip.x&&w.points[0].y===tip.y)!;
   assert.ok(branch);
-  assert.equal(branch.points.length,2);
+  const join=branch.points.at(-1)!;
+  const trunk=r.routes.find(w=>w.net_id==='signal'&&w!==branch)!;
+  const pins=junctionPins(r.sections,()=>undefined);
+  assert.equal(trunk.points.length,2);
+  assert.ok(pointOnSegment(join,trunk.points[0],trunk.points[1]));
   assert.equal(branch.points[1].x,tip.x);
-  assert.ok((branch.points[1].y-tip.y)*(side==='bottom'?1:-1)>0);
-  assert.ok(Math.abs(branch.points[1].y-tip.y)<25);
+  assert.equal(branch.points.at(-2)!.x,join.x);
+  assert.ok((join.y-tip.y)*(side==='bottom'?1:-1)>0);
+  assert.ok(Math.abs(join.y-tip.y)<25);
+  assert.ok(Math.abs(join.x-tip.x)<=PREFERRED_JUNCTION_CLEARANCE);
+  assert.ok(pins.every(pin=>distanceToLead(join,pin.lead)>=pin.clearance));
   const locked={x:180,y:170};
   s.components[2].sections.BODY={sheet_id:'sheet_1',position:locked,locked:true,rotation:0};
   const fixed=await buildSchematic(s,[...lib,tap],{reflow:true});
