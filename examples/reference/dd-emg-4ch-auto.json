@@ -491,5 +491,5 @@
     {"id": "FPGA_RESET", "name": "FPGA_RESET", "render": "label", "role": "signal", "pins": [{"instance_id": "adc", "number": "36"}]},
     {"id": "ADC_SYNC", "name": "ADC_SYNC", "render": "label", "role": "signal", "pins": [{"instance_id": "adc", "number": "34"}, {"instance_id": "adc", "number": "35"}]}
   ],
-  "layout": {"mode": "mixed", "unit": "mm", "routes": [], "labels": [], "settings": {"iterations": 1}}
+  "layout": {"mode": "mixed", "unit": "mm", "routes": [], "labels": []}
 }

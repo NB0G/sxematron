@@ -138,11 +138,25 @@ type Flow = {incoming:ReadonlySet<string>;outgoing:ReadonlySet<string>;rowHeight
 type FlowLink = {from:number;to:number;exit:Pin;entry:Pin};
 function flowRow(list:PlacedSection[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,rotations:number[],flow:Flow){
  const terminals=new Map(list.flatMap((a,index)=>a.section.pins.map(pin=>[terminal(a.instance.id,pin.number),{index,pin}] as const)));
+ // A port bank can return the signal on the same side as it enters. End
+ // the aligned part there and let the next stage use the adjacent row.
+ const foldedOutputs=new Set(list.filter((a,index)=>{
+  const pose={...a,rotation:rotations[index]};
+  if(a.section.pins.length<3||!a.section.pins.every(pin=>pinDirection(pose,pin).x===-1))return false;
+  return a.section.pins.some(pin=>{
+   const net=byPin.get(terminal(a.instance.id,pin.number));
+   return net&&!rail(net)&&net.render!=='label'&&net.pins.some(other=>{
+    const peer=terminals.get(terminal(other.instance_id,other.number));
+    return peer&&peer.index!==index&&flow.outgoing.has(list[peer.index].key);
+   });
+  });
+ }).map(a=>a.key));
  const queue=list.flatMap((a,index)=>flow.incoming.has(a.key)?[{index,path:[] as FlowLink[],rotations:[...rotations]}]:[]);
  const seen=new Set<string>();
  for(const current of queue){
   const {index,path,rotations}=current,a=list[index],entry=path.at(-1)?.entry;
-  if(path.length&&flow.outgoing.has(a.key))return current;
+  const folded=foldedOutputs.has(a.key);
+  if(path.length&&(flow.outgoing.has(a.key)||folded))return {...current,folded};
   for(const exit of a.section.pins){
    if(exit===entry||pinDirection({...a,rotation:rotations[index]},exit).x!==1)continue;
    const net=byPin.get(terminal(a.instance.id,exit.number));
@@ -371,8 +385,11 @@ export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPi
       const onSpine=new Set(spine.path.flatMap(link=>[link.from,link.to]));
       const rowRotations=spine.rotations.map((angle,i)=>onSpine.has(i)?angle:returnRotation(list[i],edges,turnable)??angle);
       const rowBoxes=list.map((a,i)=>bounds(a,rowRotations[i]));
-      const aligned=orientedStarts(list,edges,rowRotations,rowBoxes,4,taps,undefined,flow,spine.path);
-      if(aligned&&Math.max(...aligned.map((p,i)=>p.x+rowBoxes[i].right-rowBoxes[i].x))<240)
+      const rowGap=4;
+      const aligned=orientedStarts(list,edges,rowRotations,rowBoxes,rowGap,taps,undefined,flow,spine.path);
+      // The folded end needs room on both sides for the return wire.
+      const maxWidth=240+(spine.folded?2*rowGap:0);
+      if(aligned&&Math.max(...aligned.map((p,i)=>p.x+rowBoxes[i].right-rowBoxes[i].x))<maxWidth)
        candidate(rowRotations,rowBoxes,aligned,.72);
      }
     }

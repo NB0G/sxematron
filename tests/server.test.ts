@@ -6,6 +6,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { buildServer } from '../apps/server/src/server.js';
 import { routingBatches, SchematicBuildPool } from '../apps/server/src/schematic-build.js';
+import { routingSettings } from '../packages/core/src/types.js';
 import type { ComponentDefinition, Resolved, Schematic } from '../packages/core/src/types.js';
 
 const definition = (code='TEST_R'): ComponentDefinition => ({
@@ -314,6 +315,8 @@ test('the automatic reference keeps the original connections and omits placed ge
   assert.deepEqual(automatic.components.map(({sections,tag,...rest})=>rest),fixed.components.map(({sections,tag,...rest})=>rest));
   assert.deepEqual(automatic.layout.routes,[]);
   assert.deepEqual(automatic.layout.labels,[]);
+  assert.equal(automatic.layout.settings?.iterations,undefined);
+  assert.equal(routingSettings(automatic.layout).iterations,3);
   assert.ok(automatic.groups.some(g=>g.flow==='branch'));
   assert.ok(automatic.groups.every(g=>!g.position&&!g.locked));
 });
