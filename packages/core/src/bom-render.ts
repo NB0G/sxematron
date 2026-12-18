@@ -6,7 +6,7 @@ import type {BomRow} from './bom.js';
 const xml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
 const fontSize=2.5*DRAWING_FONT_SCALE;
 const line=(x1:number,y1:number,x2:number,y2:number,w=.18)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#000" stroke-width="'+w+'"/>';
-const text=(x:number,y:number,value:string,center=false,size=fontSize)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-family="'+DRAWING_FONT_FAMILY+'" '+(center?'text-anchor="middle" ':'')+'fill="#000">'+xml(value)+'</text>';
+const text=(x:number,y:number,value:string,center=false,size=fontSize,maxWidth?:number)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-family="'+DRAWING_FONT_FAMILY+'" '+(center?'text-anchor="middle" ':'')+'fill="#000"'+(maxWidth&&bundledDrawingFont().getAdvanceWidth(value,size)>maxWidth?' textLength="'+maxWidth+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+xml(value)+'</text>';
 const widths=[20,110,10,45];
 const positions=[20,40,150,160,205];
 const names:Record<string,string>={C:'Конденсаторы',DA:'Аналоговые интегральные схемы',DD:'Цифровые интегральные схемы',G:'Генераторы',R:'Резисторы',SB:'Кнопки',UV:'Стабилизаторы напряжения',VD:'Диоды',XS:'Контактные соединители',L:'Катушки индуктивности',VT:'Транзисторы'};
@@ -62,22 +62,21 @@ export function renderBomPages(document:Schematic['document'],rows:BomRow[],outl
    for(let yy=pos+8;yy<stampY;yy+=8)svg+=line(20,yy,205,yy);
    svg+=line(20,stampY,205,stampY,.5);
    // Compact form 2/2a-style stamps. Exact geometry must be verified against the course PDF.
-   const stampHeight=292-stampY;
    svg+=line(85,stampY,85,292,.5)+line(185,stampY,185,292,.3);
-   svg+=text(135,stampY+5,designation,true);
+   svg+=text(135,stampY+5,designation,true,fontSize,96);
    svg+=text(195,stampY+5,'Лист',true)+text(195,stampY+11,String(index+1),true);
    if(first){
      svg+=line(85,stampY+9,205,stampY+9,.3)+line(85,stampY+29,205,stampY+29,.3)+line(185,stampY+17,205,stampY+17,.3);
      const titleLines=wrap(document.title+' — Перечень элементов',97).slice(0,4);
      titleLines.forEach((s,i)=>{svg+=text(87,stampY+13+i*4,s);});
      svg+=text(195,stampY+22,'Листов',true)+text(195,stampY+27,String(pages.length),true);
-     ['Разраб.','Пров.','Утв.'].forEach((s,i)=>{const yy=stampY+12+i*7;svg+=line(20,yy+2,85,yy+2)+text(21,yy,s)+text(42,yy,[document.author,document.checked,document.approved][i]??'');});
-     svg+=text(87,stampY+35,document.organization??'');
+     ['Разраб.','Пров.','Утв.'].forEach((s,i)=>{const yy=stampY+12+i*7;svg+=line(20,yy+2,85,yy+2)+text(21,yy,s)+text(42,yy,[document.author,document.checked,document.approved][i]??'',false,fontSize,40);});
+     svg+=text(87,stampY+35,document.organization??'',false,fontSize,96);
    }else{
      for(let yy=stampY+5;yy<292;yy+=5)svg+=line(20,yy,85,yy);
      svg+=text(21,stampY+4,'Изм.  Лист  № докум.');
    }
-   svg+=text(205,296,'Формат А4',true,1.8*DRAWING_FONT_SCALE)+'</svg>';
+   svg+=text(190,296,'Формат А4',true,1.8*DRAWING_FONT_SCALE)+'</svg>';
    return outline?outlineSvgText(svg,bundledDrawingFont()):embedDrawingFont(svg,FONT_BASE64);
  });
 }

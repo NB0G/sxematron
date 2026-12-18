@@ -11,6 +11,7 @@ test('equivalent nominal notation and case-sensitive SI multipliers',()=>{
  assert.equal(normalizedValue('4K7','R'),normalizedValue('4700 Ом','R'));
  assert.equal(normalizedValue('0,1 мкФ','C'),normalizedValue('100 nF','C'));
  assert.notEqual(normalizedValue('1 MΩ','R'),normalizedValue('1 mΩ','R'));
+ assert.equal(normalizedValue('4R7','R'),normalizedValue('4,7 Ом','R'));
 });
 test('ambiguous option, unique package, explicit selection and manual fields',()=>{
  assert.equal(resolvePart(inst(),def).status,'ambiguous');
@@ -18,12 +19,13 @@ test('ambiguous option, unique package, explicit selection and manual fields',()
  assert.equal(resolvePart({...inst(),part_option_id:'b'},def).details.part_number,'TEST-B');
  assert.equal(resolvePart({...inst(),value:'1 кОм',part_option_id:'b'},def).status,'invalid');
  assert.equal(resolvePart({...inst(),value:'99 Ом',part:{part_number:'CUSTOM'}},def).details.part_number,'CUSTOM');
+ const manual=resolvePart({...inst(),part:{part_number:'CUSTOM'}},def);assert.equal(manual.status,'manual');assert.equal(manual.details.package,undefined);
 });
 test('optional fields pass JSON validation; duplicate options fail',()=>{
  assert.equal(validateComponent(def).filter(i=>i.severity==='error').length,0);
  const s=emptySchematic();s.components=[{...inst(),part:{package:'0603'},part_option_id:'a'}];
  assert.equal(validateSchematic(s,[def]).filter(i=>i.severity==='error').length,0);
- assert.ok(validateComponent({...def,part_options:[def.part_options![0],def.part_options![0]]}).some(i=>i.code==='DUPLICATE'));
+ assert.ok(validateComponent({...def,part_options:[def.part_options![0],{...def.part_options![0]}]}).some(i=>i.code==='DUPLICATE'));
 });
 test('counts physical instances, not sections; expands repeats before collection',()=>{
  const s=emptySchematic();s.components=[{...inst(),part:{package:'0603'}},{...inst('r2','R2'),part:{package:'0603'}},{...inst('r3','R3'),part:{package:'0603'}},{...inst('r4','R4'),part:{package:'0805'}}];

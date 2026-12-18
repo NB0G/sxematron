@@ -3,9 +3,9 @@ import {Box,Button,Paper,Stack,TextField,Typography} from '@mui/material';
 import type {ComponentDefinition,PartDetails,PartOption} from '../../../packages/core/src/types.js';
 import {partFields,partLabels} from '../../../packages/core/src/bom.js';
 import {id} from './utils.js';
-export function PartFields({value,onChange}:{value:PartDetails;onChange:(v:PartDetails)=>void}){
+export function PartFields({value,fallback,onChange}:{value:PartDetails;fallback?:PartDetails;onChange:(v:PartDetails)=>void}){
  return <Box sx={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:1}}>
- {partFields.map(key=><TextField key={key} size="small" label={partLabels[key]} value={value[key]??''} inputProps={{maxLength:2000}} onChange={e=>{const next={...value};if(e.target.value)next[key]=e.target.value;else delete next[key];onChange(next);}}/>)}
+ {partFields.map(key=><TextField key={key} size="small" label={partLabels[key]} value={value[key]??''} placeholder={fallback?.[key]??''} InputLabelProps={{shrink:true}} inputProps={{maxLength:2000}} onChange={e=>{const next={...value};if(e.target.value)next[key]=e.target.value;else delete next[key];onChange(next);}}/>)}
  </Box>;
 }
 export function PartLibraryEditor({definition,onChange}:{definition:ComponentDefinition;onChange:(part:PartDetails,options:PartOption[])=>void}){

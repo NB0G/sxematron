@@ -14,12 +14,12 @@ export function normalizedValue(value:string|undefined,prefix:string):string {
  let raw=trim(value).replace(/\s+/g,'').replace(/,/g,'.').replace(/[µμ]/g,'u');
  const p=prefix.toUpperCase();
  if(!['R','C','L','Р','С','Л'].includes(p))return raw;
- raw=raw.replace(/к/g,'k').replace(/К/g,'k').replace(/М/g,'M').replace(/мк/gi,'u').replace(/н/g,'n').replace(/п/g,'p').replace(/м/g,'m');
  const resistor=p==='R'||p==='Р', capacitor=p==='C'||p==='С';
- raw=raw.replace(resistor?/(?:Ом|ом|ОМ|ohms?|Ω)$/i:capacitor?/(?:Ф|ф|F|f)$/ :/(?:Гн|гн|H|h)$/,'');
+ raw=raw.replace(resistor?/(?:ом|ohms?|Ω)$/i:capacitor?/(?:Ф|ф|F|f)$/ :/(?:гн|H|h)$/i,'');
+ raw=raw.replace(/мк/gi,'u').replace(/[кК]/g,'k').replace(/М/g,'M').replace(/н/g,'n').replace(/п/g,'p').replace(/м/g,'m');
  if(resistor){
    const embedded=raw.match(/^(\d+)([RrKkMm])(\d+)$/);
-   if(embedded)raw=embedded[1]+'.'+embedded[3]+embedded[2];
+   if(embedded)raw=embedded[1]+'.'+embedded[3]+(/[Rr]/.test(embedded[2])?'':embedded[2]);
    raw=raw.replace(/[Rr]$/,'');
  }
  const match=raw.match(/^(\d+(?:\.\d+)?|\.\d+)([pnumkKMGT]?)$/);
@@ -40,12 +40,17 @@ export function resolvePart(instance:Instance,definition:ComponentDefinition):Pa
    if(requestedPackage&&pkg(option.package||defaults?.package)!==pkg(requestedPackage))return false;
    return true;
  };
- const candidates=options.filter(o=>compatible(o,false));
+ const manualArticle=trim(manual?.part_number);
+ const candidates=options.filter(o=>compatible(o,false)&&(!manualArticle||trim(o.part_number)===manualArticle));
+ if(manualArticle&&!candidates.length&&!instance.part_option_id){
+   // A manually supplied unknown article must not inherit another option's attributes.
+   return {details:details(options.length?{...defaults,part_number:undefined}:defaults,manual),status:'manual',candidates:[]};
+ }
  const score=(o:PartOption)=>Number(!!trim(o.value))*2+Number(!!requestedPackage&&!!trim(o.package));
  let option:PartOption|undefined,status:PartResolution['status']='missing',message:string|undefined;
  if(instance.part_option_id){
    option=options.find(o=>o.id===instance.part_option_id);
-   if(!option||!compatible(option,true)){option=undefined;status='invalid';message='Выбранный вариант отсутствует или не соответствует номиналу/корпусу.';}
+   if(!option||!compatible(option,true)||(manualArticle&&trim(option.part_number)!==manualArticle)){option=undefined;status='invalid';message='Выбранный вариант отсутствует или не соответствует номиналу/корпусу.';}
    else status='selected';
  }else if(candidates.length){
    const best=Math.max(...candidates.map(score)), winners=candidates.filter(o=>score(o)===best);
@@ -56,7 +61,7 @@ export function resolvePart(instance:Instance,definition:ComponentDefinition):Pa
  const base=options.length?{...defaults,part_number:undefined}:defaults;
  const result=details(base,option,manual);
  if(status==='missing'&&result.part_number)status='manual';
- if(status==='missing'&&!result.part_number)message='Артикул не указан. Можно заполнить вручную.';
+ if(!message&&!result.part_number)message='Артикул не указан. Можно заполнить вручную.';
  return {details:result,status,candidates,option,message};
 }
 export type BomItem={id:string;designator:string;prefix:string;value:string;name:string;note:string;details:PartDetails;resolution:PartResolution;componentCode:string};
@@ -77,7 +82,7 @@ export function collectBom(schematic:Schematic,library:Library):BomItem[]{
    const def=defs.get(i.component_code);
    if(!def)throw new Error('Нет библиотечного компонента '+i.component_code);
    if(!i.designator)throw new Error('Не назначено позиционное обозначение '+i.id);
-   const resolution=resolvePart(i,def),d=resolution.details,value=trim(i.value)||trim(resolution.option?.value);
+   const resolution=resolvePart(i,def),d=resolution.details,value=trim(resolution.option?.value)||trim(i.value);
    const name=[d.description||def.name,d.manufacturer,d.part_number,value,d.tolerance,d.power,d.voltage,d.package].filter(Boolean).join(', ');
    return {id:i.id,designator:i.designator,prefix:split(i.designator).prefix,value,name,note:d.note??'',details:d,resolution,componentCode:i.component_code};
  }).sort((a,b)=>compareDesignators(a.designator,b.designator));
@@ -86,7 +91,7 @@ export function groupBom(items:BomItem[]):BomRow[]{
  const groups=new Map<string,BomItem[]>();
  for(const item of items){
    // Identical physical specification, not merely identical UGO or nominal.
-   const key=JSON.stringify([item.prefix,item.componentCode,item.value,item.name,item.note,...partFields.map(k=>item.details[k]??'')]);
+   const key=JSON.stringify([item.prefix,item.componentCode,normalizedValue(item.value,item.prefix),item.note,...partFields.map(k=>item.details[k]??'')]);
    const group=groups.get(key)??[];group.push(item);groups.set(key,group);
  }
  return [...groups.values()].map(g=>({prefix:g[0].prefix,designators:compactDesignators(g.map(i=>i.designator)),name:g[0].name,quantity:g.length,note:g[0].note,ids:g.map(i=>i.id)}))
