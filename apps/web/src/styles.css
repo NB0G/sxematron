@@ -12,3 +12,8 @@
 .bom-table th:nth-child(3),.bom-table td:nth-child(3){text-align:right}
 .bom-table th:last-child{width:25%}
 .bom-table tr:last-child td{border-bottom:0}
+
+.sheet-tools{display:grid;gap:6px}
+.sheet-link{display:flex;align-items:center;justify-content:space-between}
+.sheet-link button:last-child{min-width:30px}
+.canvas-tool-hint{position:sticky;bottom:14px;left:14px;width:max-content;max-width:calc(100% - 28px);padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--primary);font-size:12px;pointer-events:none}

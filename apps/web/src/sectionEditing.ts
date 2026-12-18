@@ -1,5 +1,7 @@
 import {pinDirection,pinPosition,round} from '../../../packages/core/src/index.js';
 import type {PlacedSection,Point,Resolved,Schematic} from '../../../packages/core/src/types.js';
+import {id} from './utils.js';
+import {orthogonalPath} from './manualWiring.js';
 import {onWire,samePoint,wireAnchors} from './wireEditing.js';
 
 /** Keep the manual trunk. The router can reconnect it to the new pin exits. */
@@ -23,6 +25,21 @@ export function retainMovedRoutes(schematic:Schematic,resolved:Resolved,moved:Ma
   if(!displaced.length)continue;
   if(delta&&displaced.length===local.length){
    for(const route of routes)route.points=route.points.map(p=>({x:round(p.x+delta.x),y:round(p.y+delta.y)}));
+   const keys=new Set(local.map(({section,pin})=>JSON.stringify([section.instance.id,pin.number])));
+   for(const label of schematic.layout.labels??[])if(label.net_id===net.id&&keys.has(JSON.stringify([label.instance_id,label.number]))){
+    label.position={x:round(label.position.x+delta.x),y:round(label.position.y+delta.y)};
+   }
+   continue;
+  }
+  if(net.manual){
+   for(const {section,pin} of displaced){
+    const previous=pinPosition(section,pin),next=moved.get(section.key)!;
+    const target=pinPosition(next,pin),direction=pinDirection(next,pin);
+    if(samePoint(previous,target)||!routes.some(route=>onWire(previous,route.points)))continue;
+    const lead={x:round(target.x+direction.x*2.5),y:round(target.y+direction.y*2.5)};
+    schematic.layout.routes.push({id:id('wire'),net_id:net.id,sheet_id:sheetId,
+     locked:true,points:orthogonalPath([target,lead],previous)});
+   }
    continue;
   }
   const oldPins=displaced.map(({section,pin})=>pinPosition(section,pin));
