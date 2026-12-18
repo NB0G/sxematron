@@ -75,12 +75,12 @@ test('A3 preview and print use the measured first stamp and compact continuation
  const ruling=(x1:number,y1:number,x2:number,y2:number)=>`x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
  for(const [svg,y] of [[first,237],[continuation,277]] as const){
   assert.ok(svg.includes(ruling(230,y,415,y)));
-  for(const x of [251,277,291,303])assert.ok(svg.includes(ruling(x,y,x,292)));
+  for(const x of [247,270,285,295])assert.ok(svg.includes(ruling(x,y,x,292)));
   assert.match(svg,/rotate\(180 55 12\)/);
   assert.match(svg,/Инв\. № подл\./);
  }
- assert.ok(first.includes(ruling(239,237,239,262)));
- assert.ok(continuation.includes(ruling(239,277,239,292)));
+ assert.ok(first.includes(ruling(237,237,237,262)));
+ assert.ok(continuation.includes(ruling(237,277,237,292)));
  assert.match(first,/Разраб\./);
  assert.doesNotMatch(continuation,/Разраб\./);
  assert.match(continuation,/Вер\./);
@@ -91,12 +91,12 @@ test('A3 preview and print use the measured first stamp and compact continuation
   const box=bundledDrawingFont().getPath(value,Number(item[1]),Number(item[2]),Number(item[3]),{kerning:true}).getBoundingBox();
   assert.ok(box.x1>limits[0]&&box.y1>limits[1]&&box.x2<limits[2]&&box.y2<limits[3],JSON.stringify(box));
  };
- inside(first,schematic.document.title,[303,258,363,266]);
- inside(first,schematic.document.author!,[251,262,277,267]);
- inside(first,schematic.document.checked!,[251,267,277,272]);
- inside(first,schematic.document.organization!,[363,277,415,292]);
- inside(continuation,schematic.document.designation,[303,277,385,292]);
- for(const [sheetId,form] of [['sheet_1','reference'],['continued','2a']]){
+ inside(first,'Аналоговая часть',[295,252,365,277]);
+ inside(first,schematic.document.author!,[247,262,270,267]);
+ inside(first,schematic.document.checked!,[247,267,270,272]);
+ inside(first,'медицинской электроники',[365,277,415,292]);
+ inside(continuation,schematic.document.designation,[295,277,395,292]);
+ for(const [sheetId,form] of [['sheet_1','1'],['continued','2a']]){
   const svg=new TextDecoder().decode(exportSheets(diagram,{sheetId}).bytes);
   assert.match(svg,new RegExp(`data-form="${form}"`));
   assert.doesNotMatch(svg,/<text\b/);

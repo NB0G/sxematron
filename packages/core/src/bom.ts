@@ -31,13 +31,15 @@ export function normalizedValue(value:string|undefined,prefix:string):string {
 export type PartResolution={details:PartDetails;status:'auto'|'selected'|'manual'|'ambiguous'|'missing'|'invalid';candidates:PartOption[];option?:PartOption;message?:string};
 export function resolvePart(instance:Instance,definition:ComponentDefinition):PartResolution {
  const defaults=definition.part, manual=instance.part;
- const requestedPackage=trim(manual?.package)||trim(defaults?.package);
+ const manualPackage=trim(manual?.package);
+ const requestedPackage=manualPackage||trim(defaults?.package);
  const requestedValue=trim(instance.value);
  const options=definition.part_options??[];
  // An explicit choice can supply a missing value/package, but cannot contradict a provided one.
  const compatible=(option:PartOption,explicit:boolean)=>{
    if(trim(option.value)&&(!requestedValue&&!explicit||requestedValue&&normalizedValue(option.value,definition.positional_prefix)!==normalizedValue(requestedValue,definition.positional_prefix)))return false;
-   if(requestedPackage&&pkg(option.package||defaults?.package)!==pkg(requestedPackage))return false;
+   const preferredPackage=explicit?manualPackage:requestedPackage;
+   if(preferredPackage&&pkg(option.package||defaults?.package)!==pkg(preferredPackage))return false;
    return true;
  };
  const manualArticle=trim(manual?.part_number);
@@ -53,7 +55,9 @@ export function resolvePart(instance:Instance,definition:ComponentDefinition):Pa
    if(!option||!compatible(option,true)||(manualArticle&&trim(option.part_number)!==manualArticle)){option=undefined;status='invalid';message='Выбранный вариант отсутствует или не соответствует номиналу/корпусу.';}
    else status='selected';
  }else if(candidates.length){
-   const best=Math.max(...candidates.map(score)), winners=candidates.filter(o=>score(o)===best);
+   const catalogCandidates=candidates.filter(o=>!o.id.startsWith('sxematron_demo_'));
+   const eligible=catalogCandidates.length?catalogCandidates:candidates;
+   const best=Math.max(...eligible.map(score)), winners=eligible.filter(o=>score(o)===best);
    if(winners.length===1){option=winners[0];status='auto';}
    else{status='ambiguous';message='Несколько вариантов подходят. Выберите артикул или уточните корпус.';}
  }

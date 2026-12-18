@@ -40,3 +40,15 @@ test('A4 pagination and CSV are deterministic and escaped',()=>{
  const pages=renderBomPages(doc,rows,false);assert.ok(pages.length>1);assert.ok(pages.every(p=>p.includes('width="210mm" height="297mm"')));assert.equal(pe3Designation(doc.designation),'TEST ПЭ3');
  assert.match(bomCsv([{...rows[0],name:'=1+1'}]),/"'=1\+1"/);
 });
+test('a default package guides automatic matching and remains overridable by an explicit choice',()=>{
+ const libraryPart={...def,part:{package:'0603'}};
+ assert.equal(resolvePart(inst(),libraryPart).option?.id,'a');
+ assert.equal(resolvePart({...inst(),part_option_id:'b'},libraryPart).details.package,'0805');
+ assert.equal(resolvePart({...inst(),part_option_id:'b',part:{package:'0603'}},libraryPart).status,'invalid');
+});
+test('catalogued alternatives take precedence over demo alternatives unless explicitly selected',()=>{
+ const demo={...def.part_options![0],id:'sxematron_demo_r_10k',part_number:'DEMO-R-10K-0603'};
+ const libraryPart={...def,part_options:[...def.part_options!,demo]};
+ assert.equal(resolvePart({...inst(),part:{package:'0603'}},libraryPart).details.part_number,'TEST-A');
+ assert.equal(resolvePart({...inst(),part_option_id:demo.id},libraryPart).details.part_number,demo.part_number);
+});

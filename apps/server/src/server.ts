@@ -7,9 +7,11 @@ import { isDeepStrictEqual } from 'node:util';
 import { LibraryDatabase } from './database.js';
 import {standardBuiltInSymbol} from '../../../packages/core/src/gost-symbols.js';
 import { componentCatalog } from './catalog.js';
+import { demoParts } from './demo-parts.js';
+import {normalizedValue,partFields} from '../../../packages/core/src/bom.js';
 import { BuildPoolError, SchematicBuildPool, type BuildRequest } from './schematic-build.js';
 import { validateComponent, componentSchema, schematicSchema } from '../../../packages/core/src/validation.js';
-import type { ComponentDefinition, Issue } from '../../../packages/core/src/types.js';
+import type { ComponentDefinition, Issue, PartOption } from '../../../packages/core/src/types.js';
 
 export type ServerOptions = { dataDir?: string; staticDir?: string; seed?: boolean; projectDir?: string; logger?: boolean; buildWorkers?: number; buildQueue?: number };
 class ApiError extends Error {
@@ -77,6 +79,24 @@ export async function buildServer(options: ServerOptions = {}) {
     }
   }
 
+  if (options.seed !== false) {
+    store.transaction(() => {
+      const completed = store.db.prepare('SELECT version FROM migrations WHERE version = 2').get();
+      if (completed) return;
+      for (const [code, options] of Object.entries(demoParts)) {
+        const definition = store.get(code);
+        if (!definition) continue;
+        const existing = definition.part_options ?? [];
+        const additions = options.filter(option => !existing.some(part => part.id === option.id || part.part_number === option.part_number));
+        if (!additions.length || existing.length + additions.length > 2000) continue;
+        definition.part_options = [...existing, ...additions];
+        assertComponent(definition);
+        store.update(definition);
+      }
+      store.db.prepare('INSERT INTO migrations(version) VALUES (2)').run();
+    });
+  }
+
   app.get('/api/health', async () => ({ status:'ok', version:'1.0.0', storage:'library-only' }));
   app.post('/api/schematics/build',{ bodyLimit:10*1024*1024 },async (req,reply) => {
     reply.header('Cache-Control','no-store');
@@ -122,6 +142,32 @@ export async function buildServer(options: ServerOptions = {}) {
     if (!store.get(req.params.code)) throw new ApiError(404, 'Компонент не найден.');
     store.update(req.body);
     return req.body;
+  });
+  app.post<{Params:{code:string}}>('/api/components/:code/part-options', async (req,reply) => {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      throw new ApiError(400,'Передайте вариант комплектации.');
+    }
+    const option = req.body as PartOption;
+    const {definition, created} = store.transaction(() => {
+      const definition = store.get(req.params.code);
+      if (!definition) throw new ApiError(404,'Компонент не найден.');
+      assertComponent({...definition,part_options:[option]});
+      if (!option.part_number?.trim()) throw new ApiError(400,'Укажите артикул варианта.');
+
+      const existing = definition.part_options ?? [];
+      const identical = existing.some(part =>
+        normalizedValue(part.value,definition.positional_prefix) === normalizedValue(option.value,definition.positional_prefix) &&
+        partFields.every(field => (part[field] ?? '').trim() === (option[field] ?? '').trim())
+      );
+      if (identical) return {definition,created:false};
+      if (existing.some(part => part.id === option.id)) throw new ApiError(409,'Код варианта комплектации уже занят.');
+
+      definition.part_options = [...existing,option];
+      assertComponent(definition);
+      store.update(definition);
+      return {definition,created:true};
+    });
+    return reply.code(created?201:200).send(standardBuiltInSymbol(definition));
   });
   app.delete<{Params:{code:string}}>('/api/components/:code', async (req, reply) => {
     if (!store.get(req.params.code)) throw new ApiError(404, 'Компонент не найден.');
