@@ -18,7 +18,8 @@ export function cellText(x:number,y:number,width:number,height:number,value:unkn
  const content=String(value??'').replace(/\s+/g,' ').trim();
  if(!content)return '';
  const ink=bundledDrawingFont().getPath(content,0,0,DRAWING_FONT_SCALE,{kerning:true}).getBoundingBox();
- size=Math.floor(1000*Math.min(size,(width-1.6)/(ink.x2-ink.x1),(height-1.2)/(ink.y2-ink.y1)))/1000;
+ const yPadding=Math.min(1.2,height*.32);
+ size=Math.floor(1000*Math.min(size,(width-1.6)/(ink.x2-ink.x1),(height-yPadding)/(ink.y2-ink.y1)))/1000;
  const origin=align==='left'?x+.8-ink.x1*size:x+width/2-(ink.x1+ink.x2)*size/2;
  const baseline=y+height/2-(ink.y1+ink.y2)*size/2;
  return drawingText(origin,baseline,content,size,'start',extra);
