@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {routingSettings} from '../../../packages/core/src/types.js';
+import {continuationPairs} from '../../../packages/core/src/connections.js';
 import type {PlacedSection,Schematic} from '../../../packages/core/src/types.js';
 import type {RoutedSheets,SheetRouteMemo} from '../../../packages/core/src/routing.js';
 
@@ -30,6 +31,14 @@ export class SheetRoutingCache {
   });
   const locked=s.layout.routes.filter(r=>r.locked);
   const labels=s.layout.labels??[];
+  const transitions=new Map<string,unknown[]>();
+  continuationPairs(s).forEach((pair,ordinal)=>{
+   for(const sheet of [pair.from,pair.to]){
+    const list=transitions.get(sheet)??[];
+    list.push([ordinal,pair]);
+    transitions.set(sheet,list);
+   }
+  });
   const prefixes=new Map(s.sheets.map((sh,i)=>[sh.id,i]));
   const reservations=new Map<number,string[]>();
   for(const r of locked){
@@ -43,7 +52,7 @@ export class SheetRoutingCache {
    const own=local.get(sheet);
    if(!own?.length&&!locked.some(r=>r.sheet_id===sheet))return calculate();
    const key=createHash('sha256').update(common).update(JSON.stringify([
-    sheet,own,nets.get(sheet),
+    sheet,own,nets.get(sheet),transitions.get(sheet),
     reservations.get(prefixes.get(sheet)!),
     locked.filter(r=>r.sheet_id===sheet),
     labels.filter(l=>locations.get(terminal(l.instance_id,l.number))===sheet)

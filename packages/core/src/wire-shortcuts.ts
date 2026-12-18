@@ -1,7 +1,7 @@
 import {contactPoints,conductors,distance,parallelGap} from './conductors.js';
 import {PARALLEL_WIRE_SPACING} from './connections.js';
 import {stampBounds,WIRING_TOP_LEFT,placedBodyBounds,printedTextBounds,pinLead,round,same,segmentHitsBounds,simplify,type Bounds} from './geometry.js';
-import {labelBounds,labelMarkBounds,LABEL_LEAD} from './label-geometry.js';
+import {labelFootprints,LABEL_LEAD} from './label-geometry.js';
 import type {PlacedSection,Point,RenderedLabel,WireRoute} from './types.js';
 
 const vertical=(a:Point,b:Point)=>a.x===b.x;
@@ -36,8 +36,7 @@ export function wireShortcuts(input:WireRoute[],sections:PlacedSection[],labels:
  for(const label of labels){
   const page=get(label.sheet_id);
   page.labels.push(label);
-  page.boxes.push(labelMarkBounds(label.point,label.approach??'right',label.role==='ground'));
-  if(label.text)page.boxes.push(labelBounds(label.text,label.point,label.alignLeft??false,label.textShift));
+  page.boxes.push(...labelFootprints(label));
  }
  let avoidableBends=0;
  const bySheet=new Map<string,WireRoute[]>();

@@ -19,3 +19,11 @@ export function labelMarkBounds(point:Point,approach:NonNullable<RenderedLabel['
  };
 }
 
+
+export function labelFootprints(label:RenderedLabel):Bounds[]{
+ const boxes=label.bridge
+  ?[labelMarkBounds(label.bridge.point,'left',false),labelBounds(label.bridge.text,label.bridge.point,false)]
+  :[labelMarkBounds(label.point,label.approach??'right',label.role==='ground')];
+ if(label.text)boxes.push(labelBounds(label.text,label.point,label.alignLeft??false,label.textShift));
+ return boxes;
+}

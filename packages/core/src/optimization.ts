@@ -1,9 +1,10 @@
+import {labelFootprints} from './label-geometry.js';
 import {conductors,physicalPinKey} from './conductors.js';
 import {auditConnections} from './connections.js';
 import {PAGE,stampBounds,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
 import {localEdges} from './auto-placement.js';
 import {measureQuality,betterQuality} from './quality.js';
-import {mergeRoutedSheets,routeSheetBatch,labelBounds,labelMarkBounds,type RoutedSheets} from './routing.js';
+import {mergeRoutedSheets,routeSheetBatch,type RoutedSheets} from './routing.js';
 import {groupTag,routingSettings,type PlacedSection,type Point,type Pin,type Issue,type Resolved,type Schematic,type RoutingTrace} from './types.js';
 
 const key=(id:string,pin:string)=>id+'\0'+pin;
@@ -259,10 +260,7 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
    issues.push({severity:'error',code:'OVERLAP',sheet_id:a.sheet_id,point:a.position,obstacle:b.key,message:`Наложение ${a.instance.designator}/${a.section.section_id} и ${b.instance.designator}/${b.section.section_id}`});
   }
  }
- const labelBoxes=routed.labels.flatMap(label=>[
-  {label,box:labelMarkBounds(label.point,label.approach??'right',label.role==='ground')},
-  ...(label.text?[{label,box:labelBounds(label.text,label.point,label.alignLeft??false,label.textShift)}]:[])
- ]);
+ const labelBoxes=routed.labels.flatMap(label=>labelFootprints(label).map(box=>({label,box})));
  for(let i=0;i<labelBoxes.length;i++){
   const a=labelBoxes[i],{sheet_id,net_id,point}=a.label;
   const issue={severity:'error' as const,sheet_id,net_id,point,pins:a.label.pin?[a.label.pin]:undefined};

@@ -77,9 +77,19 @@ test('automatic wiring connects fixed fragments without changing their geometry'
  assert.ok(result.routes.some(route=>!route.locked));
 });
 
+function splitWiredAcrossSheets(s:Schematic){
+ const [net]=s.nets;
+ const pins=net.pins;
+ s.sheets.push({id:'sheet_2'});
+ s.components[1].sections.BODY.sheet_id='sheet_2';
+ s.nets=pins.map((pin,i)=>({...net,id:i?'signal_peer':net.id,name:'signal',render:'auto',sheet_id:s.sheets[i].id,pins:[pin]}));
+ s.sheet_links=[{id:'signal_link',from_net:s.nets[0].id,to_net:s.nets[1].id}];
+ return pins;
+}
+
 test('wire, label and automatic intersheet rendering preserve exactly the same terminal sets',async()=>{
  const s=wired();const wire=await buildSchematic(s,lib);s.nets[0].render='label';const labels=await buildSchematic(s,lib);assert.deepEqual(errors(labels),[]);assert.equal(labels.labels.length,2);assert.deepEqual(labels.schematic.nets[0].pins,wire.schematic.nets[0].pins);
- s.sheets.push({id:'sheet_2'});s.components[1].sections.BODY.sheet_id='sheet_2';s.nets[0].render='auto';const multi=await buildSchematic(s,lib);assert.deepEqual(errors(multi),[]);assert.ok(multi.labels.every(l=>l.continuation));assert.ok(multi.labels.some(l=>l.sheet_id==='sheet_1'&&l.text.includes('2')));assert.ok(multi.labels.some(l=>l.sheet_id==='sheet_2'&&l.text.includes('1')));assert.deepEqual(multi.schematic.nets[0].pins,wire.schematic.nets[0].pins);
+ const pins=splitWiredAcrossSheets(s);const multi=await buildSchematic(s,lib);assert.deepEqual(errors(multi),[]);assert.equal(multi.labels.filter(l=>l.continuation).length,2);assert.ok(multi.labels.some(l=>l.sheet_id==='sheet_1'&&l.text.includes('2')));assert.ok(multi.labels.some(l=>l.sheet_id==='sheet_2'&&l.text.includes('1')));assert.deepEqual(multi.schematic.nets.flatMap(net=>net.pins),pins);
 });
 
 test('repeated stages isolate local nets and join only through explicit shared ports',()=>{
@@ -104,7 +114,7 @@ test('hostile primitives, extra pin assignments, nonfinite coordinates and exces
 test('A3 exports are portable outlined SVG or embedded editable text and multisheet ZIP',async()=>{
  const r=await buildSchematic(wired(),lib);assert.deepEqual(errors(r),[]);const outlined=exportSheets(r);assert.equal(outlined.mime,'image/svg+xml');const svg=strFromU8(outlined.bytes);assert.match(svg,/width="420mm" height="297mm" viewBox="0 0 420 297"/);assert.doesNotMatch(svg,/<text\b/);assert.match(svg,/<path\b/);assert.doesNotMatch(svg,/data-section-key|data-pin-number|data-route-id|schematic-section/);assert.doesNotMatch(svg,/<script\b|https?:\/\/(?!www.w3.org)/);
  const editable=strFromU8(exportSheets(r,{textMode:'editable'}).bytes);assert.match(editable,/<text\b/);assert.match(editable,/data:font\/ttf;base64,/);assert.match(editable,/Проверка печати А3/);
- const s=wired();s.sheets.push({id:'sheet_2'});s.components[1].sections.BODY.sheet_id='sheet_2';s.nets[0].render='auto';const m=await buildSchematic(s,lib);assert.deepEqual(errors(m),[]);const exported=exportSheets(m);assert.equal(exported.mime,'application/zip');const files=unzipSync(exported.bytes);assert.deepEqual(Object.keys(files),['sheet_01.svg','sheet_02.svg']);for(const bytes of Object.values(files)){const text=strFromU8(bytes);assert.match(text,/width="420mm"/);assert.doesNotMatch(text,/<text\b/);}
+ const s=wired();splitWiredAcrossSheets(s);const m=await buildSchematic(s,lib);assert.deepEqual(errors(m),[]);const exported=exportSheets(m);assert.equal(exported.mime,'application/zip');const files=unzipSync(exported.bytes);assert.deepEqual(Object.keys(files),['sheet_01.svg','sheet_02.svg']);for(const bytes of Object.values(files)){const text=strFromU8(bytes);assert.match(text,/width="420mm"/);assert.doesNotMatch(text,/<text\b/);}
 });
 
 test('renderer escapes user text and preserves physical pin numbers without executing markup',async()=>{
@@ -206,7 +216,7 @@ test('OpenGOST font scaling preserves the intended physical uppercase height',as
 
 test('explicit renumber follows placed page order and single sheet export retains original number',async()=>{
  const {renumberByPosition}=await import('../packages/core/src/layout.js');const s=wired();s.components.reverse();renumberByPosition(s);assignDesignators(s,lib);assert.equal(s.components[0].id,'left');assert.equal(s.components[0].designator,'R1');
- s.sheets.push({id:'sheet_2'});s.components[1].sections.BODY.sheet_id='sheet_2';s.nets[0].render='auto';const result=await buildSchematic(s,lib);const single=exportSheets(result,{sheetId:'sheet_2'});assert.equal(single.name,'sheet_02.svg');assert.equal(single.mime,'image/svg+xml');assert.doesNotMatch(strFromU8(single.bytes),/<text\b/);
+ splitWiredAcrossSheets(s);const result=await buildSchematic(s,lib);const single=exportSheets(result,{sheetId:'sheet_2'});assert.equal(single.name,'sheet_02.svg');assert.equal(single.mime,'image/svg+xml');assert.doesNotMatch(strFromU8(single.bytes),/<text\b/);
 });
 
 test('wire segments slide orthogonally, and inner corners need no extra doglegs',async()=>{

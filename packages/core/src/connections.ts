@@ -37,14 +37,11 @@ export function wireSpacingCheck(sections:PlacedSection[],pinNets:ReadonlyMap<st
 }
 
 
-export const portId=(net:string,a:string,b:string)=>JSON.stringify([net,...[a,b].sort()]);
-
-export function continuationPairs(s:Schematic,locations:ReadonlyMap<string,string>){
- return s.nets.flatMap(net=>{
-  if(net.role==='ground')return [];
-  const occupied=new Set(net.pins.map(p=>locations.get(physicalPinKey(p.instance_id,p.number))));
-  const sheets=s.sheets.filter(sheet=>occupied.has(sheet.id));
-  return sheets.slice(1).map((sheet,i)=>({net:net.id,from:sheets[i].id,to:sheet.id,id:portId(net.id,sheets[i].id,sheet.id)}));
+export function continuationPairs(s:Schematic){
+ const nets=new Map(s.nets.map(net=>[net.id,net]));
+ return (s.sheet_links??[]).flatMap(link=>{
+  const from=nets.get(link.from_net)?.sheet_id,to=nets.get(link.to_net)?.sheet_id;
+  return from&&to?[{...link,from,to}]:[];
  });
 }
 
@@ -122,6 +119,7 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
   if(!net)continue;
   const wire=segments.find(s=>s.wire.net_id===net.id);
   if(!wire){
+   if(net.manual)continue;
    missingTerminals++;
    report('DRAWING_DISCONNECTED',a.sheet_id,net.id,`${net.name||net.id}: проводник не доходит до ${a.instance.designator??pin.instance_id}.${pin.number}`,point,[pin]);
   }else{
@@ -129,20 +127,20 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
    if(list)list.push(entry);else covered.set(net.id,[entry]);
   }
  }
- for(const [key,net] of netByPin)if(!locations.has(key)){
+ for(const [key,net] of netByPin)if(!net.manual&&!locations.has(key)){
   missingTerminals++;
   const [instance_id,number]=key.split('\0');
   report('DRAWING_DISCONNECTED','',net.id,`${net.id}: вывод ${instance_id}.${number} отсутствует на чертеже`,undefined,[{instance_id,number}]);
  }
  const physicalRoots=parents.map((_,index)=>root(index));
- const pairs=continuationPairs(r.schematic,locations),byPair=new Map(pairs.map(pair=>[pair.id,pair]));
+ const pairs=continuationPairs(r.schematic),byPair=new Map(pairs.map(pair=>[pair.id,pair]));
  const portEnds=new Map<string,Map<string,{index:number;point:Point;pin?:Terminal}[]>>(),verifiedPorts=new Set<string>();
  const named=new Map<string,number>();
  const grounds=new Map<number,number>();
  const groundNet=r.schematic.nets.find(net=>net.role==='ground')?.id;
  for(const label of r.labels){
   const {sheet_id:sheet,net_id:net,point,peerSheet}=label,segments=contacts(sheet,point);
-  const wire=segments.find(s=>s.wire.net_id===net);
+  const wire=segments.find(s=>s.wire.net_id===net&&(!label.bridge||s.wire.id===label.bridge.routeId&&pointOnSegment(label.bridge.point,s.a,s.b)));
   if(!wire){
    orphanLabels++;
    report('ORPHAN_LABEL',sheet,net,`${net}: обозначение не касается своего проводника`,point);
@@ -162,8 +160,11 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
   if(existing===undefined)named.set(localKey,wire.index);else join(existing,wire.index);
   if(label.role==='ground')continue;
   if(peerSheet||label.continuation){
-   const key=peerSheet?portId(net,sheet,peerSheet):'';
-   if(!byPair.has(key)||label.pairId!==key){
+   const key=label.pairId??'';
+   const pair=byPair.get(key);
+   const paired=pair&&(pair.from===sheet&&pair.to===peerSheet&&pair.from_net===net||
+     pair.to===sheet&&pair.from===peerSheet&&pair.to_net===net);
+   if(!paired){
     unpairedPorts++;
     report('INVALID_PORT',sheet,net,`${net}: неизвестный межлистовой переход на ${peerSheet??'неуказанный лист'}`,point);
    }else{
@@ -185,10 +186,14 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
  for(const index of grounds.keys()){if(earth===undefined)earth=index;else join(earth,index);}
  for(const pair of pairs){
   const ends=portEnds.get(pair.id),from=ends?.get(pair.from),to=ends?.get(pair.to);
-  if(from?.length===1&&to?.length===1){join(from[0].index,to[0].index);verifiedPorts.add(pair.id);continue;}
+  const attached=(net:string,sheet:string,end:{index:number})=>
+   covered.get(net)?.some(pin=>pin.sheet===sheet&&root(pin.index)===root(end.index));
+  if(from?.length===1&&to?.length===1&&attached(pair.from_net,pair.from,from[0])&&attached(pair.to_net,pair.to,to[0])){
+   join(from[0].index,to[0].index);verifiedPorts.add(pair.id);continue;
+  }
   unpairedPorts++;
   const visible=from?.[0];
-  report('UNPAIRED_PORT',pair.from,pair.net,`${pair.net}: требуется по одному подключённому переходу между ${pair.from} и ${pair.to}`,visible?.point,visible?.pin?[visible.pin]:undefined,pair.to);
+  report('UNPAIRED_PORT',pair.from,pair.from_net,`${pair.from_net}: требуется по одному подключённому переходу между ${pair.from} и ${pair.to}`,visible?.point,visible?.pin?[visible.pin]:undefined,pair.to);
  }
  // An automatically drawn open end must be a pin, a symbol, or an actual
  // attachment to another conductor segment. Manual open ends stay editable.
@@ -196,7 +201,10 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
  const isConnector=new Set<string>();
  const coordinate=(sheet:string,net:string,p:Point)=>JSON.stringify([sheet,net,p.x,p.y]);
  for(const terminal of expected.values())isConnector.add(coordinate(terminal.sheet,terminal.netId,terminal.point));
- for(const label of r.labels)isConnector.add(coordinate(label.sheet_id,label.net_id,label.point));
+ for(const label of r.labels){
+  isConnector.add(coordinate(label.sheet_id,label.net_id,label.point));
+  if(label.bridge)isConnector.add(coordinate(label.sheet_id,label.net_id,label.bridge.point));
+ }
  for(const [i,wire] of r.routes.entries()){
   if(wire.locked||wire.points.length<2)continue;
   for(const point of [wire.points[0],wire.points.at(-1)!]){
@@ -206,7 +214,9 @@ export function auditConnections(r:Pick<Resolved,'schematic'|'sections'|'routes'
    report('DANGLING_WIRE',wire.sheet_id,wire.net_id,`Маршрут ${wire.id}: свободный конец автоматического проводника`,point,undefined,wire.id);
   }
  }
+ const manualNets=new Set(r.schematic.nets.filter(net=>net.manual).map(net=>net.id));
  for(const [net,terminals] of covered){
+  if(manualNets.has(net))continue;
   const first=terminals[0],seen=new Set([root(first.index)]);
   for(const item of terminals){
    const id=root(item.index);

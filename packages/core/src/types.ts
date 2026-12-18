@@ -10,14 +10,15 @@ export type ComponentDefinition={format_version:'1.0';component_code:string;name
 export type Placement={sheet_id?:string;tag?:string;position?:Point;locked?:boolean;rotation?:number;autoRotation?:boolean;mirror?:boolean;relative?:boolean};
 export type Instance={id:string;component_code:string;variant_code:string;value?:string;part?:PartDetails;part_option_id?:string;tag?:string;designator?:string;definition_fingerprint?:string;sections:Record<string,Placement>};
 export type Terminal={instance_id:string;number:string};
-export type Net={id:string;name?:string;render:'wire'|'label'|'auto';role?:'signal'|'positive_supply'|'negative_supply'|'ground';pins:Terminal[]};
+export type Net={id:string;name?:string;sheet_id?:string;manual?:boolean;render:'wire'|'label'|'auto';role?:'signal'|'positive_supply'|'negative_supply'|'ground';pins:Terminal[]};
 export type Group={id:string;tag:string;sheet_id?:string;position?:Point;locked?:boolean;order?:number;flow?:'input'|'branch'|'output'|'support'};
 export type Sheet={id:string;title?:string};
 export type WireRoute={id:string;net_id:string;sheet_id:string;points:Point[];locked?:boolean};
-export type LabelPosition={peerSheet?:string;net_id:string;instance_id:string;number:string;position:Point;locked?:boolean};
+export type SheetLink={id:string;from_net:string;to_net:string};
+export type LabelPosition={peerSheet?:string;pairId?:string;net_id:string;instance_id:string;number:string;position:Point;locked?:boolean};
 export type RepeatTemplate={id:string;components:Instance[];nets:Net[];ports:Record<string,Terminal[]>};
 export type RepeatInstance={id:string;template_id:string;count:number;tag?:string;sheet_id?:string;connections?:Record<string,string>};
-export type Schematic={format_version:'1.0';document:{title:string;designation:string;author?:string;checked?:string;approved?:string;organization?:string;date?:string};sheets:Sheet[];groups:Group[];components:Instance[];nets:Net[];templates?:RepeatTemplate[];repeat_instances?:RepeatInstance[];layout:{mode:'mixed';unit:'mm';settings?:RoutingSettings;routes:WireRoute[];labels?:LabelPosition[]}};
+export type Schematic={format_version:'1.0';document:{title:string;designation:string;author?:string;checked?:string;approved?:string;organization?:string;date?:string};sheets:Sheet[];groups:Group[];components:Instance[];nets:Net[];sheet_links?:SheetLink[];templates?:RepeatTemplate[];repeat_instances?:RepeatInstance[];layout:{mode:'mixed';unit:'mm';settings?:RoutingSettings;routes:WireRoute[];labels?:LabelPosition[]}};
 export type Issue={severity:'error'|'warning';code:string;message:string;path?:string;sheet_id?:string;net_id?:string;point?:Point;pins?:Terminal[];obstacle?:string;obstacles?:string[];bounds?:{x:number;y:number;right:number;bottom:number};reason?:string};
 export type RoutingTrial={
  phase:'sheet'|'placement';
@@ -29,7 +30,7 @@ export type RoutingTrial={
 export type RoutingTrace=(trial:RoutingTrial)=>void;
 export type PlacedSection={key:string;instance:Instance;section:Section;placement:Placement;sheet_id:string;position:Point;rotation:number;mirror:boolean;width:number;height:number;label_padding?:Partial<Record<'left'|'right'|'top'|'bottom',number>>};
 export type Resolved={quality?:import('./quality.js').SchematicQuality;schematic:Schematic;sections:PlacedSection[];routes:WireRoute[];issues:Issue[];labels:RenderedLabel[]};
-export type RenderedLabel={net_id:string;sheet_id:string;point:Point;text:string;role?:Net['role'];pin?:Terminal;continuation?:boolean;unpaired?:boolean;peerSheet?:string;pairId?:string;approach?:'left'|'right'|'down'|'up';alignLeft?:boolean;textShift?:number};
+export type RenderedLabel={net_id:string;sheet_id:string;point:Point;text:string;role?:Net['role'];pin?:Terminal;continuation?:boolean;unpaired?:boolean;peerSheet?:string;pairId?:string;bridge?:{point:Point;text:string;routeId:string};approach?:'left'|'right'|'down'|'up';alignLeft?:boolean;textShift?:number};
 export type Library=ComponentDefinition[];
 export const groupTag=(a:Pick<PlacedSection,'placement'|'instance'>)=>a.placement.tag??a.instance.tag;
 

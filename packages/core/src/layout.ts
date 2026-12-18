@@ -7,6 +7,7 @@ import {MAX_SCHEMATIC_SHEETS} from './schemas.js';
 import {chooseAutoShape,compactOrigins,pinNets,placementGroups,localEdges,type LayoutElk} from './auto-placement.js';
 import {finishDrawing,refineDrawing} from './optimization.js';
 import {labelBounds,labelMarkBounds,routeSchematic,type RoutedSheets} from './routing.js';
+import {splitPlacedNets} from './sheet-links.js';
 export type LayoutOptions={reset?:boolean;reflow?:boolean};
 async function createElk():Promise<LayoutElk>{
  const {default:Elk}=await import('elkjs/lib/elk.bundled.js');
@@ -46,17 +47,21 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   for(const sec of variant?.sections??[]){const p=c.sections[sec.section_id];const sh=p?.sheet_id??groupSheets.get(p?.tag??c.tag??'');if(sh)for(const p of sec.pins)where.set(c.id+'\0'+p.number,sh);}
  }
  const pageCount=new Map(s.nets.map(n=>[n,new Set(n.pins.map(p=>where.get(p.instance_id+'\0'+p.number)).filter(Boolean)).size]));
+ const linkedNets=new Set((s.sheet_links??[]).flatMap(link=>[link.from_net,link.to_net]));
+ const hasPeer=(net:Schematic['nets'][number])=>linkedNets.has(net.id)||(pageCount.get(net)??0)>1;
+ const scopedSheet=(instance:string,pins:ComponentDefinition['physical_pins'])=>
+  pins.map(pin=>byPin.get(instance+'\0'+pin.number)?.sheet_id).find(Boolean);
  const widths=new Map<string,number>();
  function labelExtent(net:Schematic['nets'][number]){
   if(net.role==='ground')return 8;
-  const inter=(pageCount.get(net)??0)>1;
+  const inter=hasPeer(net);
   if(!inter&&net.render==='auto'&&net.pins.length>1&&net.pins.length<=8)return 8;
   const text=(net.name||net.id)+(inter?' (л.'+s.sheets.length+')':'');
   let width=widths.get(text);if(width===undefined){const b=labelBounds(text,{x:0,y:0},false);width=Math.min(17,Math.max(9,b.right*.4+4));widths.set(text,width);}
   return width;
  }
  const sections:PlacedSection[]=[];
- for(const c of s.components){const d=lib.find(d=>d.component_code===c.component_code)!;const f=fingerprint(d);if(c.definition_fingerprint&&c.definition_fingerprint!==f)issues.push({severity:'warning',code:'DEFINITION_CHANGED',message:`${c.designator}: библиотечное определение изменено; используется текущее`});c.definition_fingerprint=f;const v=d.variants.find(v=>v.variant_code===c.variant_code)!;for(const sourceSection of v.sections){const section=sheetSection(sourceSection);const p=c.sections[section.section_id]??{};c.sections[section.section_id]=p;const group=s.groups.find(g=>g.tag===(p.tag??c.tag));if(group?.locked&&group.position&&p.position)p.locked=true;const pos=p.position?{x:p.position.x+(p.relative?(group?.position?.x??0):0),y:p.position.y+(p.relative?(group?.position?.y??0):0)}:{x:0,y:0};const label_padding:Partial<Record<'left'|'right'|'top'|'bottom',number>>={};for(const pin of section.pins){const net=byPin.get(c.id+'\0'+pin.number);if(!net||net.render==='wire'&&net.pins.length>1)continue;const extent=labelExtent(net);if(pin.side==='left'||pin.side==='right')label_padding[pin.side]=Math.max(label_padding[pin.side]??0,extent);else{label_padding[pin.side]=Math.max(label_padding[pin.side]??0,net.role==='ground'?9:12);}}const b=sectionBounds(section,p.rotation,p.mirror,{...c,label_padding});sections.push({label_padding,key:`${c.id}/${section.section_id}`,instance:c,section,placement:p,sheet_id:p.sheet_id??group?.sheet_id??'',position:pos,rotation:p.rotation??0,mirror:p.mirror??false,width:b.right-b.x,height:b.bottom-b.y});}}
+ for(const c of s.components){const d=lib.find(d=>d.component_code===c.component_code)!;const f=fingerprint(d);if(c.definition_fingerprint&&c.definition_fingerprint!==f)issues.push({severity:'warning',code:'DEFINITION_CHANGED',message:`${c.designator}: библиотечное определение изменено; используется текущее`});c.definition_fingerprint=f;const v=d.variants.find(v=>v.variant_code===c.variant_code)!;for(const sourceSection of v.sections){const section=sheetSection(sourceSection);const p=c.sections[section.section_id]??{};c.sections[section.section_id]=p;const group=s.groups.find(g=>g.tag===(p.tag??c.tag));if(group?.locked&&group.position&&p.position)p.locked=true;const pos=p.position?{x:p.position.x+(p.relative?(group?.position?.x??0):0),y:p.position.y+(p.relative?(group?.position?.y??0):0)}:{x:0,y:0};const label_padding:Partial<Record<'left'|'right'|'top'|'bottom',number>>={};for(const pin of section.pins){const net=byPin.get(c.id+'\0'+pin.number);if(!net||net.render==='wire'&&net.pins.length>1&&!hasPeer(net))continue;const extent=labelExtent(net);if(pin.side==='left'||pin.side==='right')label_padding[pin.side]=Math.max(label_padding[pin.side]??0,extent);else{label_padding[pin.side]=Math.max(label_padding[pin.side]??0,net.role==='ground'?9:12);}}const b=sectionBounds(section,p.rotation,p.mirror,{...c,label_padding});sections.push({label_padding,key:`${c.id}/${section.section_id}`,instance:c,section,placement:p,sheet_id:p.sheet_id??group?.sheet_id??scopedSheet(c.id,section.pins)??'',position:pos,rotation:p.rotation??0,mirror:p.mirror??false,width:b.right-b.x,height:b.bottom-b.y});}}
  // The result JSON carries computed routes. Treat its poses as anchors on an
  // ordinary reopen; fresh coordinate hints can be refined within a small radius.
  const reopen=!options.reset&&!options.reflow&&s.layout.routes.some(w=>!w.locked);
@@ -100,9 +105,9 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   const zero={...a,position:{x:0,y:0}};
   for(const pin of a.section.pins){
    const net=byPin.get(a.instance.id+'\0'+pin.number);
-   if(!net||net.role==='ground'||net.render==='wire'&&net.pins.length>1&&(pageCount.get(net)??0)<=1)continue;
+   if(!net||net.role==='ground'||net.render==='wire'&&net.pins.length>1&&!hasPeer(net))continue;
    const {x,y}=pinPosition(zero,pin),{x:dx,y:dy}=pinDirection(zero,pin),side=JSON.stringify([dx,dy]);
-   const text=(net.name||net.id)+((pageCount.get(net)??0)>1?` (л.${s.sheets.length})`:'');
+   const text=(net.name||net.id)+(hasPeer(net)?` (л.${s.sheets.length})`:'');
    const b=labelBounds(text,{x:0,y:0},false),list=sides.get(side)??[];
    list.push({x,y,width:b.right-b.x,dx,dy});sides.set(side,list);
   }
@@ -124,10 +129,10 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   const zero={...a,position:{x:0,y:0}};
   const choices=a.section.pins.flatMap(pin=>{
    const net=byPin.get(a.instance.id+'\0'+pin.number);
-   if(!net||net.render==='wire'&&net.pins.length>1&&(pageCount.get(net)??0)<=1)return [];
+   if(!net||net.render==='wire'&&net.pins.length>1&&!hasPeer(net))return [];
    const p=pinPosition(zero,pin),d=pinDirection(zero,pin);
    const heading=d.x===1?'right':d.x===-1?'left':d.y===1?'down':'up';
-   const ground=net.role==='ground',text=(net.name||net.id)+((pageCount.get(net)??0)>1?` (л.${s.sheets.length})`:'');
+   const ground=net.role==='ground',text=(net.name||net.id)+(hasPeer(net)?` (л.${s.sheets.length})`:'');
    const candidates:Bounds[][]=[];
    for(const gap of [5,10,18,28])for(const side of [false,true]){
     const at=ground?{x:p.x+7*d.x,y:p.y+gap}:{x:p.x+gap*d.x,y:p.y+gap*d.y};
@@ -389,6 +394,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  }
  const placed=sections.filter(a=>assigned.includes(a));
  for(const a of placed){const group=groupOf(a);const p=a.placement;p.sheet_id=a.sheet_id;if(a.rotation!==(p.rotation??0)){p.rotation=a.rotation;p.autoRotation=true;}if(p.relative&&group?.position)p.position={x:round(a.position.x-group.position.x),y:round(a.position.y-group.position.y)};else{p.position={...a.position};delete p.relative;}}
+ splitPlacedNets(s,placed);
  const routed=await (route?route(s,placed):routeSchematic(s,placed,trace));
  return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable,trace,hints);
 }

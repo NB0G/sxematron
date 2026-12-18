@@ -34,7 +34,9 @@ function renderSection(s:PlacedSection,interactive:boolean){
  return `<g${attrs} transform="translate(${n(s.position.x)} ${n(s.position.y)}) rotate(${s.rotation}) scale(${s.mirror?-1:1} 1)" stroke-width="${SYMBOL_STROKE*scale}"${interactive?' class="schematic-section"':''}>${interactive?`<rect x="${hit.x-1}" y="${hit.y-1}" width="${hit.right-hit.x+2}" height="${hit.bottom-hit.y+2}" fill="transparent" stroke="none"/>`:''}${body}</g>`;
 }
 export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:boolean;outlineFont?:any}={}):string{
- const inter=!!options.interactive,rs=res.routes.filter(r=>r.sheet_id===sheetId);let s=`<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" role="img" aria-label="${attr(res.schematic.document.title)}" font-family="${DRAWING_FONT_FAMILY}" fill="none" stroke="#111" stroke-width="0.35" stroke-linecap="round" stroke-linejoin="round"><title>${escapeXml(res.schematic.document.title)}</title><rect x="0" y="0" width="420" height="297" fill="white" stroke="none"/>${renderDrawingFrame({format:'А3',number:res.schematic.sheets.findIndex(sheet=>sheet.id===sheetId)+1,total:res.schematic.sheets.length,document:res.schematic.document})}`;
+ const inter=!!options.interactive;
+ const hidden=new Set(res.labels.filter(label=>label.unpaired).map(label=>label.bridge?.routeId));
+ const rs=res.routes.filter(r=>r.sheet_id===sheetId&&!hidden.has(r.id));let s=`<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" role="img" aria-label="${attr(res.schematic.document.title)}" font-family="${DRAWING_FONT_FAMILY}" fill="none" stroke="#111" stroke-width="0.35" stroke-linecap="round" stroke-linejoin="round"><title>${escapeXml(res.schematic.document.title)}</title><rect x="0" y="0" width="420" height="297" fill="white" stroke="none"/>${renderDrawingFrame({format:'А3',number:res.schematic.sheets.findIndex(sheet=>sheet.id===sheetId)+1,total:res.schematic.sheets.length,document:res.schematic.document})}`;
  s+=`<g${inter?' class="schematic-wiring"':''} stroke-width="${SHEET_WIRE_STROKE}">`;
  for(const r of rs){const points=r.points.map(p=>`${n(p.x)},${n(p.y)}`).join(' ');if(inter)s+=`<polyline points="${points}" stroke="transparent" stroke-width="2" data-route-id="${attr(r.id)}" data-net-id="${attr(r.net_id)}" class="schematic-route"/>`;s+=`<polyline points="${points}"${inter?` data-route-id="${attr(r.id)}" data-net-id="${attr(r.net_id)}" class="schematic-route"`:''}/>`;}
  const sections=res.sections.filter(a=>a.sheet_id===sheetId);
@@ -44,10 +46,14 @@ export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:bo
  for(const a of sections)s+=renderSection(a,inter);
  if(inter)s+='<g class="schematic-wiring">';
  for(const [index,label] of res.labels.filter(a=>a.sheet_id===sheetId&&!a.unpaired).entries()){
-  if(inter)s+=`<g data-editor-label="${index}" style="cursor:move;pointer-events:bounding-box">`;
+  if(inter)s+=`<g data-editor-label="${index}" ${label.peerSheet?`data-peer-sheet="${attr(label.peerSheet)}" data-sheet-link="${attr(label.pairId)}"`:''} style="cursor:move;pointer-events:bounding-box">`;
   const {x,y}=label.point;
   const extra=inter?`data-label-net="${attr(label.net_id)}" data-instance-id="${attr(label.pin?.instance_id)}" data-pin-number="${attr(label.pin?.number)}"`:'';
-  if(label.role==='ground'){
+  if(label.bridge){
+   const start=label.bridge.point;
+   s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(start.x+2)} ${n(start.y-1.25)} L ${n(start.x)} ${n(start.y)} L ${n(start.x+2)} ${n(start.y+1.25)}"/>`;
+   s+=text(start.x+1,start.y-1.5,label.bridge.text,NET_LABEL_HEIGHT);
+  }else if(label.role==='ground'){
    s+=`<path ${extra} d="M ${n(x)} ${n(y)} v 1.25 M ${n(x-3.5)} ${n(y+1.25)} h 7 M ${n(x-2.5)} ${n(y+2.5)} h 5 M ${n(x-1.5)} ${n(y+3.75)} h 3"/>`;
   }else{
    const [dx,dy]=label.approach==='up'?[0,-1]:label.approach==='down'?[0,1]:label.approach==='left'?[-1,0]:[1,0];

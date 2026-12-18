@@ -11,15 +11,35 @@ function add(s:Schematic,id:string,sheet:string,x:number,y:number,rotation=0){
  return {instance_id:id,number:'2'};
 }
 
-test('one pin on each of four sheets has reciprocal point-to-point contacts, including two at intermediate pins',async()=>{
+test('four local circuits use explicit reciprocal point-to-point links in a star',async()=>{
  const s=emptySchematic();s.sheets=['a','b','blank','c','d'].map(id=>({id}));
- const pins=s.sheets.filter(sheet=>sheet.id!=='blank').map((sh,i)=>add(s,'dev'+i,sh.id,125,80));s.nets=[{id:'data',render:'auto',pins}];
+ for(const sheet of s.sheets.filter(sheet=>sheet.id!=='blank')){
+  s.nets.push({id:sheet.id,sheet_id:sheet.id,name:'data',render:'auto',pins:[add(s,'dev_'+sheet.id,sheet.id,125,80)]});
+ }
+ s.sheet_links=['b','c','d'].map(to_net=>({id:'link_'+to_net,from_net:'a',to_net}));
  const r=await buildSchematic(s,lib);
- assert.deepEqual(r.issues,[]);assert.deepEqual(r.schematic.nets,s.nets);
- assert.deepEqual(r.labels.map(l=>[l.sheet_id,l.peerSheet]),[['a','b'],['b','a'],['b','c'],['c','b'],['c','d'],['d','c']]);
- assert.ok(r.labels.every(l=>l.continuation&&/^data \(л\.\d\)$/.test(l.text)));
+ assert.deepEqual(r.issues,[]);
+ assert.deepEqual(r.schematic.nets,s.nets);
+ assert.deepEqual(r.schematic.sheet_links,s.sheet_links);
+ const transfers=r.labels.filter(label=>label.continuation);
+ assert.deepEqual(transfers.map(l=>[l.sheet_id,l.peerSheet]).sort(),[['a','b'],['a','c'],['a','d'],['b','a'],['c','a'],['d','a']]);
+ assert.ok(transfers.every(l=>l.bridge&&/^data \(л\.\d\)$/.test(l.text)));
  assert.equal(new Set(r.routes.map(w=>w.id)).size,r.routes.length);
- for(const l of r.labels)assert.ok(r.routes.some(w=>w.sheet_id===l.sheet_id&&w.net_id===l.net_id&&w.points.at(-1)?.x===l.point.x&&w.points.at(-1)?.y===l.point.y));
+ for(const l of transfers){
+  assert.deepEqual(r.routes.find(wire=>wire.id===l.bridge!.routeId)?.points,[l.bridge!.point,l.point]);
+  assert.equal(l.point.x-l.bridge!.point.x,15);
+  assert.match(renderSheet(r,l.sheet_id,{interactive:true}),new RegExp(`data-peer-sheet="${l.peerSheet}"`));
+ }
+ assert.equal(r.labels.filter(label=>!label.continuation).length,4);
+ assert.deepEqual([...auditConnections(r).verifiedPorts],s.sheet_links.map(link=>link.id));
+ const independent=structuredClone(s);
+ independent.sheet_links=[];
+ const isolated=await buildSchematic(independent,lib);
+ assert.deepEqual(isolated.issues,[]);
+ assert.equal(isolated.labels.length,4);
+ assert.ok(isolated.labels.every(label=>!label.continuation&&label.text==='data'));
+ independent.nets=[{id:'unsupported',render:'label',pins:s.nets.flatMap(net=>net.pins)}];
+ assert.ok((await buildSchematic(independent,lib)).issues.some(issue=>issue.code==='MISSING_SHEET_LINK'));
 });
 
 test('a wired ground island receives one vertical, unnamed symbol; isolated grounds retain an electrical identity',async()=>{
@@ -52,13 +72,14 @@ test('an impossible mandatory label cannot leave an apparently valid printable s
 test('a missing return port is diagnosed and the unmatched arrow is hidden',async()=>{
  const s=emptySchematic();s.sheets.push({id:'blank'},{id:'peer'});
  const a=add(s,'a','sheet_1',100,95),b=add(s,'b','peer',160,95);
- s.nets=[{id:'broken_pair',render:'label',pins:[a,b]}];
- s.layout.labels=[{...b,net_id:'broken_pair',peerSheet:'sheet_1',position:{x:10,y:4},locked:true}];
+ s.nets=[{id:'broken_pair',sheet_id:'sheet_1',render:'label',pins:[a]},{id:'remote_pair',sheet_id:'peer',render:'label',pins:[b]}];
+ s.sheet_links=[{id:'broken_link',from_net:'broken_pair',to_net:'remote_pair'}];
+ s.layout.labels=[{...b,net_id:'remote_pair',peerSheet:'sheet_1',position:{x:10,y:4},locked:true}];
  const r=await buildSchematic(s,lib);
  assert.equal(r.quality?.unpairedPorts,1);
  assert.ok(r.issues.some(issue=>issue.code==='UNPAIRED_PORT'&&issue.sheet_id==='sheet_1'));
  assert.ok(r.issues.some(issue=>issue.code==='LABEL_CROWDED'&&issue.reason==='LABEL_FOOTPRINT'&&issue.pins?.[0].instance_id==='b'));
- assert.doesNotMatch(renderSheet(r,'sheet_1'),/broken_pair/);
+ assert.doesNotMatch(renderSheet(r,'sheet_1'),/broken_pair \(л\./);
  assert.throws(()=>exportSheets(r),/Экспорт заблокирован/);
 });
 
@@ -136,11 +157,12 @@ test('more passes retain the best available drawing and do not alter the netlist
 test('reordering sheets preserves the ID and manual position of a still-valid pair',async()=>{
  const s=emptySchematic();s.sheets=['a','blank','b','c'].map(id=>({id}));
  const a=add(s,'a','a',100,95),b=add(s,'b','b',160,95),c=add(s,'c','c',170,95);
- s.nets=[{id:'ordered',render:'label',pins:[a,b,c]}];
+ s.nets=[a,b,c].map(pin=>({id:'ordered_'+pin.instance_id,sheet_id:pin.instance_id,name:'ordered',render:'label',pins:[pin]}));
+ s.sheet_links=[{id:'ordered_ab',from_net:'ordered_a',to_net:'ordered_b'},{id:'ordered_bc',from_net:'ordered_b',to_net:'ordered_c'}];
  const before=await buildSchematic(s,lib);
  const anchor=before.labels.find(l=>l.sheet_id==='b'&&l.peerSheet==='c')!;
  const position={x:220,y:105};
- s.layout.labels=[{...b,net_id:'ordered',peerSheet:'c',position,locked:true}];
+ s.layout.labels=[{...b,net_id:'ordered_b',peerSheet:'c',pairId:'ordered_bc',position,locked:true}];
  s.sheets.reverse();
  s.nets[0].pins.reverse();
  const after=await buildSchematic(s,lib);
@@ -168,4 +190,39 @@ test('only the correct adjacent pin wires can use the reduced spacing on a short
  assert.equal(long.spacingViolations,1);
  const unrelated=auditConnections({...r,routes:[a,{...b,net_id:'unrelated'}],labels:[]});
  assert.equal(unrelated.spacingViolations,1);
+});
+
+test('manual circuits keep their exact route fragments and never create automatic branches',async()=>{
+ const s=emptySchematic();
+ const one=add(s,'one','sheet_1',60,80),two=add(s,'two','sheet_1',160,80);
+ s.nets=[{id:'manual',sheet_id:'sheet_1',render:'wire',manual:true,pins:[one,two]}];
+ const route={id:'stub',net_id:'manual',sheet_id:'sheet_1',locked:true,points:[{x:67.5,y:81.25},{x:85,y:81.25}]};
+ s.layout.routes=[route,{...structuredClone(route),id:'stale',locked:false}];
+ s.layout.labels=[{...one,net_id:'manual',position:{x:85,y:81.25},locked:true}];
+ const built=await buildSchematic(s,lib);
+ assert.deepEqual(built.issues,[]);
+ assert.deepEqual(built.routes,[route]);
+ assert.deepEqual(built.labels.map(label=>label.point),[s.layout.labels[0].position]);
+ assert.deepEqual((await buildSchematic(built.schematic,lib)).routes,[route]);
+});
+
+test('auto-placement creates explicit links when terminals of an input circuit need different sheets',async()=>{
+ const standard=structuredClone(lib.find(part=>part.component_code==='GEN_R')!);
+ standard.component_code='LARGE_LINKED';
+ const body=standard.variants[0].sections[0];
+ body.graphics=[{id:'large',kind:'rectangle',x:0,y:0,width:600,height:340}];
+ body.pins=[{number:'1',x:-5,y:10,side:'left'},{number:'2',x:605,y:10,side:'right'}];
+ const s=emptySchematic();
+ s.components=['one','two'].map(id=>({id,component_code:standard.component_code,variant_code:standard.variants[0].variant_code,sections:{BODY:{}}}));
+ s.nets=[{id:'signal',render:'label',pins:s.components.map(c=>({instance_id:c.id,number:'2'}))}];
+ const built=await buildSchematic(s,[standard]);
+ assert.deepEqual(built.issues,[]);
+ assert.equal(built.schematic.sheets.length,2);
+ assert.equal(built.schematic.nets.length,2);
+ assert.deepEqual(built.schematic.nets.flatMap(net=>net.pins),s.nets[0].pins);
+ assert.equal(built.schematic.sheet_links?.length,1);
+ assert.equal(auditConnections(built).verifiedPorts.size,1);
+ const reopened=await buildSchematic(built.schematic,[standard]);
+ assert.deepEqual(reopened.issues,[]);
+ assert.deepEqual(reopened.schematic.sheet_links,built.schematic.sheet_links);
 });

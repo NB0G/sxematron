@@ -62,5 +62,6 @@ test('routing cache includes effective clearance, wiring preference and pass lim
 test('manual point-to-point label anchors must refer to an existing peer sheet',()=>{
  const s=withComponent();s.nets=[{id:'n',render:'auto',pins:[{instance_id:'component',number:'1'}]}];
  s.layout.labels=[{net_id:'n',instance_id:'component',number:'1',position:{x:100,y:100},peerSheet:'missing'}];
- assert.ok(validateSchematic(s,lib).some(e=>e.code==='SHEET'));s.sheets.push({id:'missing'});assert.deepEqual(validateSchematic(s,lib),[]);
+ assert.ok(validateSchematic(s,lib).some(e=>e.code==='SHEET'));s.sheets.push({id:'missing'});
+ assert.ok(validateSchematic(s,lib).some(e=>e.code==='SHEET_LINK'));
 });

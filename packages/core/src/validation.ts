@@ -70,7 +70,84 @@ export function validateSchematic(value:unknown,library:Library):Issue[]{
  for(const c of s.components){const def=defs.get(c.component_code);if(!def){issues.push(err('COMPONENT',`${c.id}: нет компонента ${c.component_code}`));continue;}const v=def.variants.find(v=>v.variant_code===c.variant_code);if(!v){issues.push(err('VARIANT',`${c.id}: нет подкода ${c.variant_code}`));continue;}for(const [sid,p]of Object.entries(c.sections)){const sec=v.sections.find(a=>a.section_id===sid);if(sec&&p.rotation&&isRotationLocked(def,sec))issues.push(err('ROTATION_LOCKED',`${c.id}/${sid}: это УГО можно размещать только с поворотом 0°`));if(!sec)issues.push(err('SECTION',`${c.id}: нет секции ${sid}`));if(p.sheet_id&&!sheets.has(p.sheet_id))issues.push(err('SHEET',`${c.id}/${sid}: нет листа ${p.sheet_id}`));if(p.relative&&!s.groups.some(g=>g.tag===(p.tag??c.tag)&&g.position))issues.push(err('GROUP',`${c.id}: относительные координаты требуют группу с позицией`));}if(c.designator){if(des.has(c.designator))issues.push(err('DESIGNATOR',`Повтор обозначения ${c.designator}`));des.add(c.designator);}}
  const ground=s.nets.filter(n=>n.role==='ground');
  if(ground.length>1)issues.push(err('MULTIPLE_GROUNDS',`Символ земли разрешён только одной цепи; он назначен: ${ground.map(n=>n.name||n.id).join(', ')}. Разные земли не объединены.`,'nets'));
- for(const n of s.nets){const local=new Set<string>();for(const p of n.pins){const c=byId.get(p.instance_id);if(!c){issues.push(err('TERMINAL',`${n.id}: нет экземпляра ${p.instance_id}`));continue;}const d=defs.get(c.component_code);if(d&&!d.physical_pins.some(x=>x.number===p.number))issues.push(err('PIN',`${n.id}: у ${c.id} нет физического вывода ${p.number}`));const key=`${p.instance_id}\0${p.number}`;if(local.has(key))issues.push(err('DUPLICATE',`${n.id}: вывод ${c.id}.${p.number} указан дважды`));local.add(key);if(used.has(key)&&used.get(key)!==n.id)issues.push(err('NET_CONFLICT',`Вывод ${c.id}.${p.number} принадлежит цепям ${used.get(key)} и ${n.id}`));used.set(key,n.id);}}
- for(const r of s.layout.routes){if(!s.nets.some(n=>n.id===r.net_id))issues.push(err('ROUTE',`Маршрут ${r.id}: нет цепи ${r.net_id}`));if(!sheets.has(r.sheet_id))issues.push(err('SHEET',`Маршрут ${r.id}: нет листа ${r.sheet_id}`));for(let i=1;i<r.points.length;i++)if(r.points[i].x!==r.points[i-1].x&&r.points[i].y!==r.points[i-1].y)issues.push(err('ROUTE',`Маршрут ${r.id}: сегмент ${i} не ортогональный`));}
- for(const l of s.layout.labels??[]){if(l.peerSheet&&!sheets.has(l.peerSheet))issues.push(err('SHEET',`Метка ${l.net_id}: нет листа назначения ${l.peerSheet}`));if(!s.nets.some(n=>n.id===l.net_id&&n.pins.some(p=>p.instance_id===l.instance_id&&p.number===l.number)))issues.push(err('LABEL',`Метка ${l.net_id}: нет соответствующего вывода в цепи`));}return issues;
+ const nets=new Map(s.nets.map(net=>[net.id,net]));
+ const groups=new Map(s.groups.map(group=>[group.tag,group.sheet_id]));
+ const pinSection=new Map<string,{key:string;sheet?:string}>();
+ for(const c of s.components){
+  const variant=defs.get(c.component_code)?.variants.find(v=>v.variant_code===c.variant_code);
+  for(const section of variant?.sections??[]){
+   const placement=c.sections[section.section_id];
+   const sheet=placement?.sheet_id??groups.get(placement?.tag??c.tag??'');
+   const key=`${c.id}/${section.section_id}`;
+   for(const pin of section.pins)pinSection.set(c.id+'\0'+pin.number,{key,sheet});
+  }
+ }
+ const sectionScopes=new Map<string,string>();
+ for(const n of s.nets){
+  if(n.sheet_id&&!sheets.has(n.sheet_id))issues.push(err('SHEET',`Цепь ${n.id}: нет листа ${n.sheet_id}`,'nets'));
+  if(n.role==='ground'&&n.sheet_id)issues.push(err('GROUND_SCOPE',`Земля ${n.id} должна быть общей для всех листов`,'nets'));
+  if(!n.pins.length&&!(n.manual&&n.sheet_id))issues.push(err('TERMINAL',`Цепь ${n.id}: укажите хотя бы один вывод`,'nets'));
+  const local=new Set<string>();
+  for(const p of n.pins){
+   const c=byId.get(p.instance_id);
+   if(!c){issues.push(err('TERMINAL',`${n.id}: нет экземпляра ${p.instance_id}`));continue;}
+   const d=defs.get(c.component_code);
+   if(d&&!d.physical_pins.some(x=>x.number===p.number))issues.push(err('PIN',`${n.id}: у ${c.id} нет физического вывода ${p.number}`));
+   const key=p.instance_id+'\0'+p.number;
+   if(local.has(key))issues.push(err('DUPLICATE',`${n.id}: вывод ${c.id}.${p.number} указан дважды`));
+   local.add(key);
+   if(used.has(key)&&used.get(key)!==n.id)issues.push(err('NET_CONFLICT',`Вывод ${c.id}.${p.number} принадлежит цепям ${used.get(key)} и ${n.id}`));
+   used.set(key,n.id);
+   const pin=pinSection.get(key);
+   if(pin&&n.sheet_id){
+    const sheet=pin.sheet??sectionScopes.get(pin.key);
+    if(sheet&&sheet!==n.sheet_id)issues.push(err('NET_SHEET',`Цепь ${n.id}: вывод ${c.id}.${p.number} находится на листе ${sheet}, ожидается ${n.sheet_id}`,'nets'));
+    sectionScopes.set(pin.key,n.sheet_id);
+   }
+  }
+ }
+ for(const net of s.nets){
+  if(net.role==='ground'||net.sheet_id)continue;
+  const assigned=net.pins.map(p=>pinSection.get(p.instance_id+'\0'+p.number)).map(p=>p?.sheet??(p&&sectionScopes.get(p.key)));
+  if(assigned.every(Boolean)&&new Set(assigned).size>1){
+   issues.push(err('MISSING_SHEET_LINK',`Цепь ${net.id}: разделите выводы по локальным цепям и задайте переходы sheet_links`,'nets'));
+  }
+ }
+ const linkIds=new Set<string>(),linkedPairs=new Set<string>(),linkOptions=new Map<string,string[]>();
+ function recordOption(net:string,peer:string,link:string){
+  const key=JSON.stringify([net,peer]);
+  const options=linkOptions.get(key)??[];
+  options.push(link);linkOptions.set(key,options);
+ }
+ for(const link of s.sheet_links??[]){
+  const from=nets.get(link.from_net),to=nets.get(link.to_net);
+  const key=JSON.stringify([link.from_net,link.to_net].sort());
+  if(linkIds.has(link.id)||linkedPairs.has(key))issues.push(err('DUPLICATE',`Повтор перехода ${link.id}`,'sheet_links'));
+  linkIds.add(link.id);linkedPairs.add(key);
+  if(!from?.sheet_id||!to?.sheet_id||from.sheet_id===to.sheet_id||from.role==='ground'||to.role==='ground'||!from.pins.length||!to.pins.length){
+   issues.push(err('SHEET_LINK',`Переход ${link.id}: нужны две локальные цепи с выводами на разных листах`,'sheet_links'));
+   continue;
+  }
+  recordOption(from.id,to.sheet_id,link.id);recordOption(to.id,from.sheet_id,link.id);
+ }
+ for(const r of s.layout.routes){
+  const net=nets.get(r.net_id);
+  if(!net)issues.push(err('ROUTE',`Маршрут ${r.id}: нет цепи ${r.net_id}`));
+  if(!sheets.has(r.sheet_id))issues.push(err('SHEET',`Маршрут ${r.id}: нет листа ${r.sheet_id}`));
+  if(r.locked&&net?.sheet_id&&net.sheet_id!==r.sheet_id)issues.push(err('NET_SHEET',`Маршрут ${r.id}: цепь ${net.id} находится на листе ${net.sheet_id}`,'layout.routes'));
+  for(let i=1;i<r.points.length;i++)if(r.points[i].x!==r.points[i-1].x&&r.points[i].y!==r.points[i-1].y)issues.push(err('ROUTE',`Маршрут ${r.id}: сегмент ${i} не ортогональный`));
+ }
+ const labelKeys=new Set<string>();
+ for(const l of s.layout.labels??[]){
+  if(l.peerSheet&&!sheets.has(l.peerSheet))issues.push(err('SHEET',`Метка ${l.net_id}: нет листа назначения ${l.peerSheet}`));
+  if(used.get(l.instance_id+'\0'+l.number)!==l.net_id)issues.push(err('LABEL',`Метка ${l.net_id}: нет соответствующего вывода в цепи`));
+  const options=linkOptions.get(JSON.stringify([l.net_id,l.peerSheet]))??[];
+  if(l.pairId?!options.includes(l.pairId):l.peerSheet&&options.length!==1){
+   issues.push(err('SHEET_LINK',`Метка ${l.net_id}: укажите существующий переход на лист ${l.peerSheet??'?'}`,'layout.labels'));
+  }
+  const key=JSON.stringify([l.net_id,l.instance_id,l.number,l.pairId??options[0]??null]);
+  if(labelKeys.has(key))issues.push(err('DUPLICATE',`Повтор точки метки для цепи ${l.net_id}`,'layout.labels'));
+  labelKeys.add(key);
+ }
+ return issues;
 }

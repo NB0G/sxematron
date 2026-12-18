@@ -276,8 +276,13 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
  let retry:Net|undefined;
  const settings=routingSettings(s.layout);
  const locked=s.layout.routes.filter(r=>r.locked&&r.sheet_id===sheet);
- const labelKey=(id:string,t:Terminal,peer?:number)=>JSON.stringify([id,terminalKey(t),peer===undefined?null:s.sheets[peer]?.id]);
- const manualLabels=new Map(s.layout.labels?.map(l=>[JSON.stringify([l.net_id,terminalKey(l),l.peerSheet??null]),l.position]));
+ type Peer={index:number;sheet:string;id:string;ordinal:number};
+ const labelKey=(id:string,t:Terminal,link:string|null)=>
+  JSON.stringify([id,terminalKey(t),link]);
+ const manualLabels=new Map(s.layout.labels?.map(l=>[labelKey(l.net_id,l,l.pairId??l.peerSheet??null),l.position]));
+ const manualPosition=(id:string,t:Terminal,peer?:Peer)=>peer
+  ?manualLabels.get(labelKey(id,t,peer.id))??manualLabels.get(labelKey(id,t,peer.sheet))
+  :manualLabels.get(labelKey(id,t,null));
  const sheetIndex=s.sheets.findIndex(sh=>sh.id===sheet);
  const stamp=stampBounds(sheetIndex===0,1);
  const routeId=(type:'route'|'label',net:Net,ordinal:number)=>{
@@ -401,16 +406,16 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     parts.some(([u,v])=>contactPoints(a,b,u,v).some(interior))
    ));
   }
-  // A net spanning k sheets needs k-1 reciprocal links, not k copies
-  // listing all destinations. Local names remain valid for disconnected stubs.
-  const pending:{net:Net;end:Endpoint;peer?:number}[]=[];
+  // Component terminals use local labels. Intersheet interfaces are placed
+  // afterwards in a free part of the drawing field.
+  const pending:{net:Net;end:Endpoint}[]=[];
   const scheduled=new Set<string>();
-  const enqueue=(net:Net,end:Endpoint,peer?:number)=>{
-   const key=JSON.stringify([net.id,terminalKey(end.terminal),peer]);
-   if(!scheduled.has(key)){scheduled.add(key);pending.push({net,end,peer});}
+  const enqueue=(net:Net,end:Endpoint)=>{
+   const key=JSON.stringify([net.id,terminalKey(end.terminal)]);
+   if(!scheduled.has(key)){scheduled.add(key);pending.push({net,end});}
   };
-  function portAnchor(net:Net,local:Endpoint[],index:number,peer:number){
-   return local.find(e=>manualLabels.has(labelKey(net.id,e.terminal,peer)))??local[index%local.length];
+  function portAnchor(net:Net,local:Endpoint[],index:number,peer:Peer){
+   return local.find(e=>manualPosition(net.id,e.terminal,peer))??local[index%local.length];
   }
   const density=settings.wireDensity;
   const namedBreakCost=28+density*2.8;
@@ -419,10 +424,11 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const ends=net.pins.map(p=>endpoints.get(terminalKey(p))).filter((e):e is Endpoint=>!!e);
    const local=ends.filter(e=>e.placed.sheet_id===sheet);
    if(!local.length)return [];
-   const peers=pairs.flatMap(pair=>pair.net!==net.id?[]:pair.from===sheet?[s.sheets.findIndex(sh=>sh.id===pair.to)]:pair.to===sheet?[s.sheets.findIndex(sh=>sh.id===pair.from)]:[]);
+   const peers=pairs.flatMap((pair,ordinal)=>{
+    const peer=pair.from===sheet&&pair.from_net===net.id?pair.to:pair.to===sheet&&pair.to_net===net.id?pair.from:undefined;
+    return peer?[{index:s.sheets.findIndex(sh=>sh.id===peer),sheet:peer,id:pair.id,ordinal}]:[];
+   });
    const fixed=locked.filter(r=>r.net_id===net.id);
-   // Wire preference considers local geometric span and local fan-out only.
-   // A distant sheet is not a reason to split a compact circuit on this one.
    const isLabel=net.render==='label'||net.render==='auto'&&density===0;
    return [{net,local,peers,fixed,isLabel}];
   }).sort((a,b)=>(contactsFirst?Number(b.net.render==='wire')-Number(a.net.render==='wire'):0)||
@@ -446,24 +452,38 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    return groups;
   }
   if(contactsFirst){
-   for(const {net,local,peers,isLabel,fixed} of plans)if(!fixed.length&&(isLabel||local.length===1)){
-    for(const [i,peer] of peers.entries())enqueue(net,portAnchor(net,local,i,peer),peer);
-    for(const e of local)if(!peers.some((peer,i)=>portAnchor(net,local,i,peer)===e))enqueue(net,e);
+   for(const {net,local,isLabel,fixed} of plans)if(!net.manual&&!fixed.length&&(isLabel||local.length===1)){
+    for(const end of local)enqueue(net,end);
    }
   }
   let placeEarlyLabels=contactsFirst;
   for(const {net,local,peers,fixed,isLabel} of plans){
+   if(net.manual){
+    for(const e of local){
+     const point=manualPosition(net.id,e.terminal);
+     if(!point)continue;
+     const edges=fixed.flatMap(wire=>segments(wire.points));
+     const edge=edges.find(([a,b])=>same(point,b)||same(point,a));
+     const approach=net.role==='ground'?'down':edge?
+      (['right','down','left','up'] as const)[direction(same(point,edge[0])?edge[1]:edge[0],point)]:'right';
+     const text=net.role==='ground'?'':net.name||net.id;
+     const alignLeft=approach==='left';
+     labels.push({net_id:net.id,sheet_id:sheet,point,text,role:net.role,pin:e.terminal,approach,alignLeft});
+     labelBoxes.push(labelMarkBounds(point,approach,net.role==='ground'));
+     if(text)labelBoxes.push(labelBounds(text,point,alignLeft));
+    }
+    continue;
+   }
    if(placeEarlyLabels&&net.render!=='wire'){
     placeEarlyLabels=false;
     placeLabels();
    }
-   for(const [i,peer] of peers.entries())enqueue(net,portAnchor(net,local,i,peer),peer);
    if(isLabel&&!fixed.length){
-    for(const e of local)if(!peers.some((peer,i)=>portAnchor(net,local,i,peer)===e))enqueue(net,e);
+    for(const end of local)enqueue(net,end);
     continue;
    }
-   for(const e of local)if(manualLabels.has(labelKey(net.id,e.terminal)))enqueue(net,e);
-   if(!peers.length&&(local.length===1||net.role==='ground'))enqueue(net,local[0]);
+   for(const e of local)if(manualPosition(net.id,e.terminal))enqueue(net,e);
+   if(peers.length||local.length===1||net.role==='ground')enqueue(net,local[0]);
    if(!fixed.length&&local.length===1)continue;
    let foreign=occupied(sheetRoutes,net.id);
    const obstacles:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
@@ -691,9 +711,9 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   // Route wires before placing automatic labels. Label anchors and their leads
   // are tried in deterministic order; explicit user positions are untouched.
   function placeLabels(){
-  const sideSpace=({net,end:e,peer}:typeof pending[number])=>{
-   const d=pinDirection(e.placed,e.pin),p=pinExit(e),text=(net.name||net.id)+(peer!==undefined?` (л.${peer+1})`:'');
-   if(manualLabels.has(labelKey(net.id,e.terminal,peer)))return -100;
+  const sideSpace=({net,end:e}:typeof pending[number])=>{
+   const d=pinDirection(e.placed,e.pin),p=pinExit(e),text=net.name||net.id;
+   if(manualPosition(net.id,e.terminal))return -100;
    if(priorityPins.has(terminalKey(e.terminal)))return -10;
    if(net.role==='ground')return 10;
    let options=0;
@@ -711,7 +731,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   }));
   pending.sort((a,b)=>{
    const p=priorities.get(a)!,q=priorities.get(b)!;
-   return p.freedom-q.freedom||Number(b.peer!==undefined)-Number(a.peer!==undefined)||
+   return p.freedom-q.freedom||
     (p.vertical&&q.vertical?p.width-q.width:0);
   });
   type Job=typeof pending[number];
@@ -741,12 +761,11 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    }
    for(;indexedLabels<labelBoxes.length;indexedLabels++)addFootprintBox(labelFootprints,labelBoxes[indexedLabels]);
   }
-  function place({net,end:e,peer}:Job,options?:LabelOption[]):Issue|undefined{
+  function place({net,end:e}:Job,options?:LabelOption[]):Issue|undefined{
    const dir=pinDirection(e.placed,e.pin),ground=net.role==='ground';
-   const text=ground?'':(net.name||net.id)+(peer!==undefined?` (л.${peer+1})`:'');
+   const text=ground?'':net.name||net.id;
    const textBoxes={left:labelBounds(text,{x:0,y:0},true),right:labelBounds(text,{x:0,y:0},false)};
-   const pinKey=labelKey(net.id,e.terminal,peer);
-   const manual=manualLabels.get(pinKey);
+   const manual=manualPosition(net.id,e.terminal);
    const lead=pinExit(e),heading=direction(e.point,lead);
    const foreign=occupied(sheetRoutes,net.id);
    updateFootprints();
@@ -757,7 +776,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    for(const segment of connected)for(const other of allTree)if(!connected.has(other)&&hit(...segment,...other))connected.add(other);
    const tree=connected.size?[...connected]:allTree;
    const attached=connected.size>0;
-   if(peer===undefined&&!manual&&attached&&labels.some(l=>l.net_id===net.id&&tree.some(([a,b])=>pointOnSegment(l.point,a,b))))return;
+   if(!manual&&attached&&labels.some(l=>l.net_id===net.id&&tree.some(([a,b])=>pointOnSegment(l.point,a,b))))return;
    const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign,net.id,tooClose,exitTracks);
    // A short branch to a nearby already-drawn ground is more legible
    // than parallel stubs each terminating in a separate earth symbol.
@@ -857,10 +876,9 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      offer({x:lead.x-dir.x*n-dir.y*shift,y:lead.y-dir.y*n+dir.x*shift},headings[opposite(heading)]);
    }
    function labelOption(c:Candidate,points:Point[],cost:number):LabelOption{
-    const label:RenderedLabel={net_id:net.id,sheet_id:sheet,point:c.point,text,role:net.role,pin:e.terminal,continuation:peer!==undefined,
-     ...(peer!==undefined?{peerSheet:s.sheets[peer].id,pairId:pairs.find(p=>p.net===net.id&&(p.from===sheet&&p.to===s.sheets[peer].id||p.to===sheet&&p.from===s.sheets[peer].id))!.id}:{}),
+    const label:RenderedLabel={net_id:net.id,sheet_id:sheet,point:c.point,text,role:net.role,pin:e.terminal,
      approach:c.approach,alignLeft:c.alignLeft,...(c.textShift?{textShift:c.textShift}:{})};
-    const ordinal=net.pins.findIndex(pin=>terminalKey(pin)===terminalKey(e.terminal))+(peer!==undefined?(peer+1)*net.pins.length:0);
+    const ordinal=net.pins.findIndex(pin=>terminalKey(pin)===terminalKey(e.terminal));
     return {label,wire:{id:routeId('label',net,ordinal),net_id:net.id,sheet_id:sheet,points},boxes:ground?[c.mark]:[c.text,c.mark],cost};
    }
    let choice:Candidate|undefined,points:Point[]=[],bestScore=Infinity,searchBudget=false;
@@ -962,7 +980,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const d=pinDirection(job.end.placed,job.end.pin);
    return JSON.stringify([job.end.placed.key,d.x,d.y]);
   };
-  const eligible=(job:Job)=>job.net.role!=='ground'&&job.peer===undefined&&!manualLabels.has(labelKey(job.net.id,job.end.terminal))&&
+  const eligible=(job:Job)=>job.net.role!=='ground'&&!manualPosition(job.net.id,job.end.terminal)&&
    !sheetRoutes.some(w=>w.net_id===job.net.id&&segments(w.points).some(([a,b])=>pointOnSegment(job.end.point,a,b)));
   for(const job of pending){
    if(matched.has(job))continue;
@@ -976,27 +994,16 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     }
    }
    const before=checkpoint();
-   let selected=job,failure=place(job);
-   if(failure&&job.peer!==undefined&&!manualLabels.has(labelKey(job.net.id,job.end.terminal,job.peer))){
-    const local=plans.find(plan=>plan.net===job.net)?.local??[];
-    for(const end of local.filter(end=>end!==job.end).slice(0,4)){
-     const another={...job,end};
-     if(place(another))continue;
-     selected=another;failure=undefined;
-     // A relocated port still needs the original physical pin on its local net.
-     enqueue(job.net,job.end);
-     break;
-    }
-   }
-   if(!failure){recent.push({job:selected,before});if(recent.length>2)recent.shift();continue;}
+   const failure=place(job);
+   if(!failure){recent.push({job,before});if(recent.length>2)recent.shift();continue;}
    const d=pinDirection(job.end.placed,job.end.pin);
    const previousSide=recent.findLastIndex(({job:prior})=>{
     const other=pinDirection(prior.end.placed,prior.end.pin);
     return prior.end.placed!==job.end.placed||other.x!==d.x||other.y!==d.y||
-     manualLabels.has(labelKey(prior.net.id,prior.end.terminal,prior.peer));
+     manualPosition(prior.net.id,prior.end.terminal);
    });
    const displaced=recent.slice(previousSide+1);
-   if(displaced.length&&!manualLabels.has(labelKey(job.net.id,job.end.terminal,job.peer))){
+   if(displaced.length&&!manualPosition(job.net.id,job.end.terminal)){
     const start=displaced[0].before;
     const savedRoutes=routes.splice(start.routes),savedInk=sheetRoutes.splice(start.ink);
     const savedLabels=labels.splice(start.labels),savedBoxes=labelBoxes.splice(start.boxes);
@@ -1020,6 +1027,55 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   pending.length=0;
   }
   placeLabels();
+  function placeTransitions(){
+   const clearance=new FootprintIndex<Bounds>();
+   for(const {bounds} of base)addFootprintBox(clearance,bounds);
+   for(const {bounds} of portBoxes)addFootprintBox(clearance,bounds);
+   for(const box of labelBoxes)addFootprintBox(clearance,box);
+   for(const route of sheetRoutes)for(const [a,b] of segments(route.points)){
+    addFootprintBox(clearance,{x:Math.min(a.x,b.x)-1,right:Math.max(a.x,b.x)+1,
+     y:Math.min(a.y,b.y)-PARALLEL_WIRE_SPACING,bottom:Math.max(a.y,b.y)+PARALLEL_WIRE_SPACING});
+   }
+   const candidates=(function*(){
+    for(const x of [130,80,30,185])for(let y=237.5;y<=285;y+=6.25)yield {x:x+15,y};
+    for(let y=285;y>=25;y-=5)for(let x=45;x<=360;x+=5)yield {x,y};
+   })();
+   const slots=[...candidates];
+   for(const {net,local,peers,fixed} of plans)for(const [i,peer] of peers.entries()){
+    const end=portAnchor(net,local,i,peer);
+    const saved=manualPosition(net.id,end.terminal,peer);
+    const name=net.name||net.id;
+    const caption=`${name} (л.${peer.index+1})`;
+    const make=(point:Point,localPoint:Point,routeId:string):RenderedLabel=>({
+     net_id:net.id,sheet_id:sheet,point,text:caption,role:net.role,pin:end.terminal,
+     continuation:true,peerSheet:peer.sheet,pairId:peer.id,bridge:{point:localPoint,text:name,routeId},approach:'right',textShift:2.5
+    });
+    if(net.manual){
+     if(!saved)continue;
+     const wire=fixed.find(wire=>
+      wire.points.length===2&&wire.points[0].y===saved.y&&wire.points[0].x<saved.x&&same(wire.points[1],saved));
+     if(wire)labels.push(make(saved,wire.points[0],wire.id));
+     continue;
+    }
+    let accepted=false;
+    for(const point of saved?[saved]:slots){
+     const start={x:point.x-15,y:point.y};
+     const boxes=[labelMarkBounds(start,'left',false),labelBounds(name,start,false),
+      labelBounds(caption,point,false,2.5),{x:start.x,right:point.x,y:point.y-.4,bottom:point.y+.4}];
+     if(boxes.some(box=>box.x<20||box.right>415||box.y<5||box.bottom>292||clearance.some(box,other=>intersects(box,other,.4))))continue;
+     const id=routeId('label',net,(peer.ordinal+1)*net.pins.length);
+     add({id,net_id:net.id,sheet_id:sheet,points:[start,point]});
+     labels.push(make(point,start,id));
+     for(const box of boxes)addFootprintBox(clearance,box);
+     accepted=true;
+     break;
+    }
+    if(!accepted)issues.push({severity:'error',code:'LABEL_CROWDED',sheet_id:sheet,net_id:net.id,
+     point:saved??end.point,pins:[end.terminal],reason:'LABEL_FOOTPRINT',
+     message:`${caption}: нет свободного места для межлистового перехода`});
+   }
+  }
+  placeTransitions();
   let compacted=sheetRoutes;
   for(let pass=0;pass<settings.iterations;pass++){
    const result=wireShortcuts(compacted,bodies,labels,settings.bodyClearance,s.sheets[0]?.id,true);
@@ -1046,13 +1102,13 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
 export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:readonly string[],memo?:SheetRouteMemo,trace?:RoutingTrace):RoutedSheets{
  const endpoints=terminalGraph(sections),netIds=new Map(s.nets.map((net,i)=>[net,i]));
  const reserved=new Set(s.layout.routes.filter(r=>r.locked).map(r=>r.id));
- const pairs=continuationPairs(s,new Map([...endpoints].map(([key,e])=>[key,e.placed.sheet_id])));
+ const pairs=continuationPairs(s);
  const batches=sheetIds.map(sheet=>{
   const calculate=()=>{
    let best=routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs);
    trace?.({phase:'sheet',sheet_id:sheet,candidate:'initial',issues:best.issues});
    const localSections=sections.filter(section=>section.sheet_id===sheet);
-   const localSchematic={...s,nets:s.nets.map(net=>({
+   const localSchematic={...s,sheet_links:[],nets:s.nets.map(net=>({
     ...net,pins:net.pins.filter(pin=>endpoints.get(terminalKey(pin))?.placed.sheet_id===sheet)
    }))};
    const quality=(r:RoutedSheets)=>finishDrawing({...localSchematic,layout:{...localSchematic.layout}},localSections,[],{
@@ -1065,8 +1121,8 @@ export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:re
     if(!best.issues.some(i=>i.severity==='error')&&!(contactsFirst&&best.retry&&s.nets.length<=80&&s.components.length<=80))break;
     const failed=new Set(best.issues.filter(i=>i.severity==='error').flatMap(i=>i.pins?.map(terminalKey)??[]));
     const other=routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs,best.retry,contactsFirst,failed);
-    const otherQuality=quality(other);
     bestQuality??=quality(best);
+    const otherQuality=quality(other);
     const improved=betterQuality(otherQuality,bestQuality);
     trace?.({phase:'sheet',sheet_id:sheet,candidate:contactsFirst?'contacts-first':'blocked-nets-first',improved,issues:other.issues});
     if(improved){best=other;bestQuality=otherQuality;}

@@ -119,12 +119,15 @@ test('arrows align with incoming wire segments, and same-net continuation marker
  s.sheets.push({id:'second'});
  s.components=[component('a',60,60),component('b',145,60),component('c',75,105,90)];
  s.components[2].sections.BODY.sheet_id='second';
- s.nets=[{id:'x',name:'VMID',render:'wire',pins:[{instance_id:'a',number:'2'},{instance_id:'b',number:'1'},{instance_id:'c',number:'1'}]}];
+ s.nets=[{id:'x',name:'VMID',sheet_id:'sheet_1',render:'wire',pins:[{instance_id:'a',number:'2'},{instance_id:'b',number:'1'}]},
+  {id:'x_peer',name:'VMID',sheet_id:'second',render:'wire',pins:[{instance_id:'c',number:'1'}]}];
+ s.sheet_links=[{id:'vmid_link',from_net:'x',to_net:'x_peer'}];
  const r=await buildSchematic(s,library);
  assert.deepEqual(r.issues,[]);
- assert.equal(r.labels.length,2);
+ assert.equal(r.labels.filter(label=>label.continuation).length,2);
  for(const l of r.labels){
-  const wire=r.routes.find(w=>w.sheet_id===l.sheet_id&&w.id.startsWith('label_'))!;
+  const wire=l.bridge?r.routes.find(w=>w.id===l.bridge!.routeId)!:
+   r.routes.find(w=>w.sheet_id===l.sheet_id&&w.id.startsWith('label_')&&pointOnSegment(l.point,w.points.at(-2)!,w.points.at(-1)!))!;
   const [a,b]=wire.points.slice(-2);
   assert.deepEqual(b,l.point);
   assert.ok(a.y===b.y||a.x===b.x);

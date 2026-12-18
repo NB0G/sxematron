@@ -133,7 +133,9 @@ test('one project uses at most eight routing workers, with exactly the serial re
     schematic.nets.push({id:'wire_'+i,render:'wire',pins:[{instance_id:a,number:'2'},{instance_id:b,number:'1'}]});
   }
   schematic.layout.routes.push({id:'fixed_1',net_id:'wire_1',sheet_id:'sheet_1',locked:true,points:[{x:75,y:62.5},{x:135,y:62.5}]});
-  schematic.nets.push({id:'across',name:'ACROSS',render:'wire',pins:[{instance_id:'left_1',number:'1'},{instance_id:'right_10',number:'2'}]});
+  schematic.nets.push({id:'across',name:'ACROSS',sheet_id:'sheet_1',render:'wire',pins:[{instance_id:'left_1',number:'1'}]},
+   {id:'across_peer',name:'ACROSS',sheet_id:'sheet_10',render:'wire',pins:[{instance_id:'right_10',number:'2'}]});
+  schematic.sheet_links=[{id:'across_link',from_net:'across',to_net:'across_peer'}];
   const req={method:'POST' as const,url:'/api/schematics/build',payload:{...payload,preview:true}};
   const a=await serial.inject(req), b=await parallel.inject(req);
   assert.equal(a.statusCode,200,a.body);
@@ -144,7 +146,7 @@ test('one project uses at most eight routing workers, with exactly the serial re
   const built=b.json<Resolved>();
   assert.deepEqual(built.issues,[]);
   assert.ok(built.routes.some(r=>r.id==='fixed_1'&&r.locked));
-  assert.equal(built.labels.filter(l=>l.net_id==='across'&&l.continuation).length,2);
+  assert.equal(built.labels.filter(l=>l.pairId==='across_link'&&l.continuation).length,2);
   const single=await parallel.inject({...req,payload:{...buildPayload(),preview:true}});
   assert.equal(single.statusCode,200,single.body);
   assert.equal(single.headers['x-schematic-routing-workers'],'1');
@@ -301,7 +303,9 @@ test('the automatic reference keeps the original connections and omits placed ge
   const response=await app.inject('/api/examples/reference/dd-emg-4ch-auto.json');
   assert.equal(response.statusCode,200);
   const automatic=response.json<Schematic>();
-  assert.equal(automatic.nets.length,175);
+  assert.equal(automatic.nets.length,183);
+  assert.equal(automatic.sheet_links?.length,8);
+  assert.deepEqual(automatic.sheet_links,fixed.sheet_links);
   assert.equal(automatic.nets.reduce((total,net)=>total+net.pins.length,0),801);
   assert.deepEqual(automatic.nets.map(({render,...net})=>net),fixed.nets.map(({render,...net})=>net));
   assert.deepEqual(automatic.sheets,fixed.sheets);
