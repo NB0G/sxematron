@@ -15,7 +15,10 @@
     "check": "npm run typecheck && npm test && npm run build",
     "prebuild": "node --import tsx scripts/compile-validators.ts",
     "benchmark": "node --import tsx scripts/benchmark.ts",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "predev": "node --import tsx scripts/compile-validators.ts",
+    "pretest": "node --import tsx scripts/compile-validators.ts",
+    "prebenchmark": "node --import tsx scripts/compile-validators.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

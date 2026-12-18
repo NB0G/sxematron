@@ -3,9 +3,12 @@ export type Primitive={id:string;kind:'line'|'polyline'|'rectangle'|'circle'|'ar
 export type Pin={number:string;x:number;y:number;side:'left'|'right'|'top'|'bottom';length?:number};
 export type Section={section_id:string;graphics:Primitive[];pins:Pin[];sheetDrawing?:{crowded:string[]}};
 export type Variant={variant_code:string;name:string;sections:Section[]};
-export type ComponentDefinition={format_version:'1.0';component_code:string;name:string;category:string;positional_prefix:string;description?:string;rotationLocked?:boolean;physical_pins:{number:string}[];variants:Variant[]};
+/** Procurement data is independent of the graphic symbol and its variants. */
+export type PartDetails={manufacturer?:string;part_number?:string;package?:string;tolerance?:string;power?:string;voltage?:string;description?:string;note?:string};
+export type PartOption=PartDetails&{id:string;value?:string};
+export type ComponentDefinition={format_version:'1.0';component_code:string;name:string;category:string;positional_prefix:string;description?:string;part?:PartDetails;part_options?:PartOption[];rotationLocked?:boolean;physical_pins:{number:string}[];variants:Variant[]};
 export type Placement={sheet_id?:string;tag?:string;position?:Point;locked?:boolean;rotation?:number;autoRotation?:boolean;mirror?:boolean;relative?:boolean};
-export type Instance={id:string;component_code:string;variant_code:string;value?:string;tag?:string;designator?:string;definition_fingerprint?:string;sections:Record<string,Placement>};
+export type Instance={id:string;component_code:string;variant_code:string;value?:string;part?:PartDetails;part_option_id?:string;tag?:string;designator?:string;definition_fingerprint?:string;sections:Record<string,Placement>};
 export type Terminal={instance_id:string;number:string};
 export type Net={id:string;name?:string;render:'wire'|'label'|'auto';role?:'signal'|'positive_supply'|'negative_supply'|'ground';pins:Terminal[]};
 export type Group={id:string;tag:string;sheet_id?:string;position?:Point;locked?:boolean;order?:number;flow?:'input'|'branch'|'output'|'support'};

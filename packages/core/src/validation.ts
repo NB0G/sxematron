@@ -10,7 +10,7 @@ function inputLimits(value:unknown):Issue[]{const stack=[{value,depth:0}],seen=n
 export function validateComponent(value:unknown):Issue[]{
  const limits=inputLimits(value);if(limits.length)return limits;
  if(!cv(value))return (cv.errors??[]).map(e=>err('SCHEMA',`Компонент ${e.instancePath||'/'}: ${e.message}`,e.instancePath));
- const c=value as ComponentDefinition,issues:Issue[]=[];duplicates(c.physical_pins.map(p=>p.number),'номера вывода','physical_pins',issues);duplicates(c.variants.map(v=>v.variant_code),'подкода','variants',issues);
+ const c=value as ComponentDefinition,issues:Issue[]=[];duplicates(c.physical_pins.map(p=>p.number),'номера вывода','physical_pins',issues);duplicates(c.variants.map(v=>v.variant_code),'подкода','variants',issues);duplicates((c.part_options??[]).map(v=>v.id),'варианта комплектации','part_options',issues);
  let graphicCount=0;
  function primitives(ps:Primitive[],depth:number,ids:Set<string>){if(depth>8){issues.push(err('LIMIT','Глубина групп примитивов превышает 8'));return;}for(const p of ps){graphicCount++;if(ids.has(p.id))issues.push(err('DUPLICATE',`Повтор ID примитива ${p.id}`));ids.add(p.id);
  const required:Record<string,string[]>={line:['x','y','x2','y2'],rectangle:['x','y','width','height'],circle:['x','y','r'],arc:['x','y','r','start','end'],polyline:['points'],polygon:['points'],text:['x','y','text'],group:['children']};for(const field of required[p.kind])if((p as any)[field]===undefined)issues.push(err('PRIMITIVE',`${p.kind} ${p.id}: отсутствует ${field}`));if(p.kind==='polygon'&&(p.points?.length??0)<3)issues.push(err('PRIMITIVE',`Многоугольник ${p.id}: нужны минимум 3 вершины`));if(p.kind==='group')primitives(p.children??[],depth+1,ids);}}

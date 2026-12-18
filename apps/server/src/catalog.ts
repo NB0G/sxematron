@@ -15,6 +15,12 @@ export function componentCatalog(components: ComponentDefinition[]): string {
       `Категория: ${cell(c.category)}. Префикс обозначения: ${cell(c.positional_prefix)}.`, '',
       c.description ? cell(c.description) : '', '',
       `Физические выводы: ${c.physical_pins.map(p => cell(p.number)).join(', ')}.`, '');
+    if(c.part) lines.push('Комплектация по умолчанию: '+cell(JSON.stringify(c.part)), '');
+    if(c.part_options?.length) {
+      lines.push('Варианты комплектации (независимы от УГО):','');
+      for(const option of c.part_options) lines.push('- '+cell(JSON.stringify(option)));
+      lines.push('');
+    }
     for (const v of c.variants) {
       lines.push(`### Вариант ${cell(v.variant_code)} — ${cell(v.name)}`, '', '| Секция | Физические номера выводов | Повороты на схеме |', '| --- | --- | --- |');
       for (const s of v.sections) lines.push(`| ${cell(s.section_id)} | ${s.pins.map(p => cell(p.number)).join(', ')} | ${isRotationLocked(c,s)?'Только 0°':'0°, 90°, 180°, 270°'} |`);
