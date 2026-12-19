@@ -11,6 +11,11 @@ import {groupTag,routingSettings,type PlacedSection,type Point,type Pin,type Iss
 const key=(id:string,pin:string)=>id+'\0'+pin;
 const dist=(a:Point,b:Point)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 
+export function staysNearHint(freedom:number,hint:Point|undefined,position:Point){
+ const allowance=freedom===0?0:freedom<50?7.5:freedom<75?25:freedom<100?55:Infinity;
+ return !hint||dist(hint,position)<=allowance;
+}
+
 type Pose={index:number;position:Point;rotation:number};
 type Move={poses:Pose[];gain:number;signature:string;kind:'clearance'|'connection'|'rotation'|'swap'|'block'};
 type End={index:number;pin:Pin};
@@ -67,8 +72,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  const environment=new Map([...localSections].map(([sheet,indices])=>[sheet,JSON.stringify(indices.map(i=>[r.sections[i].key,r.sections[i].position,r.sections[i].rotation]))]));
  function withinHint({index,position}:Pose){
   const hint=hints.get(r.sections[index].key);
-  const travel=freedom===0?0:freedom<50?7.5:freedom<75?25:freedom<100?55:Infinity;
-  return !hint||dist(hint,position)<=travel;
+  return staysNearHint(freedom,hint,position);
  }
  function signatureFor(sheet:string,poses:Pose[]){
   return JSON.stringify([sheet,environment.get(sheet),poses.toSorted((a,b)=>a.index-b.index)]);
@@ -132,7 +136,8 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
    },0);
   }
   const current=estimate(a);
-  for(const rotation of turnable.has(a.key)?[a.rotation,...[0,90,180,270].filter(v=>v!==a.rotation)]:[a.rotation]){
+  const angles=turnable.has(a.key)&&(freedom>=50||!hints.has(a.key))?[a.rotation,...[0,90,180,270].filter(v=>v!==a.rotation)]:[a.rotation];
+  for(const rotation of angles){
    const zero={...a,rotation,position:{x:0,y:0}},b=placedBounds({...zero,label_padding:undefined},2.5);
    function offer(x:number,y:number,kind:Move['kind']='connection'){
     const position=snapSectionPosition(zero,{x,y}),pose={index,position,rotation},signature=signatureFor(a.sheet_id,[pose]);
@@ -180,11 +185,14 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  for(const [index,urgency] of ranked){
   const a=r.sections[index];
   const adjacent=(localEdgesBySheet.get(a.sheet_id)??[]).flatMap(e=>e.from===a?[e.to]:e.to===a?[e.from]:[]);
-  const peers=[...new Set(adjacent)].filter(p=>movable.has(p.key)&&dist(p.position,a.position)<=55)
+  const nearest=[...new Set(adjacent)].filter(p=>movable.has(p.key)&&dist(p.position,a.position)<=55)
    .sort((p,q)=>dist(p.position,a.position)-dist(q.position,a.position)).slice(0,2);
-  if(!peers.length)continue;
-  for(const [dx,dy] of [[-8,0],[8,0],[0,-8],[0,8],[0,-16],[0,16],[-16,0],[16,0]]){
-   compound([a,...peers].map(p=>({index:indices.get(p)!,position:snapSectionPosition(p,{x:p.position.x+dx,y:p.position.y+dy}),rotation:p.rotation})),'block',urgency);
+  const tag=groupTag(a),tagged=tag?r.sections.filter(p=>p.sheet_id===a.sheet_id&&groupTag(p)===tag):[];
+  const blocks:PlacedSection[][]=[];
+  if(nearest.length)blocks.push([a,...nearest]);
+  if(tagged.length>1&&tagged.length<=32&&tagged.every(p=>movable.has(p.key)))blocks.push(tagged);
+  for(const block of blocks)for(const [dx,dy] of [[-7.5,0],[7.5,0],[0,-7.5],[0,7.5],[0,-15],[0,15],[-15,0],[15,0]]){
+   compound(block.map(p=>({index:indices.get(p)!,position:snapSectionPosition(p,{x:p.position.x+dx,y:p.position.y+dy}),rotation:p.rotation})),'block',urgency);
   }
  }
  choices.sort((a,b)=>b.gain-a.gain);
@@ -286,7 +294,10 @@ export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issu
  let best=initial,tiles=baseline;
  const seen=new Set<string>(),limit=routingSettings(initial.schematic.layout).iterations;
  for(let step=1;step<limit&&movable.size;step++){
-  const moves=placementProposals(best,movable,turnable,seen,hints,freedom);
+  const proposals=placementProposals(best,movable,turnable,seen,hints,freedom);
+  // A large project can spend several seconds rerouting one occupied sheet.
+  // Keep the five-pass search, but trial fewer alternatives on each pass.
+  const moves=best.sections.length>150?proposals.slice(0,best.quality?.electrical?2:1):proposals;
   if(!moves.length)break;
   let winner=best,winningRoutes=tiles;
   for(const move of moves){

@@ -194,7 +194,7 @@ try{
   const schematic={format_version:'1.0',document:{title:'Компактная расстановка',designation:'REFLOW'},sheets:[{id:'sheet_1'}],groups:[],
    components:[['fixed',80,70,true],['shunt',320,140,false]].map(([id,x,y,locked])=>({id,component_code:'GEN_R',variant_code:'01',sections:{BODY:{sheet_id:'sheet_1',position:{x,y},locked}}})),
    nets:[{id:'sig',render:'wire',pins:[{instance_id:'fixed',number:'2'},{instance_id:'shunt',number:'1'}]},{id:'gnd',render:'label',role:'ground',pins:[{instance_id:'shunt',number:'2'}]}],
-   layout:{mode:'mixed',unit:'mm',settings:{iterations:1},routes:[]}};
+   layout:{mode:'mixed',unit:'mm',settings:{iterations:1,freedom:100},routes:[]}};
   const fixed=page.locator('[data-section-key="fixed/BODY"]'),shunt=page.locator('[data-section-key="shunt/BODY"]');
   await page.locator('input[type=file]').first().setInputFiles({name:'reflow.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(schematic))});
   await shunt.waitFor();

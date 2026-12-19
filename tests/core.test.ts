@@ -282,6 +282,7 @@ test('a free resistor chain folds into rows with vertical turns and stays fully 
 
 test('reflow rearranges soft hints without changing manual wiring, locked positions or explicit angle',async()=>{
  const s=wired();
+ s.layout.settings={freedom:100};
  s.components[1].sections.BODY.locked=false;
  s.components.push({...placed('free',330,180),sections:{BODY:{sheet_id:'sheet_1',position:{x:330,y:180},rotation:0}}});
  s.layout.routes=[{id:'hand',net_id:'signal',sheet_id:'sheet_1',locked:true,points:[{x:75,y:62.5},{x:135,y:62.5}]}];

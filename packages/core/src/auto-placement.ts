@@ -1,3 +1,4 @@
+import {normalizedValue} from './bom.js';
 import type {Bounds} from './geometry.js';
 import {PAGE,intersects,pinDirection,pinPosition,round,sectionBounds,segmentHitsBounds} from './geometry.js';
 import {groupTag,type Net,type Pin,type PlacedSection,type Point} from './types.js';
@@ -12,6 +13,36 @@ export function pinNets(nets:Net[]){
  const map=new Map<string,Net>();
  for(const n of nets)for(const p of n.pins)map.set(terminal(p.instance_id,p.number),n);
  return map;
+}
+
+/** Power bypasses with arrow-only sides can share an unobtrusive edge row. */
+export function supplyCapacitorRows(sections:PlacedSection[],byPin:Map<string,Net>,prefixes:ReadonlyMap<string,string>,defaultSheet?:string){
+ const rows=new Map<string,PlacedSection[]>();
+ for(const section of sections){
+  if(!['C','С'].includes(prefixes.get(section.instance.component_code)??'')||section.section.pins.length!==2)continue;
+  const nets=section.section.pins.map(pin=>byPin.get(terminal(section.instance.id,pin.number)));
+  if(!nets.every(net=>net&&!net.manual&&(net.role==='ground'||(rail(net)&&net.render==='label'))))continue;
+  if(nets[0]===nets[1])continue;
+  const sheet=section.sheet_id||nets.find(net=>net?.sheet_id)?.sheet_id||defaultSheet;
+  if(!sheet)continue;
+  const key=JSON.stringify([sheet,...nets.map(net=>net!.id).sort()]);
+  const row=rows.get(key)??[];
+  row.push(section);rows.set(key,row);
+ }
+ return [...rows.values()].filter(row=>row.length>=3).map(row=>row.sort((a,b)=>{
+  const left=normalizedValue(a.instance.value,'C'),right=normalizedValue(b.instance.value,'C');
+  const comparable=left&&right&&Number.isFinite(Number(left))&&Number.isFinite(Number(right));
+  return (comparable?Number(left)-Number(right):left.localeCompare(right,'ru',{numeric:true}))||a.key.localeCompare(b.key);
+ }));
+}
+
+export function capacitorRowRotation(section:PlacedSection,byPin:Map<string,Net>,turnable:ReadonlySet<string>){
+ if(!turnable.has(section.key))return section.rotation;
+ const weight={positive_supply:3,signal:2,negative_supply:1,ground:0};
+ const top=section.section.pins.slice().sort((a,b)=>
+  weight[byPin.get(terminal(section.instance.id,b.number))?.role??'signal']-
+  weight[byPin.get(terminal(section.instance.id,a.number))?.role??'signal'])[0];
+ return [0,90,180,270].find(rotation=>pinDirection({...section,rotation},top).y===-1)??section.rotation;
 }
 
 /** Small logical clusters without merging everything that shares a supply. */
@@ -452,7 +483,7 @@ export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPi
     const placed=positions.map((p,j)=>({...p,right:p.x+boxes[j].right-boxes[j].x,bottom:p.y+boxes[j].bottom-boxes[j].y}));
     if(!placed.some((b,j)=>placed.slice(j+1).some(c=>intersects(b,c,7)))){
      const left=Math.min(...placed.map(b=>b.x)),top=Math.min(...placed.map(b=>b.y));
-     candidate(rotations,boxes,positions.map(p=>({x:p.x-left,y:p.y-top})),.9);
+     candidate(rotations,boxes,positions.map(p=>({x:p.x-left,y:p.y-top})),.74);
     }
    }
   }
