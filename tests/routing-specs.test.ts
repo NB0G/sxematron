@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildSchematic,emptySchematic,exportSheets,renderSheet,validateSchematic} from '../packages/core/src/index.js';
+import {LABEL_ARROW_HALF_HEIGHT} from '../packages/core/src/label-geometry.js';
 import {auditConnections} from '../packages/core/src/connections.js';
 import type {Library,Schematic} from '../packages/core/src/types.js';
 
@@ -122,7 +123,7 @@ test('adjacent pin labels fit with straight leads on all rotations and both refl
    if(a.x===b.x){
     const base=b.y+(a.y<b.y?-2:2);
     const svg=new TextDecoder().decode(exportSheets(r,{textMode:'editable',sheetId:'sheet_1'}).bytes);
-    assert.ok(svg.includes(`L ${b.x} ${b.y} L ${b.x+(a.y<b.y?-1.25:1.25)} ${base}`));
+    assert.ok(svg.includes(`L ${b.x} ${b.y} L ${b.x+(a.y<b.y?-LABEL_ARROW_HALF_HEIGHT:LABEL_ARROW_HALF_HEIGHT)} ${base}`));
    }
   }
  }

@@ -192,8 +192,8 @@ function onForeign(p:Point,foreign:Occupancy){
  return false;
 }
 
-// Try low-bend Manhattan paths first. Exact pin ordinates and obstacle edges are
-// retained in the fallback search, so just snapping cannot create a staircase.
+// Try low-bend Manhattan paths first. The fallback retains exact terminal
+// ordinates and adds grid lines on both sides of obstacle edges.
 function findPath(start:Point,end:Point,boxes:Box[],blocked:Blocked,from:number,to?:number,search=true,onBudget?:()=>void):Point[]|undefined{
  if(!inFrame(start)||!inFrame(end))return;
  if(start.x===end.x&&start.y===end.y)return to===opposite(from)?undefined:[start];
@@ -633,7 +633,16 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      if(tree.length)return toTree(b.point,from,heading,tree);
      const end=exits.get(a)!;
      if(blocked(a.point,end,a.placed)||onForeign(a.point,foreign))return;
-     const middle=findPath(from,end,guide,blocked,heading,opposite(direction(a.point,end)),true,()=>{exhausted=true;});
+     // A straight trunk may accidentally cross a third terminal at right
+     // angles. Route around that tip, then attach its branch with clearance.
+     const otherEnds=group.filter(endpoint=>endpoint!==a&&endpoint!==b);
+     const clearTrunk:Blocked=(p,q)=>blocked(p,q)||otherEnds.some(endpoint=>{
+      const d=pinDirection(endpoint.placed,endpoint.pin);
+      return (p.y===q.y?d.y!==0:d.x!==0)&&pointOnSegment(endpoint.point,p,q);
+     });
+     clearTrunk.turn=blocked.turn;
+     clearTrunk.crossingCost=blocked.crossingCost;
+     const middle=findPath(from,end,guide,clearTrunk,heading,opposite(direction(a.point,end)),true,()=>{exhausted=true;});
      if(middle)return withoutLoops([b.point,...middle,a.point]);
     }
     const channel=limits([a.point,b.point],18);
@@ -990,6 +999,37 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   };
   const eligible=(job:Job)=>job.net.role!=='ground'&&!manualPosition(job.net.id,job.end.terminal)&&
    !sheetRoutes.some(w=>w.net_id===job.net.id&&segments(w.points).some(([a,b])=>pointOnSegment(job.end.point,a,b)));
+  // At dense rows of single-terminal signals, reserve short alternating
+  // leads before the surrounding labels can consume their escape paths.
+  const dense=new Map<string,Job[]>();
+  for(const job of pending){
+   if(eligible(job)&&job.net.pins.length===1&&job.net.role!=='positive_supply'&&job.net.role!=='negative_supply'){
+    addToMap(dense,sideKey(job),job);
+   }
+  }
+  for(const jobs of dense.values()){
+   if(jobs.length<4)continue;
+   const d=pinDirection(jobs[0].end.placed,jobs[0].end.pin);
+   if(!d.x)continue;
+   jobs.sort((a,b)=>a.end.point.y-b.end.point.y);
+   const tight=jobs.some((job,i)=>i>0&&job.end.point.y-jobs[i-1].end.point.y<PARALLEL_WIRE_SPACING);
+   if(!tight)continue;
+   const prefer=[3.75,6.25];
+   for(const [index,job] of jobs.entries()){
+    if(!eligible(job))continue;
+    const {net,end}=job,key=labelKey(net.id,end.terminal,null);
+    for(const lead of [prefer[index%2],prefer[(index+1)%2],8.75]){
+     const point={x:end.point.x+d.x*lead,y:end.point.y+d.y*lead};
+     manualLabels.set(key,point);
+     const options:LabelOption[]=[];
+     place(job,options);
+     manualLabels.delete(key);
+     const direct=options.find(option=>option.wire.points.length===2);
+     if(!direct)continue;
+     commitLabel(direct);matched.add(job);break;
+    }
+   }
+  }
   for(const job of pending){
    if(matched.has(job))continue;
    const key=sideKey(job);

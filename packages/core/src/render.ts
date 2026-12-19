@@ -1,4 +1,4 @@
-import {NET_LABEL_HEIGHT} from './label-geometry.js';
+import {LABEL_ARROW_HALF_HEIGHT,NET_LABEL_HEIGHT} from './label-geometry.js';
 import {JUNCTION_RADIUS,junctionPins,junctionPoints,physicalPinKey} from './conductors.js';
 import type {Resolved,PlacedSection,ComponentDefinition} from './types.js';
 import {SYMBOL_SCALE,round,pinPosition,sectionBounds,hasTurnedCaption,sectionCaption,pinCaption,printedGraphics,symbolScale,type PrintedPrimitive} from './geometry.js';
@@ -58,14 +58,14 @@ export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:bo
   const extra=inter?`data-label-net="${attr(label.net_id)}" data-instance-id="${attr(label.pin?.instance_id)}" data-pin-number="${attr(label.pin?.number)}"`:'';
   if(label.bridge){
    const start=label.bridge.point;
-   s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(start.x+2)} ${n(start.y-1.25)} L ${n(start.x)} ${n(start.y)} L ${n(start.x+2)} ${n(start.y+1.25)}"/>`;
+   s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(start.x+2)} ${n(start.y-LABEL_ARROW_HALF_HEIGHT)} L ${n(start.x)} ${n(start.y)} L ${n(start.x+2)} ${n(start.y+LABEL_ARROW_HALF_HEIGHT)}"/>`;
    s+=text(start.x+1,start.y-1.5,label.bridge.text,NET_LABEL_HEIGHT);
   }else if(label.role==='ground'){
    s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(x)} ${n(y)} v 1.25 M ${n(x-3.5)} ${n(y+1.25)} h 7"/>`;
   }else{
    const [dx,dy]=label.approach==='up'?[0,-1]:label.approach==='down'?[0,1]:label.approach==='left'?[-1,0]:[1,0];
    const bx=x-dx*2,by=y-dy*2;
-   s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(bx+dy*1.25)} ${n(by-dx*1.25)} L ${n(x)} ${n(y)} L ${n(bx-dy*1.25)} ${n(by+dx*1.25)}"/>`;
+   s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(bx+dy*LABEL_ARROW_HALF_HEIGHT)} ${n(by-dx*LABEL_ARROW_HALF_HEIGHT)} L ${n(x)} ${n(y)} L ${n(bx-dy*LABEL_ARROW_HALF_HEIGHT)} ${n(by+dx*LABEL_ARROW_HALF_HEIGHT)}"/>`;
   }
   const left=label.alignLeft??false;
   if(label.text)s+=text(x+(left?-1:1),y-1.5+(label.textShift??0),label.text,NET_LABEL_HEIGHT,left?'end':'start',extra);
