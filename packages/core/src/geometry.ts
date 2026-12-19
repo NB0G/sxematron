@@ -4,6 +4,14 @@ export const PAGE={width:420,height:297,frame:{x:20,y:5,width:395,height:287},dr
 export type Bounds={x:number;y:number;right:number;bottom:number};
 export const round=(n:number)=>Math.round(n*1000)/1000;
 export const snap=(n:number,step=2.5)=>round(Math.round(n/step)*step);
+export const WIRING_GRID=1.25;
+export const snapWiring=(value:number)=>snap(value,WIRING_GRID);
+export const onWiringGrid=(value:number)=>Math.abs(value-snapWiring(value))<.001;
+export function snapSectionPosition(shape:Pick<PlacedSection,'section'|'rotation'|'mirror'>,position:Point):Point{
+ const pin=shape.section.pins[0];
+ const offset=pin?transform(pin,shape.rotation,shape.mirror):{x:0,y:0};
+ return {x:round(snapWiring(position.x+offset.x)-offset.x),y:round(snapWiring(position.y+offset.y)-offset.y)};
+}
 export const same=(a:Point,b:Point)=>Math.abs(a.x-b.x)<0.001&&Math.abs(a.y-b.y)<0.001;
 export function transform(p:Point,rotation=0,mirror=false):Point {let x=mirror?-p.x:p.x,y=p.y;switch((rotation%360+360)%360){case 90:return {x:-y,y:x};case 180:return{x:-x,y:-y};case 270:return{x:y,y:-x};default:return{x,y};}}
 const textCache=new Map<string,Bounds>();

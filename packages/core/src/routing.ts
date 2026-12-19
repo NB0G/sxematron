@@ -6,7 +6,7 @@ import {continuationPairs,PARALLEL_WIRE_SPACING,wireSpacingCheck} from './connec
 import {contactPoints,distanceToLead,junctionPins,junctions,parallelGap,physicalPinKey,PREFERRED_JUNCTION_CLEARANCE} from './conductors.js';
 import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net,RoutingTrace} from './types.js';
 import {routingLimits,routingSettings} from './types.js';
-import {PAGE,stampBounds,WIRING_TOP_LEFT,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
+import {PAGE,stampBounds,WIRING_TOP_LEFT,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,snapWiring,WIRING_GRID,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
 
 
 type Endpoint={point:Point;placed:PlacedSection;pin:Pin;terminal:Terminal};
@@ -18,7 +18,7 @@ const NEAR_JUNCTION_COST=8;
 const CROWDED_JUNCTION_COST=1000;
 export {PARALLEL_WIRE_SPACING,labelBounds,labelMarkBounds};
 const BEND_COST=6;
-const MIN_X=21, MAX_X=414, MIN_Y=6, MAX_Y=291;
+const MIN_X=21.25, MAX_X=413.75, MIN_Y=6.25, MAX_Y=290;
 
 const dirs=[{x:1,y:0},{x:0,y:1},{x:-1,y:0},{x:0,y:-1}];
 const direction=(a:Point,b:Point)=>a.x===b.x?(a.y<b.y?1:3):(a.x<b.x?0:2);
@@ -199,7 +199,7 @@ function findPath(start:Point,end:Point,boxes:Box[],blocked:Blocked,from:number,
  if(start.x===end.x&&start.y===end.y)return to===opposite(from)?undefined:[start];
  const bend=(a:number,b:number)=>a===b?0:BEND_COST;
  const score=(path:Point[])=>{let cost=shortJog(path)+(blocked.crossingCost?.(path)??0),last=from;for(const [a,b]of segments(path)){const next=direction(a,b);if(next===opposite(last)||next!==last&&blocked.turn?.(a)||blocked(a,b))return Infinity;cost+=dist(a,b)+bend(last,next);last=next;}return to===undefined?cost:to===opposite(last)?Infinity:cost+bend(last,to);};
- const mx=round((start.x+end.x)/2),my=round((start.y+end.y)/2);
+ const mx=snapWiring((start.x+end.x)/2),my=snapWiring((start.y+end.y)/2);
  const proposals=[
   // Equal-cost bends should use the middle of the gap, not hug a pin.
   [start,{x:mx,y:start.y},{x:mx,y:end.y},end],
@@ -217,9 +217,15 @@ function findPath(start:Point,end:Point,boxes:Box[],blocked:Blocked,from:number,
  if(!search||bestCost<=dist(start,end)+BEND_COST*lowerBends+.001)return best;
  const coords=(min:number,max:number,s:number,e:number,keys:number[])=>{
   const values=new Set([min,max,s,e]);
+  // One-grid-step detours close to the terminal or target are often enough.
+  // Reserve these even though the global fallback samples a coarser mesh.
+  for(const key of [s,e])for(const offset of [-3,-2,-1,1,2,3]){
+   const point=snapWiring(key)+offset*WIRING_GRID;
+   if(point>=min&&point<=max)values.add(point);
+  }
   for(let p=Math.ceil(min/STEP)*STEP;p<=max;p+=STEP)values.add(p);
   const center=(s+e)/2;
-  const candidates=[...new Set(keys.map(round))].filter(p=>p>=min&&p<=max&&!values.has(p));
+  const candidates=[...new Set(keys.flatMap(key=>[Math.floor(key/WIRING_GRID)*WIRING_GRID,Math.ceil(key/WIRING_GRID)*WIRING_GRID]))].filter(p=>p>=min&&p<=max&&!values.has(p));
   // Limit the extra coordinates so hard bounds on grid memory and time also
   // hold when a large number of components are forced onto the same sheet.
   candidates.sort((a,b)=>Math.abs(a-clamp(a,s,e))-Math.abs(b-clamp(b,s,e))||Math.abs(a-center)-Math.abs(b-center));
@@ -299,10 +305,11 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   for(const a of bodies)for(const bounds of printedTextBounds(a))base.push({bounds,source:a.key});
   function pinExit(e:Endpoint){
    const c=bodyClearance.get(e.placed),d=pinDirection(e.placed,e.pin),{x,y}=e.point;
-   let lead=.75;
+   let lead=WIRING_GRID;
    if(c&&d.x&&y>c.y&&y<c.bottom)lead=Math.max(lead,d.x>0?c.right-x:x-c.x);
    if(c&&d.y&&x>c.x&&x<c.right)lead=Math.max(lead,d.y>0?c.bottom-y:y-c.y);
-   return {x:round(x+d.x*lead),y:round(y+d.y*lead)};
+   const step=Math.ceil((lead-.001)/WIRING_GRID)*WIRING_GRID;
+   return {x:round(x+d.x*step),y:round(y+d.y*step)};
   }
   base.push({bounds:stamp,source:'stamp'},{bounds:WIRING_TOP_LEFT,source:'top-left field'});
    const portBoxes=bodies.flatMap(placed=>placed.section.pins.map(pin=>{
@@ -806,12 +813,13 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    blocked.crossingCost=conflicts.crossingCost;
    const candidates:Candidate[]=[],seen=new Set<string>();
    let firstFootprint:Bounds|undefined,footprintObstacle:string|undefined,markBlocked=false,textBlocked=false;
+   const ownLead=portBoxes.find(port=>port.id===terminalKey(e.terminal))?.lead;
    const unavailable=(box:Bounds)=>box.x<20||box.right>415||box.y<5||box.bottom>292||diagonal||
-    obstacleFootprints.some(box,o=>intersects(box,o,.18))||
+    obstacleFootprints.some(box,o=>o!==ownLead&&intersects(box,o,.18))||
     labelFootprints.some(box,o=>intersects(box,o,.18))||
     wireFootprints.some(box,([a,b])=>segmentHits(a,b,box));
    function offer(p:Point,approach:Approach,alignLeft=approach==='left',alternate=alignLeft){
-    const point={x:round(p.x),y:round(p.y)};
+    const point=manual?p:{x:p.x===lead.x?p.x:snapWiring(p.x),y:p.y===lead.y?p.y:snapWiring(p.y)};
     if(!inFrame(point))return;
     const {x,y}=point,key=`${x},${y},${approach},`;
     const first=!seen.has(key+alignLeft),second=alignLeft!==alternate&&!seen.has(key+alternate);
@@ -828,7 +836,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     }
     const tail={x:round(x-axis.x*LABEL_LEAD),y:round(y-axis.y*LABEL_LEAD)};
     if(blocked(tail,point,e.placed)||onForeign(point,foreign))return;
-    const shifts=ground?[0]:axis.y?[0,.65,1.25,-.65,5.5,8.5]:[0,.65,1.25,-.65];
+    const shifts=ground?[0]:axis.y?[0,.65,1.25,-.65,-2.5,2.5,5.5,8.5]:[0,.65,1.25,-.65,-2.5,2.5,-3.75,3.75];
     function offerText(alignLeft:boolean){
      const b=textBoxes[alignLeft?'left':'right'];
      for(const textShift of shifts){
@@ -856,7 +864,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     if(ground)offer(manual,'down',dir.x<0);
     else for(const h of [heading,(heading+1)%4,(heading+3)%4,opposite(heading)])offer(manual,headings[h]);
    }else if(ground){
-    for(const below of [LABEL_LEAD,6,8.75,12.5,17.5,25,35,45])for(const shift of [0,3,-3,6,-6,10,-10,15,-15,22.5,-22.5,30,-30]){
+    for(const below of [LABEL_LEAD,3.75,5,6.25,8.75,12.5,17.5,25,35,45])for(const shift of [0,1.25,-1.25,2.5,-2.5,3.75,-3.75,6.25,-6.25,10,-10,15,-15,22.5,-22.5,30,-30]){
      const x=dir.x?lead.x+dir.x*6+shift:lead.x+shift;
      const y=Math.max(lead.y+below,e.point.y+below);
      offer({x,y},'down',dir.x<0,dir.x<=0);
@@ -865,8 +873,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     // Probe the straight escape first; then fan out along its tangent.
     // Also try a perpendicular arrow beyond a short pin stub, instead of
     // dragging a horizontal arrow around the case when its caption won't fit.
-    for(const n of [LABEL_LEAD,4,6,8.75,11,13.75,17.5,22.5,28,35,42,50,65]){
-     for(const shift of [0,-5,5,-10,10,-17.5,17.5,-30,30]){
+    for(const n of [LABEL_LEAD,3.75,5,6.25,7.5,8.75,10,11.25,13.75,17.5,22.5,27.5,35,42.5,50,65]){
+     for(const shift of [0,-1.25,1.25,-2.5,2.5,-5,5,-7.5,7.5,-10,10,-17.5,17.5,-30,30]){
       const x=lead.x+dir.x*n-dir.y*shift,y=lead.y+dir.y*n+dir.x*shift;
       offer({x,y},headings[heading],headings[heading]==='left',dir.x>=0);
       for(const k of [(heading+1)%4,(heading+3)%4])offer({x:x+dirs[k].x*LABEL_LEAD,y:y+dirs[k].y*LABEL_LEAD},headings[k]);
@@ -930,7 +938,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
       if(tails.has(key))continue;
       tails.add(key);
       tryPath(c,true,attached&&!!choice);
-      if(choice&&clearTap()||tails.size>=12)break;
+      if(choice&&clearTap()||tails.size>=(priorityPins.has(terminalKey(e.terminal))?40:16))break;
      }
     }
    }
@@ -1117,10 +1125,13 @@ export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:re
     labels:r.labels.map(label=>({...label,peerSheet:undefined,pairId:undefined,continuation:false}))
    }).quality!;
    let bestQuality:ReturnType<typeof quality>|undefined;
-   for(const contactsFirst of [true,false]){
+   const failed=new Set<string>();
+   const attempts=localSections.length>=20?[true,false,true,false]:[true,false];
+   for(const contactsFirst of attempts){
     if(!best.issues.some(i=>i.severity==='error')&&!(contactsFirst&&best.retry&&s.nets.length<=80&&s.components.length<=80))break;
-    const failed=new Set(best.issues.filter(i=>i.severity==='error').flatMap(i=>i.pins?.map(terminalKey)??[]));
+    for(const i of best.issues)if(i.severity==='error')for(const pin of i.pins??[])failed.add(terminalKey(pin));
     const other=routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs,best.retry,contactsFirst,failed);
+    for(const i of other.issues)if(i.severity==='error')for(const pin of i.pins??[])failed.add(terminalKey(pin));
     bestQuality??=quality(best);
     const otherQuality=quality(other);
     const improved=betterQuality(otherQuality,bestQuality);

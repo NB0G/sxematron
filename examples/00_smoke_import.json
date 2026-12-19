@@ -22,7 +22,7 @@
         "BODY": {
           "sheet_id": "sheet_main",
           "position": {
-            "x": 48,
+            "x": 47.5,
             "y": 65
           },
           "locked": true
@@ -39,7 +39,7 @@
         "BODY": {
           "sheet_id": "sheet_main",
           "position": {
-            "x": 108,
+            "x": 107.5,
             "y": 65
           },
           "locked": true
@@ -90,8 +90,8 @@
         "BODY": {
           "sheet_id": "sheet_main",
           "position": {
-            "x": 206,
-            "y": 67
+            "x": 206.25,
+            "y": 67.5
           },
           "locked": true
         }
@@ -107,8 +107,8 @@
         "BODY": {
           "sheet_id": "sheet_main",
           "position": {
-            "x": 247,
-            "y": 67
+            "x": 247.5,
+            "y": 67.5
           },
           "locked": true
         }
@@ -124,8 +124,8 @@
         "BODY": {
           "sheet_id": "sheet_main",
           "position": {
-            "x": 284,
-            "y": 94
+            "x": 283.75,
+            "y": 93.75
           },
           "locked": true
         }
@@ -159,7 +159,7 @@
           "sheet_id": "sheet_main",
           "position": {
             "x": 60,
-            "y": 163
+            "y": 162.5
           },
           "locked": true
         }
@@ -193,7 +193,7 @@
           "sheet_id": "sheet_main",
           "position": {
             "x": 200,
-            "y": 157
+            "y": 157.5
           },
           "locked": true
         }
@@ -210,7 +210,7 @@
           "sheet_id": "sheet_main",
           "position": {
             "x": 340,
-            "y": 153
+            "y": 152.5
           },
           "locked": true
         }

@@ -1,6 +1,6 @@
 import {contactPoints,conductors,distance,parallelGap} from './conductors.js';
 import {PARALLEL_WIRE_SPACING} from './connections.js';
-import {stampBounds,WIRING_TOP_LEFT,placedBodyBounds,printedTextBounds,pinLead,round,same,segmentHitsBounds,simplify,type Bounds} from './geometry.js';
+import {stampBounds,WIRING_GRID,WIRING_TOP_LEFT,placedBodyBounds,printedTextBounds,pinLead,round,same,segmentHitsBounds,simplify,type Bounds} from './geometry.js';
 import {labelFootprints,LABEL_LEAD} from './label-geometry.js';
 import type {PlacedSection,Point,RenderedLabel,WireRoute} from './types.js';
 
@@ -48,7 +48,7 @@ export function wireShortcuts(input:WireRoute[],sections:PlacedSection[],labels:
   const page=get(wire.sheet_id),peers=bySheet.get(wire.sheet_id)!;
   const others=conductors(peers.filter(other=>other!==wire));
   const original=wire.points;
-  const approach=(point:Point)=>page.labels.some(label=>label.net_id===wire.net_id&&same(label.point,point))?LABEL_LEAD:.75;
+  const approach=(point:Point)=>page.labels.some(label=>label.net_id===wire.net_id&&same(label.point,point))?LABEL_LEAD:WIRING_GRID;
   const first=cap(original,approach(original[0]));
   const last=cap(original.slice().reverse(),approach(original.at(-1)!));
   // Keep the approach axis at both ends while allowing straightening up to

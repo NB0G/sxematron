@@ -110,3 +110,14 @@ test('changing a three-sheet transition source preserves the same star members',
  assert.equal(schematic.sheet_links?.find(link=>link.to_net===nets[0].id)?.id,'original_ab');
  assert.deepEqual(validateSchematic(schematic,[definition]),[]);
 });
+
+test('connecting or deleting a terminal removes its explicit NC mark',()=>{
+ const {schematic,snapshot,newId}=fixture([['a',point(20,40)],['b',point(70,40)],['c',point(100,50)]]);
+ schematic.no_connect=[pin('a'),pin('b'),pin('c')];
+ const left={point:point(20,40),pin:pin('a')},right={point:point(70,40),pin:pin('b')};
+ connectWire(schematic,snapshot(),'sheet_1',left,right,[left.point,right.point],newId);
+ assert.deepEqual(schematic.no_connect,[pin('c')]);
+ removeComponents(schematic,new Set(['c']));
+ assert.deepEqual(schematic.no_connect,[]);
+ assert.deepEqual(validateSchematic(schematic,[definition]),[]);
+});

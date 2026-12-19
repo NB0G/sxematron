@@ -224,8 +224,9 @@
             {
               "number": "8",
               "x": 12.5,
-              "y": 21,
-              "side": "bottom"
+              "y": 20,
+              "side": "bottom",
+              "length": 4
             }
           ]
         }

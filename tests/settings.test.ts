@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {SheetRoutingCache} from '../apps/server/src/sheet-routing-cache.js';
 import {emptySchematic} from '../packages/core/src/layout.js';
 import {isRotationLocked,validateComponent,validateSchematic} from '../packages/core/src/validation.js';
-import {routingSettings,type ComponentDefinition,type PlacedSection,type Schematic} from '../packages/core/src/types.js';
+import {effectiveFreedom,routingSettings,type ComponentDefinition,type PlacedSection,type Schematic} from '../packages/core/src/types.js';
 
 const lib:ComponentDefinition[]=JSON.parse(readFileSync(new URL('../examples/library.json',import.meta.url),'utf8'));
 const resistor=lib.find(c=>c.component_code==='GEN_R')!;
@@ -15,12 +15,15 @@ function withComponent(){
 }
 test('project routing controls have defaults and reject unsafe ranges without mutating the input',()=>{
  const s=withComponent();
- assert.deepEqual(routingSettings(s.layout),{iterations:3,bodyClearance:1.25,wireDensity:50});
+ assert.deepEqual(routingSettings(s.layout),{iterations:5,bodyClearance:1.25,wireDensity:50,freedom:25});
  assert.equal(s.layout.settings,undefined);
- for(const settings of [{iterations:1,bodyClearance:.5,wireDensity:0},{iterations:8,bodyClearance:5,wireDensity:100}]){
+ assert.equal(effectiveFreedom(s),100);
+ s.components[0].sections.BODY.position={x:100,y:100};
+ assert.equal(effectiveFreedom(s),25);
+ for(const settings of [{iterations:1,bodyClearance:.5,wireDensity:0,freedom:0},{iterations:8,bodyClearance:5,wireDensity:100,freedom:100}]){
   s.layout.settings=settings;assert.deepEqual(validateSchematic(s,lib),[]);assert.deepEqual(routingSettings(s.layout),settings);
  }
- for(const settings of [{iterations:9},{iterations:0},{iterations:1.5},{wireDensity:101},{bodyClearance:.49}]){
+ for(const settings of [{iterations:9},{iterations:0},{iterations:1.5},{wireDensity:101},{bodyClearance:.49},{freedom:101},{freedom:-1}]){
   s.layout.settings=settings;assert.equal(validateSchematic(s,lib)[0].code,'SCHEMA');
  }
 });
@@ -53,11 +56,12 @@ test('routing cache includes effective clearance, wiring preference and pass lim
   s.layout.settings=settings;cache.memo(s,[a])('sheet_1',()=>{misses++;return{routes:[],issues:[],labels:[]};});return misses;
  };
  assert.equal(route(),1);
- assert.equal(route({wireDensity:50,iterations:3}),1);
+ assert.equal(route({wireDensity:50,iterations:5}),1);
  assert.equal(route({wireDensity:50,iterations:8}),2);
  assert.equal(route({bodyClearance:3}),3);
  assert.equal(route({bodyClearance:3,wireDensity:90}),4);
  assert.equal(route({bodyClearance:3,wireDensity:90,iterations:1}),5);
+ assert.equal(route({bodyClearance:3,wireDensity:90,iterations:1,freedom:75}),6);
 });
 test('manual point-to-point label anchors must refer to an existing peer sheet',()=>{
  const s=withComponent();s.nets=[{id:'n',render:'auto',pins:[{instance_id:'component',number:'1'}]}];

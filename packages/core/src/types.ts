@@ -18,7 +18,7 @@ export type SheetLink={id:string;from_net:string;to_net:string};
 export type LabelPosition={peerSheet?:string;pairId?:string;net_id:string;instance_id:string;number:string;position:Point;locked?:boolean};
 export type RepeatTemplate={id:string;components:Instance[];nets:Net[];ports:Record<string,Terminal[]>};
 export type RepeatInstance={id:string;template_id:string;count:number;tag?:string;sheet_id?:string;connections?:Record<string,string>};
-export type Schematic={format_version:'1.0';document:{title:string;designation:string;author?:string;checked?:string;approved?:string;organization?:string;date?:string};sheets:Sheet[];groups:Group[];components:Instance[];nets:Net[];sheet_links?:SheetLink[];templates?:RepeatTemplate[];repeat_instances?:RepeatInstance[];layout:{mode:'mixed';unit:'mm';settings?:RoutingSettings;routes:WireRoute[];labels?:LabelPosition[]}};
+export type Schematic={format_version:'1.0';document:{title:string;designation:string;author?:string;checked?:string;approved?:string;organization?:string;date?:string};sheets:Sheet[];groups:Group[];components:Instance[];nets:Net[];sheet_links?:SheetLink[];no_connect?:Terminal[];templates?:RepeatTemplate[];repeat_instances?:RepeatInstance[];layout:{mode:'mixed';unit:'mm';settings?:RoutingSettings;routes:WireRoute[];labels?:LabelPosition[]}};
 export type Issue={severity:'error'|'warning';code:string;message:string;path?:string;sheet_id?:string;net_id?:string;point?:Point;pins?:Terminal[];obstacle?:string;obstacles?:string[];bounds?:{x:number;y:number;right:number;bottom:number};reason?:string};
 export type RoutingTrial={
  phase:'sheet'|'placement';
@@ -29,24 +29,34 @@ export type RoutingTrial={
 };
 export type RoutingTrace=(trial:RoutingTrial)=>void;
 export type PlacedSection={key:string;instance:Instance;section:Section;placement:Placement;sheet_id:string;position:Point;rotation:number;mirror:boolean;width:number;height:number;label_padding?:Partial<Record<'left'|'right'|'top'|'bottom',number>>};
-export type Resolved={quality?:import('./quality.js').SchematicQuality;schematic:Schematic;sections:PlacedSection[];routes:WireRoute[];issues:Issue[];labels:RenderedLabel[]};
+export type Resolved={quality?:import('./quality.js').SchematicQuality;diagnostics?:Issue[];schematic:Schematic;sections:PlacedSection[];routes:WireRoute[];issues:Issue[];labels:RenderedLabel[]};
 export type RenderedLabel={net_id:string;sheet_id:string;point:Point;text:string;role?:Net['role'];pin?:Terminal;continuation?:boolean;unpaired?:boolean;peerSheet?:string;pairId?:string;bridge?:{point:Point;text:string;routeId:string};approach?:'left'|'right'|'down'|'up';alignLeft?:boolean;textShift?:number};
 export type Library=ComponentDefinition[];
 export const groupTag=(a:Pick<PlacedSection,'placement'|'instance'>)=>a.placement.tag??a.instance.tag;
 
 
-export type RoutingSettings={iterations?:number;bodyClearance?:number;wireDensity?:number};
+export type RoutingSettings={iterations?:number;bodyClearance?:number;wireDensity?:number;freedom?:number};
 export const routingLimits={
- iterations:{min:1,max:8,default:3},
+ iterations:{min:1,max:8,default:5},
  bodyClearance:{min:0.5,max:5,default:1.25},
- wireDensity:{min:0,max:100,default:50}
+ wireDensity:{min:0,max:100,default:50},
+ freedom:{min:0,max:100,default:25}
 } as const;
+
+/** Projects that have no initial positions may be freely arranged. */
+export function effectiveFreedom(schematic:Schematic):number{
+ if(schematic.layout.settings?.freedom!==undefined)return schematic.layout.settings.freedom;
+ const placed=schematic.components.some(component=>Object.values(component.sections).some(section=>section.position))||
+   schematic.groups.some(group=>group.position);
+ return placed?routingLimits.freedom.default:routingLimits.freedom.max;
+}
 
 /** Called after schema validation. An omitted option and its explicit default are identical. */
 export function routingSettings(layout:Schematic['layout']):Required<RoutingSettings>{
  return {
   iterations:layout.settings?.iterations??routingLimits.iterations.default,
   bodyClearance:layout.settings?.bodyClearance??routingLimits.bodyClearance.default,
-  wireDensity:layout.settings?.wireDensity??routingLimits.wireDensity.default
+  wireDensity:layout.settings?.wireDensity??routingLimits.wireDensity.default,
+  freedom:layout.settings?.freedom??routingLimits.freedom.default
  };
 }

@@ -1,7 +1,8 @@
+import {drawingDiagnostics} from './schematic-diagnostics.js';
 import {labelFootprints} from './label-geometry.js';
 import {conductors,physicalPinKey} from './conductors.js';
 import {auditConnections} from './connections.js';
-import {PAGE,stampBounds,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,segmentHitsBounds,same,type Bounds} from './geometry.js';
+import {PAGE,stampBounds,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,snapSectionPosition,segmentHitsBounds,same,type Bounds} from './geometry.js';
 import {localEdges} from './auto-placement.js';
 import {measureQuality,betterQuality} from './quality.js';
 import {mergeRoutedSheets,routeSheetBatch,type RoutedSheets} from './routing.js';
@@ -18,7 +19,7 @@ type Link={pin:Pin;other:End;difficulty:number};
 /** Each trial targets an actual bottleneck. Align a terminal to a connected
  * neighbour's exit, shorten its span, or turn a crowded symbol towards clear
  * space. Estimate incident edges together before spending a routing pass. */
-export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<string>,hints:ReadonlyMap<string,Point>=new Map()){
+export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<string>,hints:ReadonlyMap<string,Point>=new Map(),freedom=100){
  const terminals=new Map(r.sections.flatMap((a,index)=>a.section.pins.map(pin=>[key(a.instance.id,pin.number),{index,pin}] as const)));
  const links=new Map<number,Link[]>(),priority=new Map<number,number>();
  const ink=new Map<string,number>();
@@ -66,7 +67,8 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  const environment=new Map([...localSections].map(([sheet,indices])=>[sheet,JSON.stringify(indices.map(i=>[r.sections[i].key,r.sections[i].position,r.sections[i].rotation]))]));
  function withinHint({index,position}:Pose){
   const hint=hints.get(r.sections[index].key);
-  return !hint||dist(hint,position)<=7.5;
+  const travel=freedom===0?0:freedom<50?7.5:freedom<75?25:freedom<100?55:Infinity;
+  return !hint||dist(hint,position)<=travel;
  }
  function signatureFor(sheet:string,poses:Pose[]){
   return JSON.stringify([sheet,environment.get(sheet),poses.toSorted((a,b)=>a.index-b.index)]);
@@ -133,15 +135,15 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
   for(const rotation of turnable.has(a.key)?[a.rotation,...[0,90,180,270].filter(v=>v!==a.rotation)]:[a.rotation]){
    const zero={...a,rotation,position:{x:0,y:0}},b=placedBounds({...zero,label_padding:undefined},2.5);
    function offer(x:number,y:number,kind:Move['kind']='connection'){
-    const position={x:round(x),y:round(y)},pose={index,position,rotation},signature=signatureFor(a.sheet_id,[pose]);
+    const position=snapSectionPosition(zero,{x,y}),pose={index,position,rotation},signature=signatureFor(a.sheet_id,[pose]);
     if(!withinHint(pose)||seen.has(signature)||unique.has(signature)||rotation===a.rotation&&dist(position,a.position)<.01)return;
-    const box:Bounds={x:b.x+x,y:b.y+y,right:b.right+x,bottom:b.bottom+y};
+    const box:Bounds={x:b.x+position.x,y:b.y+position.y,right:b.right+position.x,bottom:b.bottom+position.y};
     if(!insideSheet(box,a.sheet_id))return;
     const blocked=(localSections.get(a.sheet_id)??[]).filter(j=>j!==index&&intersects(box,boxes[j]));
     if(blocked.length){
      const j=blocked[0],peer=r.sections[j];
-     if(rotation===a.rotation&&blocked.length===1&&movable.has(peer.key)&&dist(peer.position,a.position)<=65){
-      compound([{...pose,position:peer.position},{index:j,position:a.position,rotation:peer.rotation}],'swap',urgency);
+     if(freedom>=75&&rotation===a.rotation&&blocked.length===1&&movable.has(peer.key)&&dist(peer.position,a.position)<=65){
+      compound([{...pose,position:snapSectionPosition(zero,peer.position)},{index:j,position:snapSectionPosition(peer,a.position),rotation:peer.rotation}],'swap',urgency);
      }
      return;
     }
@@ -174,7 +176,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  }
  // Try shifting a small connected block while preserving its internal
  // distances. Offsets come from the same occupied sheet as single moves.
- const ranked=[...priority].sort((a,b)=>b[1]-a[1]).slice(0,8);
+ const ranked=(freedom>=75?[...priority]:[]).sort((a,b)=>b[1]-a[1]).slice(0,8);
  for(const [index,urgency] of ranked){
   const a=r.sections[index];
   const adjacent=(localEdgesBySheet.get(a.sheet_id)??[]).flatMap(e=>e.from===a?[e.to]:e.to===a?[e.from]:[]);
@@ -182,7 +184,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
    .sort((p,q)=>dist(p.position,a.position)-dist(q.position,a.position)).slice(0,2);
   if(!peers.length)continue;
   for(const [dx,dy] of [[-8,0],[8,0],[0,-8],[0,8],[0,-16],[0,16],[-16,0],[16,0]]){
-   compound([a,...peers].map(p=>({index:indices.get(p)!,position:{x:round(p.position.x+dx),y:round(p.position.y+dy)},rotation:p.rotation})),'block',urgency);
+   compound([a,...peers].map(p=>({index:indices.get(p)!,position:snapSectionPosition(p,{x:p.position.x+dx,y:p.position.y+dy}),rotation:p.rotation})),'block',urgency);
   }
  }
  choices.sort((a,b)=>b.gain-a.gain);
@@ -275,15 +277,16 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
  issues.push(...checkWireGeometry(result));
  issues.push(...audit.issues);
  result.labels=result.labels.map(label=>label.continuation&&(!label.pairId||!audit.verifiedPorts.has(label.pairId))?{...label,unpaired:true}:label);
+ result.diagnostics=drawingDiagnostics(result);
  result.quality=measureQuality(result,audit);
  return result;
 }
 
-export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace,hints?:ReadonlyMap<string,Point>):Resolved{
+export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace,hints?:ReadonlyMap<string,Point>,freedom=100):Resolved{
  let best=initial,tiles=baseline;
  const seen=new Set<string>(),limit=routingSettings(initial.schematic.layout).iterations;
  for(let step=1;step<limit&&movable.size;step++){
-  const moves=placementProposals(best,movable,turnable,seen,hints);
+  const moves=placementProposals(best,movable,turnable,seen,hints,freedom);
   if(!moves.length)break;
   let winner=best,winningRoutes=tiles;
   for(const move of moves){

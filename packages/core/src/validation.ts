@@ -113,6 +113,14 @@ export function validateSchematic(value:unknown,library:Library):Issue[]{
    issues.push(err('MISSING_SHEET_LINK',`Цепь ${net.id}: разделите выводы по локальным цепям и задайте переходы sheet_links`,'nets'));
   }
  }
+ const noConnect=new Set<string>();
+ for(const pin of s.no_connect??[]){
+  const key=pin.instance_id+'\0'+pin.number;
+  if(!pinSection.has(key))issues.push(err('NC_PIN',`NC: нет вывода ${pin.instance_id}.${pin.number}`,'no_connect'));
+  if(used.has(key))issues.push(err('NC_CONFLICT',`NC: вывод ${pin.instance_id}.${pin.number} уже назначен цепи ${used.get(key)}`,'no_connect'));
+  if(noConnect.has(key))issues.push(err('DUPLICATE',`NC: повтор вывода ${pin.instance_id}.${pin.number}`,'no_connect'));
+  noConnect.add(key);
+ }
  const linkIds=new Set<string>(),linkedPairs=new Set<string>(),linkOptions=new Map<string,string[]>();
  function recordOption(net:string,peer:string,link:string){
   const key=JSON.stringify([net,peer]);

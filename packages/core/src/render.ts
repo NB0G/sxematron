@@ -1,7 +1,7 @@
 import {NET_LABEL_HEIGHT} from './label-geometry.js';
 import {JUNCTION_RADIUS,junctionPins,junctionPoints,physicalPinKey} from './conductors.js';
 import type {Resolved,PlacedSection,ComponentDefinition} from './types.js';
-import {SYMBOL_SCALE,round,sectionBounds,hasTurnedCaption,sectionCaption,pinCaption,printedGraphics,symbolScale,type PrintedPrimitive} from './geometry.js';
+import {SYMBOL_SCALE,round,pinPosition,sectionBounds,hasTurnedCaption,sectionCaption,pinCaption,printedGraphics,symbolScale,type PrintedPrimitive} from './geometry.js';
 import {DRAWING_FONT_FAMILY,bundledDrawingFont,outlineSvgText,embedDrawingFont} from './font.js';
 import {FONT_BASE64} from './font-data.js';
 import {strToU8,zipSync} from 'fflate';
@@ -43,7 +43,14 @@ export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:bo
  const pinNets=new Map(res.schematic.nets.flatMap(net=>net.pins.map(pin=>[physicalPinKey(pin.instance_id,pin.number),net.id] as const)));
  const leads=junctionPins(sections,(instance,pin)=>pinNets.get(physicalPinKey(instance,pin)));
  s+=junctionPoints(rs,leads).map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${JUNCTION_RADIUS}" fill="#111" stroke="none"/>`).join('')+'</g>';
- for(const a of sections)s+=renderSection(a,inter);
+ const nc=new Set((res.schematic.no_connect??[]).map(pin=>physicalPinKey(pin.instance_id,pin.number)));
+ for(const a of sections){
+  s+=renderSection(a,inter);
+  for(const pin of a.section.pins)if(nc.has(physicalPinKey(a.instance.id,pin.number))){
+   const {x,y}=pinPosition(a,pin);
+   s+=`<path pointer-events="none" stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(x-.7)} ${n(y-.7)} l 1.4 1.4 m 0 -1.4 l -1.4 1.4"><title>NC</title></path>`;
+  }
+ }
  if(inter)s+='<g class="schematic-wiring">';
  for(const [index,label] of res.labels.filter(a=>a.sheet_id===sheetId&&!a.unpaired).entries()){
   if(inter)s+=`<g data-editor-label="${index}" ${label.peerSheet?`data-peer-sheet="${attr(label.peerSheet)}" data-sheet-link="${attr(label.pairId)}"`:''} style="cursor:move;pointer-events:bounding-box">`;
@@ -54,11 +61,11 @@ export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:bo
    s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(start.x+2)} ${n(start.y-1.25)} L ${n(start.x)} ${n(start.y)} L ${n(start.x+2)} ${n(start.y+1.25)}"/>`;
    s+=text(start.x+1,start.y-1.5,label.bridge.text,NET_LABEL_HEIGHT);
   }else if(label.role==='ground'){
-   s+=`<path ${extra} d="M ${n(x)} ${n(y)} v 1.25 M ${n(x-3.5)} ${n(y+1.25)} h 7 M ${n(x-2.5)} ${n(y+2.5)} h 5 M ${n(x-1.5)} ${n(y+3.75)} h 3"/>`;
+   s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(x)} ${n(y)} v 1.25 M ${n(x-3.5)} ${n(y+1.25)} h 7"/>`;
   }else{
    const [dx,dy]=label.approach==='up'?[0,-1]:label.approach==='down'?[0,1]:label.approach==='left'?[-1,0]:[1,0];
    const bx=x-dx*2,by=y-dy*2;
-   s+=`<path ${extra} d="M ${n(bx+dy*1.25)} ${n(by-dx*1.25)} L ${n(x)} ${n(y)} L ${n(bx-dy*1.25)} ${n(by+dx*1.25)}"/>`;
+   s+=`<path ${extra} stroke-width="${SHEET_WIRE_STROKE}" d="M ${n(bx+dy*1.25)} ${n(by-dx*1.25)} L ${n(x)} ${n(y)} L ${n(bx-dy*1.25)} ${n(by+dx*1.25)}"/>`;
   }
   const left=label.alignLeft??false;
   if(label.text)s+=text(x+(left?-1:1),y-1.5+(label.textShift??0),label.text,NET_LABEL_HEIGHT,left?'end':'start',extra);

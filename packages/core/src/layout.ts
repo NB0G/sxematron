@@ -1,7 +1,7 @@
-import {groupTag} from './types.js';
+import {effectiveFreedom,groupTag,routingLimits} from './types.js';
 import type {ComponentDefinition,Instance,Library,PlacedSection,Resolved,Schematic,Issue,Placement,Point,RoutingTrace} from './types.js';
 import {expandRepeats,isRotationLocked,validateSchematic} from './validation.js';
-import {PAGE,stampBounds,WIRING_TOP_LEFT,placedBounds,sectionBounds,sheetSection,intersects,round,pinPosition,pinDirection,printedSectionParts,segmentHitsBounds,type Bounds} from './geometry.js';
+import {PAGE,stampBounds,WIRING_TOP_LEFT,placedBounds,sectionBounds,sheetSection,intersects,round,pinPosition,pinDirection,snapSectionPosition,printedSectionParts,segmentHitsBounds,type Bounds} from './geometry.js';
 import {standardBuiltInSymbol} from './gost-symbols.js';
 import {MAX_SCHEMATIC_SHEETS} from './schemas.js';
 import {chooseAutoShape,compactOrigins,pinNets,placementGroups,localEdges,type LayoutElk} from './auto-placement.js';
@@ -23,9 +23,11 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  lib=lib.map(standardBuiltInSymbol);
  const issues=validateSchematic(input,lib);if(issues.some(i=>i.severity==='error'))return{schematic:structuredClone(input),sections:[],routes:[],labels:[],issues};
  const expanded=expandRepeats(input),s=expanded.schematic;issues.push(...expanded.issues);assignDesignators(s,lib);
+ const freedom=options.reset?routingLimits.freedom.max:effectiveFreedom(s);
+ if(s.layout.settings?.freedom===undefined&&freedom!==routingLimits.freedom.default)s.layout.settings={...s.layout.settings,freedom};
  if(options.reset){for(const c of s.components)for(const p of Object.values(c.sections)){delete p.position;delete p.locked;if(p.autoRotation){delete p.rotation;delete p.autoRotation;}}s.layout.routes=[];s.layout.labels=[];}
  const reflowAnchors=new Set<Placement>();
- if(options.reflow&&!options.reset){
+ if(options.reflow&&!options.reset&&freedom>=100){
   const lockedNets=new Set(s.layout.routes.filter(r=>r.locked).map(r=>r.net_id));
   const anchored=new Set([...s.nets.filter(n=>lockedNets.has(n.id)).flatMap(n=>n.pins.map(p=>p.instance_id)),...(s.layout.labels??[]).map(l=>l.instance_id)]);
   const fixedGroups=new Set(s.groups.filter(g=>g.locked&&g.position).map(g=>g.tag));
@@ -68,10 +70,11 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  const handNets=new Set(s.layout.routes.filter(r=>r.locked).map(r=>r.net_id));
  const anchoredIds=new Set([...s.nets.filter(n=>handNets.has(n.id)).flatMap(n=>n.pins.map(p=>p.instance_id)),...(s.layout.labels??[]).map(l=>l.instance_id)]);
  const fixedTags=new Set(s.groups.filter(g=>g.locked).map(g=>g.tag));
- const movable=new Set(sections.filter(a=>!(reopen&&a.placement.position)&&!a.placement.locked&&!anchoredIds.has(a.instance.id)&&!fixedTags.has(groupTag(a)??'')).map(a=>a.key));
+ const movable=new Set(sections.filter(a=>!((reopen||freedom===0)&&a.placement.position)&&!a.placement.locked&&!anchoredIds.has(a.instance.id)&&!fixedTags.has(groupTag(a)??'')).map(a=>a.key));
+ for(const a of sections)if(movable.has(a.key)&&a.placement.position)a.position=snapSectionPosition(a,a.position);
  const hints=new Map(sections.filter(a=>movable.has(a.key)&&a.placement.position).map(a=>[a.key,a.position]));
- const turnable=new Set(sections.filter(a=>a.placement.rotation===undefined&&!isRotationLocked(lib.find(d=>d.component_code===a.instance.component_code)!,a.section)).map(a=>a.key));
- const assigned=sections.filter(a=>(reopen||a.placement.locked||reflowAnchors.has(a.placement)||anchoredIds.has(a.instance.id)||fixedTags.has(groupTag(a)??''))&&a.placement.position);for(const a of assigned)if(!a.sheet_id)a.sheet_id=s.sheets[0].id;
+ const turnable=new Set(sections.filter(a=>(!a.placement.position||freedom>=50)&&(a.placement.rotation===undefined||a.placement.autoRotation)&&!isRotationLocked(lib.find(d=>d.component_code===a.instance.component_code)!,a.section)).map(a=>a.key));
+ const assigned=sections.filter(a=>(reopen||freedom===0||a.placement.locked||reflowAnchors.has(a.placement)||anchoredIds.has(a.instance.id)||fixedTags.has(groupTag(a)??''))&&a.placement.position);for(const a of assigned)if(!a.sheet_id)a.sheet_id=s.sheets[0].id;
  const unplaced=sections.filter(a=>!assigned.includes(a));
  const groupsByTag=new Map<string,Schematic['groups'][number]>();
  for(const group of s.groups)if(!groupsByTag.has(group.tag))groupsByTag.set(group.tag,group);
@@ -212,7 +215,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
      for(const y of nearest(ys,a.position.y))for(const x of nearest(xs,a.position.x))points.push({x,y});
     }
     for(const pos of [...points,...fine.map(({x,y})=>({x:x-b.x,y:y-b.y}))]){
-     const p={x:round(pos.x),y:round(pos.y)};
+     const p=snapSectionPosition(a,pos);
      if(!free(a,sheet,p,reserve))continue;
      a.position=p;a.sheet_id=sheet;
      const box=sectionBounds(a.section,rotation,a.mirror,{...a.instance,label_padding:a.label_padding});
@@ -226,12 +229,12 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  /** Reversible packing from the existing anchors. The small trial frees
   * the immediate electrical neighbourhood before considering the entire page. */
  function repackSheet(unplaced:PlacedSection,sheet:string){
-  const movableHere=assigned.filter(a=>a.sheet_id===sheet&&movable.has(a.key));
+  const movableHere=assigned.filter(a=>a.sheet_id===sheet&&movable.has(a.key)&&(!hints.has(a.key)||freedom>=75));
   const connected=new Set(localEdges([unplaced,...movableHere],s.nets).flatMap(e=>e.from===unplaced?[e.to]:e.to===unplaced?[e.from]:[]));
   const neighborhood=movableHere.slice().sort((a,b)=>Number(connected.has(b))-Number(connected.has(a))||
    Math.abs(a.position.x-unplaced.position.x)+Math.abs(a.position.y-unplaced.position.y)-
    Math.abs(b.position.x-unplaced.position.x)-Math.abs(b.position.y-unplaced.position.y)||a.key.localeCompare(b.key)).slice(0,5);
-  const trials=[neighborhood,movableHere];
+  const trials=freedom>=75?[neighborhood,movableHere]:[neighborhood];
   for(const subset of trials){
    const trial=[unplaced,...subset],original=assigned.slice();
    const poses=trial.map(a=>({position:a.position,rotation:a.rotation,sheet_id:a.sheet_id,label_padding:a.label_padding,width:a.width,height:a.height}));
@@ -338,7 +341,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
   const obstacles=links.some(l=>l.sheet===sheet)?assigned.filter(a=>a.sheet_id===sheet).map(a=>({key:a.key,box:boundsAt(a,a.position)})):[];
   let scanned=0;
   for(const origin of origins){
-   const poses=offsets.map(offset=>({x:round(origin.x+offset.x),y:round(origin.y+offset.y)}));
+   const poses=offsets.map((offset,i)=>snapSectionPosition(list[i],{x:origin.x+offset.x,y:origin.y+offset.y}));
    if(list.every((a,i)=>free(a,sheet,poses[i]))){
     const score=links.reduce((n,l)=>{
      if(l.sheet!==sheet)return n+PAGE.width;
@@ -357,7 +360,7 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  if(winner){const {sheet,poses}=winner;list.forEach((a,i)=>{a.position=poses[i];a.sheet_id=sheet;assigned.push(a);});fitted=true;}
 
  if(fitted)continue;
- if(group?.locked&&group.position){const sheet=target||s.sheets[0].id;for(const [i,a] of list.entries()){a.position={x:round(group.position.x+offsets[i].x),y:round(group.position.y+offsets[i].y)};a.sheet_id=sheet;a.placement.locked=true;assigned.push(a);}issues.push({severity:'warning',code:'GROUP_ANCHOR_CONFLICT',message:`Группа ${group.id}: жёсткая позиция сохранена, но группа пересекает препятствия или границы листа`});continue;}
+ if(group?.locked&&group.position){const sheet=target||s.sheets[0].id;for(const [i,a] of list.entries()){a.position=snapSectionPosition(a,{x:group.position.x+offsets[i].x,y:group.position.y+offsets[i].y});a.sheet_id=sheet;a.placement.locked=true;assigned.push(a);}issues.push({severity:'warning',code:'GROUP_ANCHOR_CONFLICT',message:`Группа ${group.id}: жёсткая позиция сохранена, но группа пересекает препятствия или границы листа`});continue;}
  const remaining=new Set(list);
  const edgesToPlace=localEdges([...list,...assigned.filter(a=>!target||a.sheet_id===target)],s.nets);
  while(remaining.size){
@@ -396,5 +399,5 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  for(const a of placed){const group=groupOf(a);const p=a.placement;p.sheet_id=a.sheet_id;if(a.rotation!==(p.rotation??0)){p.rotation=a.rotation;p.autoRotation=true;}if(p.relative&&group?.position)p.position={x:round(a.position.x-group.position.x),y:round(a.position.y-group.position.y)};else{p.position={...a.position};delete p.relative;}}
  splitPlacedNets(s,placed);
  const routed=await (route?route(s,placed):routeSchematic(s,placed,trace));
- return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable,trace,hints);
+ return refineDrawing(finishDrawing(s,placed,issues,routed),routed,issues,movable,turnable,trace,hints,freedom);
 }

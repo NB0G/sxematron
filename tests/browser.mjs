@@ -22,7 +22,7 @@ try{
  async function capture(name){await page.screenshot({path:path.join(output,name+'.png'),fullPage:true});}
  async function downloadJson(){const waiting=page.waitForEvent('download');await page.getByRole('button',{name:/^↓ JSON/}).click();const dl=await waiting;return JSON.parse(await fs.readFile(await dl.path(),'utf8'));}
  async function openExample(name){await page.locator('input[type=file]').first().setInputFiles(path.join(root,'examples',name));await page.locator('[data-section-key="amp/A"]').waitFor();}
- await check('production server + CSP + library + JSON import',async()=>{await page.goto(base);await page.getByText('19 УГО',{exact:true}).waitFor();await openExample('demo.json');assert.equal(await page.locator('[data-section-key]').count(),4);assert.equal(await page.getByText('0 ошибок · 0 предупреждений',{exact:false}).count(),1);await capture('browser-schematic');});
+ await check('production server + CSP + library + JSON import',async()=>{const library=page.waitForResponse(r=>r.url()===base+'/api/components');await page.goto(base);assert.ok((await (await library).json()).length);await openExample('demo.json');assert.equal(await page.locator('[data-section-key]').count(),4);assert.equal(await page.getByText('0 ошибок · 0 предупреждений',{exact:false}).count(),1);await capture('browser-schematic');});
  await check('multisheet navigation and portable outlined SVG ZIP download',async()=>{await page.getByRole('button',{name:/Лист 2/}).click();await page.locator('[data-section-key="amp/POWER"]').waitFor();assert.equal(await page.locator('[data-section-key]').count(),1);await capture('browser-sheet-2');const waiting=page.waitForEvent('download');await page.getByRole('button',{name:'↓ ZIP листов'}).click();const file=await waiting;const zip=unzipSync(await fs.readFile(await file.path()));assert.equal(Object.keys(zip).length,2);assert.match(strFromU8(zip['sheet_02.svg']),/width="420mm"/);assert.doesNotMatch(strFromU8(zip['sheet_02.svg']),/<text\b/);});
  await check('section follows the mouse; wiring appears only after server response; undo restores position',async()=>{
   await page.getByRole('button',{name:/Лист 1/}).click();
@@ -212,7 +212,28 @@ try{
  await check('library component can be added manually to an existing scheme',async()=>{await page.getByRole('button',{name:'+ Компонент',exact:true}).click();await page.getByLabel('Библиотечное определение').click();await page.getByRole('option',{name:/Резистор/}).click();await page.getByLabel('Номинал / значение',{exact:true}).fill('47 кОм');await page.getByRole('button',{name:'Добавить',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});const sheet=await page.locator('.sheet-wrap').boundingBox();await page.mouse.move(sheet.x+290/420*sheet.width,sheet.y+200/297*sheet.height);await page.locator('[data-placement-preview]').waitFor();await page.keyboard.press('Space');await page.mouse.click(sheet.x+290/420*sheet.width,sheet.y+200/297*sheet.height);await page.waitForFunction(()=>document.querySelector('.statusbar')?.textContent.includes('4 компонентов'));const json=await downloadJson();assert.equal(json.components.length,4);assert.equal(json.components.find(c=>c.value==='47 кОм')?.sections.BODY.rotation,90);});
  await check('manual electrical net editor uses physical pin numbers',async()=>{await page.waitForFunction(()=>!document.querySelector('.statusbar')?.textContent.includes('Перестраиваем'));await page.getByRole('button',{name:'Создать через таблицу',exact:true}).click();await page.getByLabel('Имя цепи / метки').fill('MANUAL');await page.getByLabel('Отображение',{exact:true}).click();await page.getByRole('option',{name:'Именованные метки'}).click();const dialog=page.getByRole('dialog');await dialog.locator('input[type=checkbox]:not(:disabled)').first().check();await page.getByRole('button',{name:'Применить',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.statusbar')?.textContent.includes('9 цепей'));const json=await downloadJson();assert.ok(json.nets.some(n=>n.name==='MANUAL'&&n.pins.length===1));});
  await check('constructor JSON import + graphical circle + library persistence',async()=>{await page.getByRole('button',{name:/Конструктор$/}).click();const def=JSON.parse(await fs.readFile(path.join(root,'examples/component_resistor.json'),'utf8'));def.component_code='BROWSER_TEST';def.name='Браузерный тестовый компонент';await page.locator('input[type=file]').last().setInputFiles({name:'browser-component.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(def))});await page.waitForFunction(()=>Array.from(document.querySelectorAll('input')).some(input=>input.value==='BROWSER_TEST'));await page.getByRole('checkbox',{name:'Запретить поворот всех секций на схеме'}).check();await page.getByRole('button',{name:'Окружность',exact:true}).click();const canvas=page.locator('svg').filter({has:page.locator('#component-grid')});await canvas.scrollIntoViewIfNeeded();const [from,to]=await canvas.evaluate(el=>[new DOMPoint(40,25),new DOMPoint(48,25)].map(p=>{const {x,y}=p.matrixTransform(el.getScreenCTM());return{x,y};}));await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:5});await page.mouse.up();const waiting=page.waitForResponse(r=>r.url()===base+'/api/components'&&r.request().method()==='POST');await page.getByRole('button',{name:/Сохранить в библиотеку/}).click();assert.equal((await waiting).status(),201);const saved=await(await page.request.get(base+'/api/components/BROWSER_TEST')).json();assert.ok(saved.variants[0].sections[0].graphics.some(p=>p.kind==='circle'));assert.deepEqual(saved.physical_pins,[{number:'1'},{number:'2'}]);assert.equal(saved.rotationLocked,true);await capture('browser-constructor');});
- await check('library search/preview and generated current catalog',async()=>{await page.getByRole('button',{name:/Библиотека$/}).click();await page.getByPlaceholder('Название, код или категория').fill('BROWSER_TEST');await page.getByText('Браузерный тестовый компонент',{exact:true}).waitFor();await capture('browser-library');await page.getByRole('button',{name:/Документы$/}).click();await page.getByRole('button',{name:'COMPONENT_CATALOG.md',exact:true}).click();await page.locator('.doc-content').filter({hasText:'BROWSER_TEST'}).waitFor();await capture('browser-documentation');});
+ await check('library, downloadable documents, schemas and favicon',async()=>{
+  await page.getByRole('button',{name:/Библиотека$/}).click();
+  await page.getByPlaceholder('Название, код или категория').fill('BROWSER_TEST');
+  await page.getByText('Браузерный тестовый компонент',{exact:true}).waitFor();
+  await capture('browser-library');
+  await page.getByRole('button',{name:/Документы$/}).click();
+  const links=page.locator('.downloads').getByRole('link');
+  assert.equal(await links.count(),7);
+  const names=['SCHEMATIC_AI.md','COMPONENT_BUILDER_AI.md','COMPONENT_CATALOG.md','schematic.schema.json','component.schema.json','dd-emg-4ch.json','dd-emg-4ch-auto.json'];
+  for(const name of names){
+   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Скачать '+name,exact:true}).click()]);
+   assert.equal(file.suggestedFilename(),name);
+   const body=await fs.readFile(await file.path(),'utf8');
+   if(name.endsWith('.json'))JSON.parse(body);
+   if(name==='COMPONENT_CATALOG.md')assert.match(body,/BROWSER_TEST/);
+  }
+  assert.equal(await page.locator('.downloads pre').count(),0);
+  assert.equal(await page.getByText('Автономно',{exact:true}).count(),0);
+  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'/favicon.svg');
+  assert.equal((await page.request.get(base+'/favicon.svg')).status(),200);
+  await capture('browser-documentation');
+ });
  await check('theme toggle and mobile viewing without page overflow',async()=>{await page.getByRole('button',{name:/Тёмная$/}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('theme')),'dark');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false);});
  await check('importing example 00 uses server SVG and reports no warnings',async()=>{
   await page.getByRole('button',{name:/Схемы$/}).click();
@@ -250,6 +271,10 @@ try{
   await page.getByLabel('Максимум проходов').click();
   await page.getByRole('option',{name:'8',exact:true}).click();
   await page.getByLabel('Зазор между проводом и корпусом, мм').fill('5');
+  const freedom=page.getByRole('slider',{name:'Свобода перестройки'});
+  assert.equal(await freedom.inputValue(),'25');
+  await freedom.focus();
+  await page.keyboard.press('End');
   await page.getByRole('slider',{name:'Плотность проводов'}).focus();
   await page.keyboard.press('Home');
   const response=page.waitForResponse(r=>r.url().endsWith('/api/schematics/build')&&r.request().method()==='POST');
@@ -259,7 +284,7 @@ try{
   assert.notDeepEqual(after.routes,before.routes);
   await page.getByRole('button',{name:'Настройки построения'}).waitFor();
   const saved=await downloadJson();
-  assert.deepEqual(saved.layout.settings,{wireDensity:0,iterations:8,bodyClearance:5});
+  assert.deepEqual(saved.layout.settings,{wireDensity:0,iterations:8,bodyClearance:5,freedom:100});
   assert.deepEqual(saved.components.map(c=>c.sections.BODY),schematic.components.map(c=>c.sections.BODY));
   const restored=await importJson(saved);
   assert.deepEqual(restored.schematic.layout.settings,saved.layout.settings);
@@ -367,6 +392,37 @@ try{
   assert.ok(saved.sheet_links.every(link=>link.from_net===saved.nets.find(net=>net.name==='TWO').id));
   await page.getByRole('button',{name:'Удалить переход',exact:true}).first().click();await ready();
   assert.equal((await downloadJson()).sheet_links.length,1);
+ });
+ await check('drawing diagnostics focus the active sheet and NC survives only while disconnected',async()=>{
+  const ready=()=>page.waitForFunction(()=>!document.querySelector('.statusbar')?.textContent.includes('Перестраиваем'));
+  const document={format_version:'1.0',document:{title:'Диагностика выводов',designation:'DIAGNOSTICS'},sheets:[{id:'one'},{id:'two'}],groups:[],
+   components:[['net_pin',75,75,'one'],['free',90.4,90,'two'],['ground',125,150,'two']].map(([id,x,y,sheet_id])=>({
+    id,component_code:'GEN_R',variant_code:'01',sections:{BODY:{sheet_id,position:{x,y},locked:true}}
+   })),nets:[{id:'single',name:'SINGLE',render:'label',sheet_id:'one',pins:[{instance_id:'net_pin',number:'1'}]}],
+   layout:{mode:'mixed',unit:'mm',routes:[]}};
+  await page.locator('input[type=file]').first().setInputFiles({name:'diagnostics.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(document))});
+  await page.locator('[data-section-key="net_pin/BODY"]').waitFor();await ready();
+  await page.getByRole('button',{name:/^Диагностика \(/}).click();
+  const warnings=page.getByLabel('Диагностика чертежа');
+  await warnings.getByRole('button',{name:/^SINGLE_TERMINAL_NET/}).click();
+  await page.locator('[data-diagnostic-marker="SINGLE_TERMINAL_NET"]').waitFor();
+  await warnings.getByRole('button',{name:/^OFF_GRID_PIN.*Лист 2/}).first().click();
+  await page.locator('.sheet-choice.active').filter({hasText:'Лист 2'}).waitFor();
+  await page.locator('[data-diagnostic-marker="OFF_GRID_PIN"]').waitFor();
+  await warnings.getByRole('button',{name:/^UNCONNECTED_PIN.*Лист 2/}).first().click();
+  await page.locator('[data-diagnostic-marker="UNCONNECTED_PIN"]').waitFor();
+  const free=page.locator('[data-section-key="free/BODY"] [data-pin-number="1"]');
+  await page.getByRole('button',{name:'Не подключён (NC)'}).click();await free.click();await ready();
+  assert.deepEqual((await downloadJson()).no_connect,[{instance_id:'free',number:'1'}]);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'0В',exact:true}).click();await free.click();await ready();
+  assert.deepEqual((await downloadJson()).no_connect,[]);
+  await page.getByRole('button',{name:'Не подключён (NC)'}).click();
+  await page.locator('[data-section-key="ground/BODY"] [data-pin-number="1"]').click();await ready();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-section-key="ground/BODY"] rect').first().click();
+  await page.keyboard.press('Delete');await ready();
+  assert.deepEqual((await downloadJson()).no_connect,[]);
  });
  await check('offline runtime makes no external requests and has no JavaScript/CSP errors',async()=>{assert.deepEqual(report.externalRequests,[]);assert.deepEqual(report.pageErrors,[]);assert.deepEqual(report.consoleErrors,[]);});
  report.status='passed';

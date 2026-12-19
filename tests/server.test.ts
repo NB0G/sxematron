@@ -320,7 +320,7 @@ test('the automatic reference keeps the original connections and omits placed ge
   assert.deepEqual(automatic.layout.routes,[]);
   assert.deepEqual(automatic.layout.labels,[]);
   assert.equal(automatic.layout.settings?.iterations,undefined);
-  assert.equal(routingSettings(automatic.layout).iterations,3);
+  assert.equal(routingSettings(automatic.layout).iterations,5);
   assert.ok(automatic.groups.some(g=>g.flow==='branch'));
   assert.ok(automatic.groups.every(g=>!g.position&&!g.locked));
 });

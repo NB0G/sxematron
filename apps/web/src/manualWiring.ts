@@ -133,6 +133,8 @@ export function connectWire(schematic:Schematic,resolved:Resolved,sheetId:string
  const first=sourceNet?.role==='ground'?sourceNet:destinationNet?.role==='ground'?destinationNet:sourceNet??destinationNet;
  const resulting:Net=first??{id:newId('net'),render:'wire',pins:[]};
  if(!first)schematic.nets.push(resulting);
+ const connectedPins=[source.pin,target.pin].filter((pin):pin is Terminal=>!!pin);
+ schematic.no_connect=schematic.no_connect?.filter(pin=>!connectedPins.some(connected=>sameTerminal(pin,connected)));
  resulting.pins=uniquely([...(sourceNet?.pins??[]),...(destinationNet?.pins??[]),...(source.pin?[source.pin]:[]),...(target.pin?[target.pin]:[])],terminalKey).map(terminalRef);
  resulting.manual=true;
  resulting.render='wire';
@@ -262,6 +264,7 @@ export function deleteWire(schematic:Schematic,resolved:Resolved,route:WireRoute
 
 export function removeComponents(schematic:Schematic,instanceIds:Set<string>){
  schematic.components=schematic.components.filter(component=>!instanceIds.has(component.id));
+ schematic.no_connect=schematic.no_connect?.filter(pin=>!instanceIds.has(pin.instance_id));
  const removedLabels=schematic.layout.labels?.filter(label=>instanceIds.has(label.instance_id))??[];
  const removedPairs=new Set(removedLabels.map(label=>label.pairId).filter((id):id is string=>!!id));
  removeTransitions(schematic,removedPairs);
@@ -294,6 +297,7 @@ export function placeTerminalSymbol(
  schematic:Schematic,resolved:Resolved,pin:LocatedTerminal,direction:Point,
  role:'ground'|'signal',name:string,newId:NewId
 ){
+ schematic.no_connect=schematic.no_connect?.filter(other=>!sameTerminal(pin,other));
  const previous=terminalNet(schematic.nets,pin);
  const ground=role==='ground'?schematic.nets.find(net=>net.role==='ground'):undefined;
  const net=ground??previous??{
