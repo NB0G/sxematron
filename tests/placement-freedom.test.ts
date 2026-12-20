@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {repeatedBlocks} from '../packages/core/src/channel-shape.js';
 import {buildSchematic,emptySchematic,pinDirection,type Instance,type Library,type Net,type Point} from '../packages/core/src/index.js';
 
 const library=JSON.parse(await readFile('examples/library.json','utf8')) as Library;
@@ -55,4 +56,35 @@ test('zero freedom holds supplied positions and angles; one hundred can reflow a
  assert.deepEqual(reflowed.sections[0].position,{x:90,y:70});
  assert.notDeepEqual(reflowed.sections[1].position,preserved.sections[1].position);
  assert.equal(reflowed.quality?.missingTerminals,0);
+});
+
+test('repeated blocks match electrical positions across sheets despite unrelated names',async()=>{
+ const schematic=emptySchematic();
+ schematic.sheets.push({id:'sheet_2'},{id:'sheet_3'});
+ const blocks=[
+  {sheet:'sheet_1',tag:'filter',ids:['ra','rb','rc']},
+  {sheet:'sheet_2',tag:'buffer',ids:['second','fifth','first']},
+  {sheet:'sheet_3',tag:'divider',ids:['part_39','part_34','part_36']}
+ ];
+ for(const [index,{sheet,tag,ids}] of blocks.entries()){
+  schematic.groups.push({id:tag,tag,sheet_id:sheet});
+  for(const id of ids)schematic.components.push({
+   id,component_code:'GEN_R',variant_code:'01',tag,sections:{BODY:{sheet_id:sheet}}
+  });
+  schematic.nets.push(
+   {id:tag+'_start',render:'wire',pins:[{instance_id:ids[0],number:'2'},{instance_id:ids[1],number:'1'}]},
+   {id:tag+'_end',render:'wire',pins:[{instance_id:ids[index===2?0:1],number:index===2?'1':'2'},{instance_id:ids[2],number:'1'}]}
+  );
+ }
+ schematic.layout.settings={iterations:1};
+ const result=await buildSchematic(schematic,library);
+ assert.equal(result.sections.length,9);
+ const equivalent=repeatedBlocks(result.sections,result.schematic.nets,result.schematic.groups);
+ assert.equal(equivalent.length,1);
+ assert.equal(equivalent[0].length,2);
+ const [first,second]=equivalent[0];
+ for(const [i,section] of first.entries()){
+  const logicalPosition=blocks[0].ids.indexOf(section.instance.id);
+  assert.equal(second[i].instance.id,blocks[1].ids[logicalPosition]);
+ }
 });

@@ -207,7 +207,7 @@ function flowRow(list:PlacedSection[],byPin:Map<string,Net>,turnable:ReadonlySet
  }
 }
 
-function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[],boxes:Bounds[],gap:number,taps:ReturnType<typeof tapTargets>,branches?:ReturnType<typeof parallelBranches>,flow?:Flow,spine?:FlowLink[]):Point[]|undefined{
+function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[],boxes:Bounds[],gap:number,taps:ReturnType<typeof tapTargets>,branches?:ReturnType<typeof parallelBranches>,flow?:Flow,spine?:FlowLink[],compact=false):Point[]|undefined{
  const adjacent=list.map(a=>edges.flatMap(edge=>edge.from===a?[{pin:edge.pinFrom,peer:list.indexOf(edge.to),other:edge.pinTo,weight:edge.weight??1}]:
   edge.to===a?[{pin:edge.pinTo,peer:list.indexOf(edge.from),other:edge.pinFrom,weight:edge.weight??1}]:[]));
  const poses=list.map((section,i)=>({...section,rotation:rotations[i],position:{x:0,y:0}}));
@@ -285,6 +285,17 @@ function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[]
     else add(x+shift,from.y>0?box.bottom-b.y+gap:box.y-b.bottom-gap);
    }
   }
+  // A feedback component between two pins of the same symbol can sit
+  // across its top edge, keeping the return path out of the side fan-out.
+  if(compact&&attached.length===2&&attached[0].peer===attached[1].peer&&attached[0].pin!==attached[1].pin){
+   const peer=attached[0].peer,host=occupied.get(peer)!;
+   const targets=attached.map(edge=>pinPosition(poses[peer],edge.other));
+   const tips=attached.map(edge=>pinPosition(poses[i],edge.pin));
+   const center=(targets[0].x+targets[1].x-tips[0].x-tips[1].x)/2;
+   for(const clearance of [gap,gap+6])for(const offset of [0,-9,9]){
+    add(center+offset,host.y-b.bottom-clearance);
+   }
+  }
   for(const box of occupied.values()){
    add(box.right+gap-b.x,box.y-b.y);
    add(box.x-b.right-gap,box.y-b.y);
@@ -354,7 +365,7 @@ function returnRotation(a:PlacedSection,edges:AutoEdge[],turnable:ReadonlySet<st
  });
 }
 
-export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,elk:()=>Promise<LayoutElk>,hardGroup:boolean,flow?:Flow):Promise<{shape:AutoShape;elkFailed:boolean}>{
+export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPin:Map<string,Net>,turnable:ReadonlySet<string>,elk:()=>Promise<LayoutElk>,hardGroup:boolean,flow?:Flow,compact=false):Promise<{shape:AutoShape;elkFailed:boolean}>{
  const index=new Map(list.map((a,i)=>[a,i]));
  let best:AutoShape|undefined, bestCost=Infinity, elkFailed=false;
  const gap=7;
@@ -398,15 +409,32 @@ export async function chooseAutoShape(list:PlacedSection[],edges:AutoEdge[],byPi
   if(cost<bestCost){best={rotations,offsets};bestCost=cost;}
  }
  for(const vertical of (list.length===1||hardGroup?[false]:[false,true])){
-  const rotations=list.map(a=>rotation(a,vertical,byPin,turnable,!hardGroup));
+  const rotations=list.map((a,i)=>{
+   const tap=taps[i];
+   // In a compact block with a side-fed termination, allow its signal
+   // lead to face the rest of the block without a vertical return.
+   if(compact&&!vertical&&!flow&&!hardGroup&&tap&&tap.peers.length>=2&&canTurn(a,turnable)){
+    const horizontal=[a.rotation,0,180,90,270].find(angle=>pinDirection({...a,rotation:angle},tap.pin).x===-1);
+    if(horizontal!==undefined)return horizontal;
+   }
+   return rotation(a,vertical,byPin,turnable,!hardGroup);
+  });
   const boxes=list.map((a,i)=>bounds(a,rotations[i]));
   if(list.length===1){candidate(rotations,boxes,[{x:0,y:0}]);continue;}
   const sizes=boxes.map(b=>({w:b.right-b.x,h:b.bottom-b.y}));
   // A balanced shelf is bounded and remains available when layered ELK
   // gives a pipeline longer than the page.
   if(!hardGroup){
-   const proximity=edges.length&&list.length<=80?orientedStarts(list,edges,rotations,boxes,gap,taps):undefined;
+   const proximity=edges.length&&list.length<=80?orientedStarts(list,edges,rotations,boxes,gap,taps,undefined,undefined,undefined,compact):undefined;
    if(proximity)candidate(rotations,boxes,proximity);
+   if(compact&&!vertical&&list.length<=12){
+    const returnAngles=list.map((a,i)=>returnRotation(a,edges,turnable)??rotations[i]);
+    if(returnAngles.some((angle,i)=>angle!==rotations[i])){
+     const returnBoxes=list.map((a,i)=>bounds(a,returnAngles[i]));
+     const returns=orientedStarts(list,edges,returnAngles,returnBoxes,gap,taps,undefined,undefined,undefined,compact);
+     if(returns)candidate(returnAngles,returnBoxes,returns);
+    }
+   }
    if(flow&&edges.length&&list.length<=80){
     const row=orientedStarts(list,edges,rotations,boxes,gap,taps,undefined,flow);
     if(row&&Math.max(...row.map((p,i)=>p.x+sizes[i].w))<155)candidate(rotations,boxes,row,.85);

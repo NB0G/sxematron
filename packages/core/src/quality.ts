@@ -4,14 +4,23 @@ import {distance,physicalPinKey} from './conductors.js';
 import {localEdges} from './auto-placement.js';
 import {auditConnections} from './connections.js';
 import {routingSettings,type Resolved} from './types.js';
+import {branchLengths} from './branch-length.js';
 import {wireShortcuts} from './wire-shortcuts.js';
 
 const area=(b:{x:number;y:number;right:number;bottom:number})=>(b.right-b.x)*(b.bottom-b.y);
 
+export function measureBranches(r:Resolved,audit=auditConnections(r)){
+ const anchors=new Map<string,{sheet:string;netId:string;point:{x:number;y:number}}>(audit.expected);
+ const contacts=r.labels.map(label=>({sheet:label.sheet_id,netId:label.net_id,point:label.point}));
+ return branchLengths(r.routes,new Map([...anchors,...contacts.map((contact,i)=>[String(i),contact] as const)]));
+}
+
 export function measureQuality(r:Resolved,audit=auditConnections(r)){
  const {crossings,selfLoops,danglingEnds,spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels}=audit;
  let length=0,bends=0,excessLength=0,linkedSpan=0,labelRun=0,reverseLabels=0,shortBends=0,sidewaysGrounds=0;
- const branches:number[]=[];
+ const spans=[...measureBranches(r,audit).values()];
+ const branches=spans.map(span=>span.length);
+ const branchDetour=round(spans.reduce((sum,span)=>sum+span.detour,0));
  for(const wire of r.routes){
   let previous:boolean|undefined,travel=0;
   for(let i=1;i<wire.points.length;i++){
@@ -21,7 +30,6 @@ export function measureQuality(r:Resolved,audit=auditConnections(r)){
    if(previous!==undefined&&vertical!==previous){bends++;if(step<1.25&&i<wire.points.length-1)shortBends++;}
    previous=vertical;travel+=step;
   }
-  branches.push(travel);
   length+=travel;
   if(wire.points.length)excessLength+=travel-distance(wire.points[0],wire.points.at(-1)!);
  }
@@ -98,9 +106,9 @@ export function measureQuality(r:Resolved,audit=auditConnections(r)){
  const hard=hardGeometry+spacingViolations;
  const maxBranch=round(branches.at(-1)??0),p95Branch=round(branches[Math.max(0,Math.ceil(branches.length*.95)-1)]??0);
  const cost=round(length+8*bends+22*crossings+.6*excessLength+.08*labelRun+6*r.labels.length+.22*linkedSpan+
-  .006*envelopeArea+10*avoidableBends+.15*blockFragmentation+4*shortBends+7*reverseLabels+30*sidewaysGrounds+12*blockedCorridors+.6*p95Branch+.15*maxBranch+
+  .006*envelopeArea+10*avoidableBends+.15*blockFragmentation+4*shortBends+7*reverseLabels+30*sidewaysGrounds+12*blockedCorridors+.6*p95Branch+.15*maxBranch+.3*branchDetour+
   5*r.issues.filter(i=>i.code==='AUTO_LABEL_FALLBACK').length);
- return {errors,electrical,hard,cost,length:round(length),bends,crossings,selfLoops,danglingEnds,labels:r.labels.length,excessLength:round(excessLength),spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels,maxBranch,p95Branch,avoidableBends,blockFragmentation:round(blockFragmentation),shortBends,reverseLabels,blockedCorridors,labelRun:round(labelRun),linkedSpan:round(linkedSpan),envelopeArea:round(envelopeArea),sectionArea:round(sectionArea),packing:round(sectionArea/(envelopeArea||1)),pageUtilization:round(envelopeArea/((boxes.size||1)*area(PAGE.drawing)))};
+ return {errors,electrical,hard,cost,length:round(length),bends,crossings,selfLoops,danglingEnds,labels:r.labels.length,excessLength:round(excessLength),spacingViolations,ambiguousContacts,missingTerminals,disconnectedGroups,orphanLabels,unpairedPorts,foreignPins,duplicateGrounds,missingGrounds,invalidLabels,maxBranch,p95Branch,branchDetour,avoidableBends,blockFragmentation:round(blockFragmentation),shortBends,reverseLabels,blockedCorridors,labelRun:round(labelRun),linkedSpan:round(linkedSpan),envelopeArea:round(envelopeArea),sectionArea:round(sectionArea),packing:round(sectionArea/(envelopeArea||1)),pageUtilization:round(envelopeArea/((boxes.size||1)*area(PAGE.drawing)))};
 }
 export type SchematicQuality=ReturnType<typeof measureQuality>;
 export function betterQuality(a:SchematicQuality,b:SchematicQuality){

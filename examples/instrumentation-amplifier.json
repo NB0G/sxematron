@@ -426,7 +426,7 @@
       "id": "stage_a",
       "name": "OUT_A",
       "role": "signal",
-      "render": "auto",
+      "render": "label",
       "pins": [
         {
           "instance_id": "amp",
@@ -447,7 +447,7 @@
       "id": "stage_b",
       "name": "OUT_B",
       "role": "signal",
-      "render": "auto",
+      "render": "label",
       "pins": [
         {
           "instance_id": "amp",

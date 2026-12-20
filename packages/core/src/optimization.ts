@@ -1,10 +1,13 @@
+import {feedbackPlacement} from './feedback-placement.js';
+import {inputTapPlacements} from './tap-placement.js';
+import {repeatedBlocks} from './channel-shape.js';
 import {drawingDiagnostics} from './schematic-diagnostics.js';
 import {labelFootprints} from './label-geometry.js';
 import {conductors,physicalPinKey} from './conductors.js';
 import {auditConnections} from './connections.js';
 import {PAGE,stampBounds,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,snapSectionPosition,segmentHitsBounds,same,type Bounds} from './geometry.js';
-import {localEdges} from './auto-placement.js';
-import {measureQuality,betterQuality} from './quality.js';
+import {localEdges, pinNets} from './auto-placement.js';
+import {measureQuality,betterQuality,measureBranches} from './quality.js';
 import {mergeRoutedSheets,routeSheetBatch,type RoutedSheets} from './routing.js';
 import {groupTag,routingSettings,type PlacedSection,type Point,type Pin,type Issue,type Resolved,type Schematic,type RoutingTrace} from './types.js';
 
@@ -17,7 +20,7 @@ export function staysNearHint(freedom:number,hint:Point|undefined,position:Point
 }
 
 type Pose={index:number;position:Point;rotation:number};
-type Move={poses:Pose[];gain:number;signature:string;kind:'clearance'|'connection'|'rotation'|'swap'|'block'};
+type Move={poses:Pose[];gain:number;signature:string;kind:'clearance'|'connection'|'rotation'|'swap'|'block'|'template'|'bridge'|'tap-row'|'feedback'};
 type End={index:number;pin:Pin};
 type Link={pin:Pin;other:End;difficulty:number};
 
@@ -27,11 +30,8 @@ type Link={pin:Pin;other:End;difficulty:number};
 export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<string>,seen:Set<string>,hints:ReadonlyMap<string,Point>=new Map(),freedom=100){
  const terminals=new Map(r.sections.flatMap((a,index)=>a.section.pins.map(pin=>[key(a.instance.id,pin.number),{index,pin}] as const)));
  const links=new Map<number,Link[]>(),priority=new Map<number,number>();
- const ink=new Map<string,number>();
- for(const w of r.routes){
-  const cost=w.points.slice(1).reduce((n,p,i)=>n+dist(p,w.points[i]),0)+8*Math.max(0,w.points.length-2);
-  const k=key(w.sheet_id,w.net_id);ink.set(k,(ink.get(k)??0)+cost);
- }
+ const branches=measureBranches(r);
+ const byPin=pinNets(r.schematic.nets);
  for(const n of r.schematic.nets){
   // Do not cluster functionally unrelated blocks through a common power bus.
   if(n.role&&n.role!=='signal'||n.pins.length>12)continue;
@@ -40,14 +40,15 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
    const a=r.sections[end.index];if(!movable.has(a.key))continue;
    const p=pinPosition(a,end.pin),peers=ends.filter(t=>t.index!==end.index&&r.sections[t.index].sheet_id===a.sheet_id);
    const others=peers.map(e=>({e,d:dist(p,pinPosition(r.sections[e.index],e.pin))})).sort((a,b)=>a.d-b.d);
+   const branch=branches.get(key(a.instance.id,end.pin.number));
    if(others.length){
-    const {e,d}=others[0],drawing=ink.get(key(a.sheet_id,n.id))??0;
-    const difficulty=d+Math.max(0,drawing/Math.max(1,peers.length)-d)+(drawing===0?120:0);
+    const {e,d}=others[0];
+    const difficulty=Math.max(d,branch?.length??0)+(branch?.detour??0)+(!branch?120:0);
     const list=links.get(end.index)??[];list.push({pin:end.pin,other:e,difficulty});links.set(end.index,list);
     priority.set(end.index,Math.max(priority.get(end.index)??0,difficulty));
    }
    const label=r.labels.find(l=>l.sheet_id===a.sheet_id&&l.net_id===n.id&&l.pin?.instance_id===a.instance.id&&l.pin.number===end.pin.number);
-   if(label)priority.set(end.index,Math.max(priority.get(end.index)??0,dist(p,label.point)-6));
+   if(label)priority.set(end.index,Math.max(priority.get(end.index)??0,(branches.get(String(r.labels.indexOf(label)))?.length??dist(p,label.point))-6));
    else if(!peers.length||n.render==='label')priority.set(end.index,Math.max(priority.get(end.index)??0,120));
   }
  }
@@ -81,9 +82,35 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  // from the moving subset to fixed neighbours.
  const incident=r.schematic.sheets.flatMap(sheet=>localEdges((localSections.get(sheet.id)??[]).map(i=>r.sections[i]),r.schematic.nets));
  const indices=new Map(r.sections.map((a,i)=>[a,i]));
+ function makeRoomForTemplate(poses:Pose[],sheet:string){
+  const fixed=new Map(poses.map(pose=>[pose.index,placedBounds({
+   ...r.sections[pose.index],...pose,label_padding:undefined
+  },2.5)]));
+  const neighbors=(localSections.get(sheet)??[]).filter(index=>!fixed.has(index));
+  const blocked=neighbors.filter(index=>[...fixed.values()].some(box=>intersects(box,boxes[index])));
+  if(blocked.length>6||blocked.some(index=>!movable.has(r.sections[index].key)))return;
+  const occupied=neighbors.filter(index=>!blocked.includes(index)).map(index=>boxes[index]);
+  occupied.push(...fixed.values());
+  const result=[...poses];
+  for(const index of blocked){
+   const section=r.sections[index];
+   const options=[5,10,15,20,30,40].flatMap(gap=>[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].map(([dx,dy])=>
+    snapSectionPosition(section,{x:section.position.x+dx*gap,y:section.position.y+dy*gap})));
+   const placement=options.find(position=>{
+    if(!withinHint({index,position,rotation:section.rotation}))return false;
+    const box=placedBounds({...section,position,label_padding:undefined},2.5);
+    if(!insideSheet(box,sheet)||occupied.some(other=>intersects(box,other)))return false;
+    occupied.push(box);
+    return true;
+   });
+   if(!placement)return;
+   result.push({index,position:placement,rotation:section.rotation});
+  }
+  return result;
+ }
  const localEdgesBySheet=new Map<string,typeof incident>();
  for(const e of incident){const edges=localEdgesBySheet.get(e.from.sheet_id)??[];edges.push(e);localEdgesBySheet.set(e.from.sheet_id,edges);}
- function compound(poses:Pose[],kind:'swap'|'block',urgency:number){
+ function compound(poses:Pose[],kind:'swap'|'block'|'template'|'tap-row'|'feedback',urgency:number){
   if(!poses.every(withinHint))return;
   const from=r.sections[poses[0].index],sheet=from.sheet_id,signature=signatureFor(sheet,poses);
   if(seen.has(signature)||considered.has(signature))return;
@@ -91,7 +118,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
   const after=new Map(poses.map(({index,position,rotation})=>[index,{...r.sections[index],position,rotation,label_padding:undefined}]));
   const nextBoxes=new Map([...after].map(([index,a])=>[index,placedBounds(a,2.5)]));
   for(const [index,b] of nextBoxes){
-   if(!insideSheet(b,sheet)||(localSections.get(sheet)??[]).some(j=>j!==index&&intersects(b,nextBoxes.get(j)??boxes[j])))return;
+   if(!insideSheet(b,sheet)||(localSections.get(sheet)??[]).some(j=>j!==index&&(kind!=='template'||!nextBoxes.has(j))&&intersects(b,nextBoxes.get(j)??boxes[j])))return;
   }
   function estimate(moved:boolean){
    const boxAt=(j:number)=>moved?nextBoxes.get(j)??boxes[j]:boxes[j];
@@ -119,7 +146,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
   }
   const travel=poses.reduce((n,p)=>n+dist(p.position,r.sections[p.index].position),0);
   const gain=estimate(false)-estimate(true)+.28*urgency-.12*travel;
-  if(gain>0)choices.push({poses,gain,signature,kind});
+  if(gain>0||(kind==='template'&&poses.length>=8)||kind==='tap-row'||kind==='feedback')choices.push({poses,gain,signature,kind});
  }
  for(const [index,urgency] of [...priority].sort((a,b)=>b[1]-a[1]).slice(0,20)){
   const a=r.sections[index],adj=links.get(index)??[],pins=blockedPins.get(index)??[];
@@ -169,6 +196,57 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
     for(const gap of [8,16,28])offer(q.x+out.x*gap-inlet.x,q.y+out.y*gap-inlet.y);
     offer(q.x-inlet.x,a.position.y);offer(a.position.x,q.y-inlet.y);
    }
+   // Feedback and oscillators attach to two terminals of the same symbol.
+   // Offer the space above both pins as well as positions between two
+   // neighbouring blocks connected by an adjustable two-terminal part.
+   if(a.section.pins.length===2){
+    const peers=a.section.pins.map(pin=>{
+     const net=byPin.get(key(a.instance.id,pin.number));
+     return net?.pins.flatMap(p=>{
+      const end=terminals.get(key(p.instance_id,p.number));
+      return end&&end.index!==index&&r.sections[end.index].sheet_id===a.sheet_id?[end]:[];
+     })??[];
+    });
+    for(const [i,pin] of a.section.pins.entries()){
+     const net=byPin.get(key(a.instance.id,pin.number));
+     const other=byPin.get(key(a.instance.id,a.section.pins[1-i].number));
+     if(net?.role!=='signal'||other?.role!=='ground')continue;
+     const inlet=pinPosition(zero,pin),direction=pinDirection(zero,pin);
+     if(direction.y!==-1)continue;
+     const ends=peers[i].map(({index,pin})=>({point:pinPosition(r.sections[index],pin),ray:pinDirection(r.sections[index],pin)}));
+     for(const source of ends)for(const sink of ends){
+      if(source.ray.x!==1||sink.ray.x!==-1||source.point.y!==sink.point.y||source.point.x+10>sink.point.x)continue;
+      for(const gap of [5,8,12]){
+       offer(sink.point.x-5-inlet.x,sink.point.y+gap-inlet.y);
+      }
+     }
+    }
+    if(a.section.pins.every(pin=>{
+     const net=byPin.get(key(a.instance.id,pin.number));
+     return net&&(!net.role||net.role==='signal');
+    }))for(const peerA of peers[0].slice(0,4))for(const peerB of peers[1].slice(0,4)){
+     const left=r.sections[peerA.index],right=r.sections[peerB.index];
+     const p=pinPosition(left,peerA.pin),q=pinPosition(right,peerB.pin);
+     const [u,v]=a.section.pins.map(pin=>pinPosition(zero,pin));
+     const x=(p.x+q.x-u.x-v.x)/2,y=(p.y+q.y-u.y-v.y)/2;
+     if(left===right){
+      const host=boxes[peerA.index];
+      for(const gap of [4,8,14])for(const offset of [0,-9,9]){
+       offer(x+offset,host.y-b.bottom-gap);
+      }
+     }else if(groupTag(left)!==groupTag(right)){
+      const d=pinDirection(left,peerA.pin),e=pinDirection(right,peerB.pin);
+      if(d.x===e.x&&d.y===0&&e.y===0&&Math.abs(q.y-p.y)>Math.abs(q.x-p.x)&&
+       (v.y-u.y)*(q.y-p.y)>0){
+       for(const gap of [6,12,20]){
+        const side=d.x>0?Math.max(p.x,q.x):Math.min(p.x,q.x);
+        offer(side+d.x*gap-(u.x+v.x)/2,y,'bridge');
+       }
+      }
+      offer(x,y);
+     }
+    }
+   }
    offer(a.position.x,a.position.y,'rotation');
    if(hints.has(a.key))for(const gap of [1.25,2.5,5])for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])
     offer(a.position.x+dx*gap,a.position.y+dy*gap,'clearance');
@@ -195,17 +273,57 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
    compound(block.map(p=>({index:indices.get(p)!,position:snapSectionPosition(p,{x:p.position.x+dx,y:p.position.y+dy}),rotation:p.rotation})),'block',urgency);
   }
  }
+ if(freedom>=75){
+  for(const poses of feedbackPlacement(r,movable,turnable,branches))compound(poses,'feedback',0);
+  for(const poses of inputTapPlacements(r,movable,turnable))compound(poses,'tap-row',0);
+  const flows=new Map(r.schematic.groups.map(group=>[group.tag,group.flow]));
+  for(const blocks of repeatedBlocks(r.sections,r.schematic.nets,r.schematic.groups)){
+   const score=(block:PlacedSection[])=>block.reduce((sum,section)=>sum+section.section.pins.reduce((cost,pin)=>{
+    const branch=branches.get(key(section.instance.id,pin.number));
+    return cost+(branch?.length??0)+2*(branch?.detour??0);
+   },0),0);
+   const ranked=blocks.map(block=>({block,cost:score(block)})).sort((a,b)=>a.cost-b.cost);
+   const best=ranked[0];
+   for(const {block,cost} of ranked.slice(1)){
+    if(block[0].sheet_id===best.block[0].sheet_id)continue;
+    const branch=block.length>=8&&block.every(section=>flows.get(groupTag(section)??'')==='branch');
+    if(!branch&&cost<=best.cost+5)continue;
+    if(!block.every((section,i)=>movable.has(section.key)&&
+     (section.rotation===best.block[i].rotation||turnable.has(section.key))))continue;
+    const offsets=block.map((section,i)=>({x:section.position.x-best.block[i].position.x,y:section.position.y-best.block[i].position.y}));
+    const median=(axis:'x'|'y')=>offsets.map(p=>p[axis]).sort((a,b)=>a-b)[Math.floor(offsets.length/2)];
+    const mx=median('x'),my=median('y');
+    const variation=offsets.reduce((sum,p)=>sum+Math.abs(p.x-mx)+Math.abs(p.y-my),0)/offsets.length;
+    if(branch&&variation<2.5)continue;
+    for(const [dx,dy] of (block.length===1?[[0,0]]:[[mx,my],[0,0],[mx-8,my],[mx+8,my],[mx,my-8],[mx,my+8]])){
+     const template=best.block.map((source,i)=>{
+      const section=block[i];
+      return {index:indices.get(section)!,rotation:source.rotation,
+       position:snapSectionPosition({...section,rotation:source.rotation},{x:source.position.x+dx,y:source.position.y+dy})};
+     });
+     if(template.some((pose,i)=>pose.rotation!==block[i].rotation||dist(pose.position,block[i].position)>0)){
+      const candidate=template.length>=8?makeRoomForTemplate(template,block[0].sheet_id):template;
+      if(candidate)compound(candidate,'template',cost-best.cost+(branch?12*variation:0));
+     }
+    }
+   }
+  }
+ }
  choices.sort((a,b)=>b.gain-a.gain);
  const selected:Move[]=[];
  const uniqueMoves=new Set<string>();
  // Reserve a slot for a compound action whenever it is competitive.
  const compoundMove=choices.find(move=>move.poses.length>1);
- for(const move of [...choices.slice(0,1),...(compoundMove?[compoundMove]:[]),...choices]){
+ const bridgeMove=choices.find(move=>move.kind==='bridge');
+ const feedbackMove=choices.find(move=>move.kind==='feedback');
+ const tapMove=choices.find(move=>move.kind==='tap-row');
+ const templateMove=choices.find(move=>move.kind==='template');
+ for(const move of [...choices.slice(0,1),...(bridgeMove?[bridgeMove]:[]),...(feedbackMove?[feedbackMove]:[]),...(tapMove?[tapMove]:[]),...(templateMove?[templateMove]:[]),...(compoundMove?[compoundMove]:[]),...choices]){
   if(uniqueMoves.has(move.signature)||selected.some(a=>a.kind===move.kind&&
    r.sections[a.poses[0].index].sheet_id===r.sections[move.poses[0].index].sheet_id))continue;
   uniqueMoves.add(move.signature);
   selected.push(move);
-  if(selected.length===3)break;
+  if(selected.length===4)break;
  }
  return selected;
 }
@@ -290,21 +408,23 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
  return result;
 }
 
-export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace,hints?:ReadonlyMap<string,Point>,freedom=100):Resolved{
+export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace,hints?:ReadonlyMap<string,Point>,freedom=100,renumber?:(s:Schematic,sections:PlacedSection[])=>void):Resolved{
  let best=initial,tiles=baseline;
+ const normalized=new Set<number>();
  const seen=new Set<string>(),limit=routingSettings(initial.schematic.layout).iterations;
  for(let step=1;step<limit&&movable.size;step++){
   const proposals=placementProposals(best,movable,turnable,seen,hints,freedom);
   // A large project can spend several seconds rerouting one occupied sheet.
   // Keep the five-pass search, but trial fewer alternatives on each pass.
-  const moves=best.sections.length>150?proposals.slice(0,best.quality?.electrical?2:1):proposals;
+  const moves=best.sections.length>150?proposals.filter((move,i)=>i<(best.quality?.electrical?2:1)||move.kind==='template'||move.kind==='tap-row'||move.kind==='feedback'):proposals;
   if(!moves.length)break;
   let winner=best,winningRoutes=tiles;
   for(const move of moves){
    seen.add(move.signature);
-   // Clone the project and placements together so editor references survive.
-   const {schematic:s,sections}=structuredClone({schematic:best.schematic,sections:best.sections});
-   const sheet=sections[move.poses[0].index].sheet_id;
+   if((move.kind==='template'||move.kind==='tap-row')&&move.poses.every(pose=>normalized.has(pose.index)))continue;
+   const sheet=best.sections[move.poses[0].index].sheet_id;
+   // Carry forward earlier accepted changes in this placement pass.
+   const {schematic:s,sections}=structuredClone({schematic:winner.schematic,sections:winner.sections});
    for(const pose of move.poses){
     const a=sections[pose.index];
     a.position=pose.position;a.rotation=pose.rotation;
@@ -313,7 +433,7 @@ export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issu
      const base=s.groups.find(g=>g.tag===groupTag(a))?.position;
      if(base)a.placement.position={x:round(a.position.x-base.x),y:round(a.position.y-base.y)};
     }
-    if(pose.rotation!==best.sections[pose.index].rotation){
+    if(pose.rotation!==winner.sections[pose.index].rotation){
      a.placement.rotation=pose.rotation;
      a.placement.autoRotation=true;
     }
@@ -322,15 +442,25 @@ export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issu
    }
    const update=routeSheetBatch(s,sections,[sheet],undefined,trace);
    const batches=s.sheets.map(sh=>sh.id===sheet?update:{
-    routes:tiles.routes.filter(w=>!w.locked&&w.sheet_id===sh.id),labels:tiles.labels.filter(l=>l.sheet_id===sh.id),
-    issues:tiles.issues.filter(i=>i.path==='sheets.'+sh.id)
+    routes:winningRoutes.routes.filter(w=>!w.locked&&w.sheet_id===sh.id),labels:winningRoutes.labels.filter(l=>l.sheet_id===sh.id),
+    issues:winningRoutes.issues.filter(i=>i.path==='sheets.'+sh.id)
    });
    const routed=mergeRoutedSheets(s,batches),trial=finishDrawing(s,sections,issues,routed);
-   const improved=betterQuality(trial.quality!,winner.quality!);
+   const quality=trial.quality!,current=winner.quality!;
+   const consistent=(move.kind==='template'||move.kind==='tap-row')&&quality.electrical===current.electrical&&quality.errors===current.errors&&
+    quality.hard===current.hard&&quality.crossings<=Math.min(initial.quality!.crossings,current.crossings)+1&&quality.cost<=current.cost*1.012;
+   const improved=betterQuality(quality,current)||consistent;
    trace?.({phase:'placement',sheet_id:sheet,candidate:move.kind,improved,issues:trial.issues.filter(i=>i.sheet_id===sheet||i.path==='sheets.'+sheet)});
-   if(improved){winner=trial;winningRoutes=routed;}
+   if(improved){
+    winner=trial;winningRoutes=routed;
+    if(move.kind==='template'||move.kind==='tap-row')for(const pose of move.poses)normalized.add(pose.index);
+   }
   }
   best=winner;tiles=winningRoutes;
+ }
+ if(renumber){
+  renumber(best.schematic,best.sections);
+  return finishDrawing(best.schematic,best.sections,issues,tiles);
  }
  return best;
 }
