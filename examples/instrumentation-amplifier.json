@@ -1,0 +1,670 @@
+{
+  "format_version": "1.0",
+  "document": {
+    "title": "Усилитель инструментальный",
+    "designation": "ИУ.001.Э3"
+  },
+  "sheets": [
+    {
+      "id": "sheet_1",
+      "title": "Схема электрическая принципиальная"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g_input",
+      "tag": "input",
+      "sheet_id": "sheet_1",
+      "position": {
+        "x": 45,
+        "y": 85
+      },
+      "locked": false,
+      "flow": "input"
+    },
+    {
+      "id": "g_upper",
+      "tag": "upper",
+      "sheet_id": "sheet_1",
+      "position": {
+        "x": 120,
+        "y": 55
+      },
+      "locked": false,
+      "flow": "branch",
+      "order": 1
+    },
+    {
+      "id": "g_lower",
+      "tag": "lower",
+      "sheet_id": "sheet_1",
+      "position": {
+        "x": 120,
+        "y": 130
+      },
+      "locked": false,
+      "flow": "branch",
+      "order": 2
+    },
+    {
+      "id": "g_diff",
+      "tag": "diff",
+      "sheet_id": "sheet_1",
+      "position": {
+        "x": 255,
+        "y": 95
+      },
+      "locked": false,
+      "flow": "output"
+    },
+    {
+      "id": "g_output",
+      "tag": "output",
+      "sheet_id": "sheet_1",
+      "position": {
+        "x": 345,
+        "y": 95
+      },
+      "locked": false,
+      "flow": "output",
+      "order": 2
+    },
+    {
+      "id": "g_power",
+      "tag": "power",
+      "sheet_id": "sheet_1",
+      "position": {
+        "x": 90,
+        "y": 205
+      },
+      "locked": false,
+      "flow": "support"
+    },
+    {
+      "id": "g_unused",
+      "tag": "unused",
+      "sheet_id": "sheet_1",
+      "position": {
+        "x": 255,
+        "y": 200
+      },
+      "locked": false,
+      "flow": "support",
+      "order": 2
+    }
+  ],
+  "components": [
+    {
+      "id": "amp",
+      "component_code": "OPA4189",
+      "variant_code": "01",
+      "designator": "DA1",
+      "tag": "upper",
+      "sections": {
+        "A": {
+          "sheet_id": "sheet_1",
+          "tag": "upper"
+        },
+        "B": {
+          "sheet_id": "sheet_1",
+          "tag": "lower"
+        },
+        "C": {
+          "sheet_id": "sheet_1",
+          "tag": "diff"
+        },
+        "D": {
+          "sheet_id": "sheet_1",
+          "tag": "unused"
+        },
+        "POWER": {
+          "sheet_id": "sheet_1",
+          "tag": "power"
+        }
+      },
+      "value": "OPA4189"
+    },
+    {
+      "id": "res_1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "designator": "R1",
+      "tag": "upper",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "10 кОм",
+      "part": {
+        "tolerance": "0,1 %"
+      }
+    },
+    {
+      "id": "res_2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "designator": "R2",
+      "tag": "lower",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "10 кОм",
+      "part": {
+        "tolerance": "0,1 %"
+      }
+    },
+    {
+      "id": "res_3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "designator": "R3",
+      "tag": "upper",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "2 кОм",
+      "part": {
+        "tolerance": "0,1 %"
+      }
+    },
+    {
+      "id": "res_4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "designator": "R4",
+      "tag": "diff",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "10 кОм",
+      "part": {
+        "tolerance": "0,01 %",
+        "note": "Согласовать отношения сопротивлений в плечах дифференциального каскада"
+      }
+    },
+    {
+      "id": "res_5",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "designator": "R5",
+      "tag": "diff",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "10 кОм",
+      "part": {
+        "tolerance": "0,01 %",
+        "note": "Согласовать отношения сопротивлений в плечах дифференциального каскада"
+      }
+    },
+    {
+      "id": "res_6",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "designator": "R6",
+      "tag": "diff",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "10 кОм",
+      "part": {
+        "tolerance": "0,01 %",
+        "note": "Согласовать отношения сопротивлений в плечах дифференциального каскада"
+      }
+    },
+    {
+      "id": "res_7",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "designator": "R7",
+      "tag": "diff",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "10 кОм",
+      "part": {
+        "tolerance": "0,01 %",
+        "note": "Согласовать отношения сопротивлений в плечах дифференциального каскада"
+      }
+    },
+    {
+      "id": "cap_1",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "designator": "C1",
+      "tag": "power",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "100 нФ",
+      "part": {
+        "voltage": "50 В",
+        "description": "Керамический конденсатор"
+      }
+    },
+    {
+      "id": "cap_2",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "designator": "C2",
+      "tag": "power",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "100 нФ",
+      "part": {
+        "voltage": "50 В",
+        "description": "Керамический конденсатор"
+      }
+    },
+    {
+      "id": "cap_3",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "designator": "C3",
+      "tag": "power",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "1 мкФ",
+      "part": {
+        "voltage": "50 В",
+        "description": "Керамический конденсатор"
+      }
+    },
+    {
+      "id": "cap_4",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "designator": "C4",
+      "tag": "power",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      },
+      "value": "1 мкФ",
+      "part": {
+        "voltage": "50 В",
+        "description": "Керамический конденсатор"
+      }
+    },
+    {
+      "id": "conn_in",
+      "component_code": "DEMO_CONNECTOR",
+      "variant_code": "01",
+      "designator": "X1",
+      "tag": "input",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "conn_out",
+      "component_code": "DEMO_CONNECTOR",
+      "variant_code": "01",
+      "designator": "X2",
+      "tag": "output",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "conn_power",
+      "component_code": "DEMO_CONNECTOR",
+      "variant_code": "01",
+      "designator": "X3",
+      "tag": "power",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "vin_p",
+      "name": "IN+",
+      "role": "signal",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "conn_in",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp",
+          "number": "3"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "vin_n",
+      "name": "IN-",
+      "role": "signal",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "conn_in",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp",
+          "number": "5"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "feedback_a",
+      "name": "FB_A",
+      "role": "signal",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "2"
+        },
+        {
+          "instance_id": "res_1",
+          "number": "1"
+        },
+        {
+          "instance_id": "res_3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "feedback_b",
+      "name": "FB_B",
+      "role": "signal",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "6"
+        },
+        {
+          "instance_id": "res_2",
+          "number": "1"
+        },
+        {
+          "instance_id": "res_3",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "stage_a",
+      "name": "OUT_A",
+      "role": "signal",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "1"
+        },
+        {
+          "instance_id": "res_1",
+          "number": "2"
+        },
+        {
+          "instance_id": "res_6",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "stage_b",
+      "name": "OUT_B",
+      "role": "signal",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "7"
+        },
+        {
+          "instance_id": "res_2",
+          "number": "2"
+        },
+        {
+          "instance_id": "res_4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "diff_n",
+      "name": "DIFF_N",
+      "role": "signal",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "9"
+        },
+        {
+          "instance_id": "res_4",
+          "number": "2"
+        },
+        {
+          "instance_id": "res_5",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "diff_p",
+      "name": "DIFF_P",
+      "role": "signal",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "10"
+        },
+        {
+          "instance_id": "res_6",
+          "number": "2"
+        },
+        {
+          "instance_id": "res_7",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "out",
+      "name": "OUT",
+      "role": "signal",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "8"
+        },
+        {
+          "instance_id": "res_5",
+          "number": "2"
+        },
+        {
+          "instance_id": "conn_out",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "unused_feedback",
+      "name": "FB_D",
+      "role": "signal",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "amp",
+          "number": "13"
+        },
+        {
+          "instance_id": "amp",
+          "number": "14"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "vplus",
+      "name": "+12V",
+      "role": "positive_supply",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "conn_power",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp",
+          "number": "4"
+        },
+        {
+          "instance_id": "cap_1",
+          "number": "1"
+        },
+        {
+          "instance_id": "cap_3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "vminus",
+      "name": "-12V",
+      "role": "negative_supply",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "conn_power",
+          "number": "3"
+        },
+        {
+          "instance_id": "amp",
+          "number": "11"
+        },
+        {
+          "instance_id": "cap_2",
+          "number": "1"
+        },
+        {
+          "instance_id": "cap_4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ground",
+      "name": "GND",
+      "role": "ground",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "conn_in",
+          "number": "3"
+        },
+        {
+          "instance_id": "conn_out",
+          "number": "2"
+        },
+        {
+          "instance_id": "conn_power",
+          "number": "2"
+        },
+        {
+          "instance_id": "res_7",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp",
+          "number": "12"
+        },
+        {
+          "instance_id": "cap_1",
+          "number": "2"
+        },
+        {
+          "instance_id": "cap_2",
+          "number": "2"
+        },
+        {
+          "instance_id": "cap_3",
+          "number": "2"
+        },
+        {
+          "instance_id": "cap_4",
+          "number": "2"
+        }
+      ]
+    }
+  ],
+  "no_connect": [
+    {
+      "instance_id": "conn_in",
+      "number": "4"
+    },
+    {
+      "instance_id": "conn_out",
+      "number": "3"
+    },
+    {
+      "instance_id": "conn_out",
+      "number": "4"
+    },
+    {
+      "instance_id": "conn_power",
+      "number": "4"
+    }
+  ],
+  "layout": {
+    "mode": "mixed",
+    "unit": "mm",
+    "routes": [],
+    "settings": {
+      "iterations": 3,
+      "freedom": 85,
+      "wireDensity": 60
+    }
+  }
+}

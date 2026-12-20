@@ -1,0 +1,303 @@
+{
+  "format_version": "1.0",
+  "document": {
+    "title": "Двухкаскадный фильтр с делителем",
+    "designation": "ФНЧ.002 Э3"
+  },
+  "sheets": [
+    {
+      "id": "sheet_1",
+      "title": "Вход и первичная фильтрация"
+    },
+    {
+      "id": "sheet_2",
+      "title": "Фильтрация и выходной делитель"
+    }
+  ],
+  "groups": [],
+  "components": [
+    {
+      "id": "series_1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "part": {
+        "manufacturer": "Yageo",
+        "part_number": "RC0603FR-074K7L",
+        "package": "0603",
+        "tolerance": "±1 %",
+        "power": "0,1 Вт"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1",
+          "position": {
+            "x": 95,
+            "y": 72.5
+          },
+          "rotation": 0,
+          "locked": true
+        }
+      }
+    },
+    {
+      "id": "shunt_1",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "part": {
+        "manufacturer": "Murata",
+        "part_number": "GRM188R71H104KA93D",
+        "package": "0603",
+        "voltage": "50 В"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1",
+          "position": {
+            "x": 145,
+            "y": 105
+          },
+          "rotation": 90,
+          "locked": true
+        }
+      }
+    },
+    {
+      "id": "series_2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "part": {
+        "manufacturer": "Yageo",
+        "part_number": "RC0603FR-074K7L",
+        "package": "0603",
+        "tolerance": "±1 %",
+        "power": "0,1 Вт"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2",
+          "position": {
+            "x": 120,
+            "y": 72.5
+          },
+          "rotation": 0,
+          "locked": true
+        }
+      }
+    },
+    {
+      "id": "shunt_2",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "part": {
+        "manufacturer": "Murata",
+        "part_number": "GRM188R71H104KA93D",
+        "package": "0603",
+        "voltage": "50 В"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2",
+          "position": {
+            "x": 165,
+            "y": 105
+          },
+          "rotation": 90,
+          "locked": true
+        }
+      }
+    },
+    {
+      "id": "divider_high",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "part": {
+        "manufacturer": "Yageo",
+        "part_number": "RC0603FR-0710KL",
+        "package": "0603",
+        "tolerance": "±1 %",
+        "power": "0,1 Вт"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2",
+          "position": {
+            "x": 205,
+            "y": 72.5
+          },
+          "rotation": 0,
+          "locked": true
+        }
+      }
+    },
+    {
+      "id": "divider_low",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "part": {
+        "manufacturer": "Yageo",
+        "part_number": "RC0603FR-0710KL",
+        "package": "0603",
+        "tolerance": "±1 %",
+        "power": "0,1 Вт"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2",
+          "position": {
+            "x": 250,
+            "y": 105
+          },
+          "rotation": 90,
+          "locked": true
+        }
+      }
+    },
+    {
+      "id": "decoupling",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "10 нФ",
+      "part": {
+        "manufacturer": "Murata",
+        "part_number": "GRM188R71H103KA01D",
+        "package": "0603",
+        "voltage": "50 В"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2",
+          "position": {
+            "x": 300,
+            "y": 105
+          },
+          "rotation": 90,
+          "locked": true
+        }
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "input",
+      "name": "Вход",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "series_1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "filter_send",
+      "name": "Сигнал после первого каскада",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "series_1",
+          "number": "2"
+        },
+        {
+          "instance_id": "shunt_1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "filter_receive",
+      "name": "Сигнал после первого каскада",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "series_2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "second_stage",
+      "name": "Второй каскад",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "series_2",
+          "number": "2"
+        },
+        {
+          "instance_id": "shunt_2",
+          "number": "1"
+        },
+        {
+          "instance_id": "divider_high",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "output",
+      "name": "Выход",
+      "render": "wire",
+      "pins": [
+        {
+          "instance_id": "divider_high",
+          "number": "2"
+        },
+        {
+          "instance_id": "divider_low",
+          "number": "1"
+        },
+        {
+          "instance_id": "decoupling",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ground",
+      "name": "0 В",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "shunt_1",
+          "number": "2"
+        },
+        {
+          "instance_id": "shunt_2",
+          "number": "2"
+        },
+        {
+          "instance_id": "divider_low",
+          "number": "2"
+        },
+        {
+          "instance_id": "decoupling",
+          "number": "2"
+        }
+      ],
+      "role": "ground"
+    }
+  ],
+  "layout": {
+    "mode": "mixed",
+    "unit": "mm",
+    "routes": []
+  },
+  "sheet_links": [
+    {
+      "id": "signal_between_sheets",
+      "from_net": "filter_send",
+      "to_net": "filter_receive"
+    }
+  ]
+}

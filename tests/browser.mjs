@@ -52,6 +52,35 @@ try{
   await page.waitForFunction(()=>document.querySelector('[data-section-key="r_input/BODY"]')?.getAttribute('transform')==='translate(60 65) rotate(0) scale(1 1)');
   const undone=await downloadJson();assert.deepEqual(undone.components.find(c=>c.id==='r_input').sections.BODY.position,{x:60,y:65});
  });
+ await check('fixation blocks group dragging and rotation, saves JSON and supports undo',async()=>{
+  const resistor=page.locator('[data-section-key="r_input/BODY"]');
+  const sheet=await page.locator('.sheet-wrap').boundingBox();
+  const xy=(x,y)=>[sheet.x+x/420*sheet.width,sheet.y+y/297*sheet.height];
+  const apply=async(action)=>{
+   const response=page.waitForResponse(r=>r.url().endsWith('/api/schematics/build')&&r.request().method()==='POST');
+   await action();
+   assert.equal((await response).status(),200);
+   await page.waitForFunction(()=>!document.querySelector('.statusbar')?.textContent.includes('Перестраиваем'));
+  };
+  await page.mouse.move(...xy(40,52));await page.mouse.down();
+  await page.mouse.move(...xy(153,81),{steps:7});await page.mouse.up();
+  assert.ok(await page.locator('[data-selected-section]').count()>1);
+  const original=await resistor.getAttribute('transform');
+  await apply(()=>page.getByRole('button',{name:'Зафиксировать',exact:true}).click());
+  const fixed=await downloadJson();
+  assert.equal(fixed.components.find(c=>c.id==='r_input').sections.BODY.fixed,true);
+  assert.ok(Object.values(fixed.components.find(c=>c.id==='amp').sections).every(placement=>placement.fixed));
+  await page.mouse.move(...xy(62.5,66.25));await page.mouse.down();
+  await page.mouse.move(...xy(81.25,85),{steps:5});await page.mouse.up();
+  await page.keyboard.press('Space');
+  assert.equal(await resistor.getAttribute('transform'),original);
+  await apply(()=>page.getByRole('button',{name:'Снять фиксацию',exact:true}).click());
+  assert.equal((await downloadJson()).components.find(c=>c.id==='r_input').sections.BODY.fixed,undefined);
+  await apply(()=>page.keyboard.press('Control+z'));
+  assert.equal((await downloadJson()).components.find(c=>c.id==='r_input').sections.BODY.fixed,true);
+  await openExample('demo.json');
+  await page.getByRole('button',{name:'Зафиксировать',exact:true}).waitFor({state:'hidden'});
+ });
  await check('manual wire geometry survives orthogonal edit and JSON round trip',async()=>{const box=await page.locator('.sheet-wrap').boundingBox();await page.mouse.click(box.x+300/420*box.width,box.y+180/297*box.height);await page.getByLabel('Маршруты листа').click();await page.getByRole('option',{name:/^SIGNAL/}).click();const y=page.getByLabel('Y, мм',{exact:true});const original=Number(await y.inputValue());await y.fill(String(original+5));await y.blur();await page.waitForTimeout(100);const json=await downloadJson();const manual=json.layout.routes.filter(r=>r.locked);assert.ok(manual.length);for(const r of manual)for(let i=1;i<r.points.length;i++)assert.ok(r.points[i].x===r.points[i-1].x||r.points[i].y===r.points[i-1].y);await page.locator('input[type=file]').first().setInputFiles({name:'roundtrip.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(json))});await page.locator('[data-section-key="amp/A"]').waitFor();const roundtrip=await downloadJson();assert.deepEqual(roundtrip.layout.routes.filter(r=>r.locked),manual);});
  await check('a wire segment slides; double-click adds/removes points and a bend can be dragged directly',async()=>{
   const id='editable_wire';
@@ -212,6 +241,12 @@ try{
  await check('library component can be added manually to an existing scheme',async()=>{await page.getByRole('button',{name:'+ Компонент',exact:true}).click();await page.getByLabel('Библиотечное определение').click();await page.getByRole('option',{name:/Резистор/}).click();await page.getByLabel('Номинал / значение',{exact:true}).fill('47 кОм');await page.getByRole('button',{name:'Добавить',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});const sheet=await page.locator('.sheet-wrap').boundingBox();await page.mouse.move(sheet.x+290/420*sheet.width,sheet.y+200/297*sheet.height);await page.locator('[data-placement-preview]').waitFor();await page.keyboard.press('Space');await page.mouse.click(sheet.x+290/420*sheet.width,sheet.y+200/297*sheet.height);await page.waitForFunction(()=>document.querySelector('.statusbar')?.textContent.includes('4 компонентов'));const json=await downloadJson();assert.equal(json.components.length,4);assert.equal(json.components.find(c=>c.value==='47 кОм')?.sections.BODY.rotation,90);});
  await check('manual electrical net editor uses physical pin numbers',async()=>{await page.waitForFunction(()=>!document.querySelector('.statusbar')?.textContent.includes('Перестраиваем'));await page.getByRole('button',{name:'Создать через таблицу',exact:true}).click();await page.getByLabel('Имя цепи / метки').fill('MANUAL');await page.getByLabel('Отображение',{exact:true}).click();await page.getByRole('option',{name:'Именованные метки'}).click();const dialog=page.getByRole('dialog');await dialog.locator('input[type=checkbox]:not(:disabled)').first().check();await page.getByRole('button',{name:'Применить',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.statusbar')?.textContent.includes('9 цепей'));const json=await downloadJson();assert.ok(json.nets.some(n=>n.name==='MANUAL'&&n.pins.length===1));});
  await check('constructor JSON import + graphical circle + library persistence',async()=>{await page.getByRole('button',{name:/Конструктор$/}).click();const def=JSON.parse(await fs.readFile(path.join(root,'examples/component_resistor.json'),'utf8'));def.component_code='BROWSER_TEST';def.name='Браузерный тестовый компонент';await page.locator('input[type=file]').last().setInputFiles({name:'browser-component.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(def))});await page.waitForFunction(()=>Array.from(document.querySelectorAll('input')).some(input=>input.value==='BROWSER_TEST'));await page.getByRole('checkbox',{name:'Запретить поворот всех секций на схеме'}).check();await page.getByRole('button',{name:'Окружность',exact:true}).click();const canvas=page.locator('svg').filter({has:page.locator('#component-grid')});await canvas.scrollIntoViewIfNeeded();const [from,to]=await canvas.evaluate(el=>[new DOMPoint(40,25),new DOMPoint(48,25)].map(p=>{const {x,y}=p.matrixTransform(el.getScreenCTM());return{x,y};}));await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:5});await page.mouse.up();const waiting=page.waitForResponse(r=>r.url()===base+'/api/components'&&r.request().method()==='POST');await page.getByRole('button',{name:/Сохранить в библиотеку/}).click();assert.equal((await waiting).status(),201);const saved=await(await page.request.get(base+'/api/components/BROWSER_TEST')).json();assert.ok(saved.variants[0].sections[0].graphics.some(p=>p.kind==='circle'));assert.deepEqual(saved.physical_pins,[{number:'1'},{number:'2'}]);assert.equal(saved.rotationLocked,true);await capture('browser-constructor');});
+ const exampleFiles=new Map([
+  ['instrumentation-amplifier.json',{title:'Усилитель инструментальный',sheets:1,count:15}],
+  ['rc-filter.json',{title:'Фильтр нижних частот',sheets:1,count:2}],
+  ['two-sheet-filter.json',{title:'Двухкаскадный фильтр с делителем',sheets:2,count:7}]
+ ]);
+ const downloadedExamples=new Map();
  await check('library, downloadable documents, schemas and favicon',async()=>{
   await page.getByRole('button',{name:/Библиотека$/}).click();
   await page.getByPlaceholder('Название, код или категория').fill('BROWSER_TEST');
@@ -219,13 +254,14 @@ try{
   await capture('browser-library');
   await page.getByRole('button',{name:/Документы$/}).click();
   const links=page.locator('.downloads').getByRole('link');
-  assert.equal(await links.count(),7);
-  const names=['SCHEMATIC_AI.md','COMPONENT_BUILDER_AI.md','COMPONENT_CATALOG.md','schematic.schema.json','component.schema.json','dd-emg-4ch.json','dd-emg-4ch-auto.json'];
+  assert.equal(await links.count(),10);
+  const names=['SCHEMATIC_AI.md','COMPONENT_BUILDER_AI.md','COMPONENT_CATALOG.md','schematic.schema.json','component.schema.json','dd-emg-4ch.json','dd-emg-4ch-auto.json',...exampleFiles.keys()];
   for(const name of names){
    const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Скачать '+name,exact:true}).click()]);
    assert.equal(file.suggestedFilename(),name);
    const body=await fs.readFile(await file.path(),'utf8');
    if(name.endsWith('.json'))JSON.parse(body);
+   if(exampleFiles.has(name))downloadedExamples.set(name,body);
    if(name==='COMPONENT_CATALOG.md')assert.match(body,/BROWSER_TEST/);
   }
   assert.equal(await page.locator('.downloads pre').count(),0);
@@ -233,6 +269,30 @@ try{
   assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'/favicon.svg');
   assert.equal((await page.request.get(base+'/favicon.svg')).status(),200);
   await capture('browser-documentation');
+ });
+ await check('three verification projects import from Documents and open their drawings and BOM',async()=>{
+  for(const [name,example] of exampleFiles){
+   await page.getByRole('button',{name:'Схемы',exact:true}).click();
+   const built=page.waitForResponse(response=>response.url().endsWith('/api/schematics/build')&&response.request().method()==='POST');
+   await page.locator('input[type=file]').first().setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(downloadedExamples.get(name))});
+   const response=await built;
+   assert.equal(response.status(),200);
+   const result=await response.json();
+   assert.deepEqual(result.issues.filter(issue=>issue.severity==='error'),[]);
+   assert.equal(result.schematic.components.length,example.count);
+   assert.equal(result.schematic.sheets.length,example.sheets);
+   await page.locator('.sheet-svg > svg').and(page.getByRole('img',{name:example.title,exact:true})).waitFor();
+   if(example.sheets===2){
+    assert.deepEqual(result.labels.filter(label=>label.continuation).map(label=>[label.sheet_id,label.peerSheet]),[['sheet_1','sheet_2'],['sheet_2','sheet_1']]);
+    await page.getByRole('button',{name:'Лист 2 Фильтрация и выходной делитель',exact:true}).click();
+    await page.locator('[data-section-key="series_2/BODY"]').waitFor();
+   }
+   await page.getByRole('button',{name:'Открыть перечень'}).click();
+   await page.getByText(new RegExp('физических компонентов: '+example.count)).waitFor();
+   await page.getByRole('button',{name:'Предпросмотр А4'}).click();
+   await page.getByRole('img',{name:'Лист 1 перечня элементов'}).waitFor();
+   await page.getByRole('button',{name:'Скрыть предпросмотр'}).click();
+  }
  });
  await check('theme toggle and mobile viewing without page overflow',async()=>{await page.getByRole('button',{name:/Тёмная$/}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('theme')),'dark');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false);});
  await check('importing example 00 uses server SVG and reports no warnings',async()=>{
@@ -267,7 +327,10 @@ try{
   };
   const before=await importJson(schematic);
   assert.equal(before.labels.length,0);
+  assert.deepEqual(before.schematic.components.map(c=>c.designator),['R2','R1']);
   await page.getByRole('button',{name:'Настройки построения'}).click();
+  await page.getByLabel('Порядок позиционных обозначений').click();
+  await page.getByRole('option',{name:'Сверху вниз, слева направо',exact:true}).click();
   await page.getByLabel('Максимум проходов').click();
   await page.getByRole('option',{name:'8',exact:true}).click();
   await page.getByLabel('Зазор между проводом и корпусом, мм').fill('5');
@@ -281,10 +344,11 @@ try{
   await page.getByRole('button',{name:'Применить и перестроить'}).click();
   const after=await (await response).json();
   assert.equal(after.labels.length,2);
+  assert.deepEqual(after.schematic.components.map(c=>c.designator),['R1','R2']);
   assert.notDeepEqual(after.routes,before.routes);
   await page.getByRole('button',{name:'Настройки построения'}).waitFor();
   const saved=await downloadJson();
-  assert.deepEqual(saved.layout.settings,{wireDensity:0,iterations:8,bodyClearance:5,freedom:100});
+  assert.deepEqual(saved.layout.settings,{wireDensity:0,iterations:8,bodyClearance:5,freedom:100,designatorOrder:'left-to-right'});
   assert.deepEqual(saved.components.map(c=>c.sections.BODY),schematic.components.map(c=>c.sections.BODY));
   const restored=await importJson(saved);
   assert.deepEqual(restored.schematic.layout.settings,saved.layout.settings);

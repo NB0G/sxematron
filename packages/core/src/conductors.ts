@@ -68,6 +68,11 @@ export function distanceToLead(point:Point,[tip,body]:readonly [Point,Point]){
  return Math.hypot(dx,dy);
 }
 
+/** A route may meet a pin at its terminal, but may never cross or retrace its printed lead. */
+export function intersectsLeadInterior(a:Point,b:Point,[tip,body]:readonly [Point,Point]){
+ return contactPoints(a,b,tip,body).some(p=>round(p.x)!==round(tip.x)||round(p.y)!==round(tip.y));
+}
+
 type JunctionPin={net_id?:string;lead:readonly [Point,Point]};
 type Junction={point:Point;netId:string};
 
@@ -79,7 +84,17 @@ export function junctions(routes:readonly WireRoute[],pins:readonly JunctionPin[
   if(a.wire.net_id!==b.wire.net_id)return;
   for(const p of contactPoints(a.a,a.b,b.a,b.b))remember(p,a.wire.net_id);
  });
- for(const {net_id,lead:[tip]} of pins)if(net_id!==undefined)remember(tip,net_id);
+ const leadsByNet=new Map<string,(readonly [Point,Point])[]>();
+ for(const {net_id,lead} of pins){
+  if(net_id===undefined)continue;
+  const leads=leadsByNet.get(net_id)??[];
+  leads.push(lead);
+  leadsByNet.set(net_id,leads);
+  remember(lead[0],net_id);
+ }
+ for(const {a,b,wire} of parts)for(const lead of leadsByNet.get(wire.net_id)??[]){
+  for(const p of contactPoints(a,b,...lead))remember(p,wire.net_id);
+ }
  for(const {point:p,netId} of candidates.values()){
    const directions=new Set<string>();
    const addRays=(a:Point,b:Point)=>{
@@ -89,7 +104,7 @@ export function junctions(routes:readonly WireRoute[],pins:readonly JunctionPin[
     if(Math.max(a.y,b.y)>p.y)directions.add('down');
    };
    for(const s of parts)if(s.wire.net_id===netId&&pointOnSegment(p,s.a,s.b))addRays(s.a,s.b);
-   for(const {net_id,lead:[tip,body]} of pins)if(net_id===netId&&tip.x===p.x&&tip.y===p.y)addRays(tip,body);
+   for(const [tip,body] of leadsByNet.get(netId)??[])if(pointOnSegment(p,tip,body))addRays(tip,body);
    if(directions.size>=3)points.push({point:p,netId});
  }
  return points.sort((a,b)=>a.point.x-b.point.x||a.point.y-b.point.y);

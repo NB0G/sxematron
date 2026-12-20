@@ -3,7 +3,7 @@ import {wireShortcuts} from './wire-shortcuts.js';
 import {betterQuality} from './quality.js';
 import {finishDrawing} from './optimization.js';
 import {continuationPairs,PARALLEL_WIRE_SPACING,wireSpacingCheck} from './connections.js';
-import {contactPoints,distanceToLead,junctionPins,junctions,parallelGap,physicalPinKey,PREFERRED_JUNCTION_CLEARANCE} from './conductors.js';
+import {contactPoints,distanceToLead,intersectsLeadInterior,junctionPins,junctions,parallelGap,physicalPinKey,PREFERRED_JUNCTION_CLEARANCE} from './conductors.js';
 import type {Schematic,PlacedSection,WireRoute,Point,Issue,RenderedLabel,Terminal,Pin,Net,RoutingTrace} from './types.js';
 import {routingLimits,routingSettings} from './types.js';
 import {PAGE,stampBounds,WIRING_TOP_LEFT,symbolScale,placedBodyBounds,pinPosition,pinDirection,intersects,snapWiring,WIRING_GRID,simplify,same,pointOnSegment,round,printedTextBounds,segmentHitsBounds as segmentHits,type Bounds} from './geometry.js';
@@ -150,7 +150,7 @@ function occupied(wires:WireRoute[],net:string){
 }
 
 type Blocked=((a:Point,b:Point,owner?:PlacedSection)=>boolean)&{turn?:(p:Point)=>boolean;crossingCost?:(path:Point[])=>number};
-function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<typeof wireSpacingCheck>,pinExits?:Occupancy['tracks']):Blocked{
+function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<typeof wireSpacingCheck>,pinExits?:Occupancy['tracks'],ownLeads:Segment[]=[]):Blocked{
  const horizontal=new Map<number,Box[]>(),vertical=new Map<number,Box[]>();
  function near(horizontalEdge:boolean,axis:number){
   const cache=horizontalEdge?horizontal:vertical;
@@ -167,6 +167,7 @@ function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<
   const candidates=horizontalEdge?near(true,a.y):a.x===b.x?near(false,a.x):boxes;
   if(candidates.some(o=>(!owner||o.owner!==owner)&&segmentHits(a,b,o.bounds)))return true;
   if(a.x===b.x&&a.y===b.y)return false;
+  if(ownLeads.some(lead=>intersectsLeadInterior(a,b,lead)))return true;
   const axis=a.x===b.x?'x':'y',at=axis==='x'?a.x:a.y,k=bucket(at);
   for(let i=k-1;i<=k+1;i++){
    const key=axis+i;
@@ -338,6 +339,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   const add=(r:WireRoute)=>{routes.push(r);sheetRoutes.push(r);};
   const sectionEndpoints=[...endpoints.values()].filter(e=>e.placed.sheet_id===sheet);
   const printedPins=junctionPins(bodies,(instance,pin)=>assignedNet.get(physicalPinKey(instance,pin)));
+  const leadsByNet=new Map<string,Segment[]>();
+  for(const {net_id,lead} of printedPins)if(net_id!==undefined)addToMap(leadsByNet,net_id,lead);
   const pinFootprints=new FootprintIndex<typeof printedPins[number]>();
   for(const pin of printedPins){
    const [tip,body]=pin.lead,padding=Math.max(pin.clearance,PREFERRED_JUNCTION_CLEARANCE);
@@ -384,7 +387,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const from=a?pinExit(a):start,to=b?pinExit(b):end;
    const heading=direction(start,wire.points[1]),tail=direction(wire.points.at(-2)!,end);
    const foreign=occupied(wires,net.id),boxes=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   const clear=collision(boxes,foreign,net.id,tooClose,exitTracks);
+   const clear=collision(boxes,foreign,net.id,tooClose,exitTracks,leadsByNet.get(net.id));
    // A replay must stay on the same pair of vertices. Only these two contacts
    // may still touch any same-net conductor after the move.
    const sameNet=wires.filter(w=>w.net_id===net.id).flatMap(w=>segments(w.points));
@@ -426,6 +429,10 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   }
   const density=settings.wireDensity;
   const namedBreakCost=28+density*2.8;
+  // A ground symbol carries the connection without a text label. Keep
+  // nearby pins on the same island, but avoid long routes to remote pins.
+  const groundBreakCost=16+density*.35;
+  const groundGroupDistance=12+density*.22;
   const loadPenalty=1.8*(1-density/100);
   const plans=(first?[first,...s.nets.filter(n=>n!==first)]:s.nets).flatMap(net=>{
    const ends=net.pins.map(p=>endpoints.get(terminalKey(p))).filter((e):e is Endpoint=>!!e);
@@ -444,7 +451,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   function wireGroups(local:Endpoint[],net:Net){
    if(net.render!=='auto')return [local];
    const remaining=new Set(local),groups:Endpoint[][]=[];
-   const limit=6+density*2.1;
+   const limit=net.role==='ground'?groundGroupDistance:6+density*2.1;
    while(remaining.size){
     const start=remaining.values().next().value!;
     remaining.delete(start);
@@ -494,7 +501,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    if(!fixed.length&&local.length===1)continue;
    let foreign=occupied(sheetRoutes,net.id);
    const obstacles:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   let blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks),guide=[...obstacles,...trackGuides(foreign)];
+   let blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks,leadsByNet.get(net.id)),guide=[...obstacles,...trackGuides(foreign)];
    function toTree(start:Point,lead:Point,heading:number,tree:Segment[],search=true){
     const goals=new Map<string,Point>();
     for(const [a,b] of tree){
@@ -655,7 +662,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      if(removable.length){
       repairBudget--;
       const use=(wires:WireRoute[])=>{
-       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks);guide=[...obstacles,...trackGuides(foreign)];
+       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks,leadsByNet.get(net.id));guide=[...obstacles,...trackGuides(foreign)];
       };
       use(kept);
       const proposal=findBranch();
@@ -693,7 +700,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      const travel=segments(path).reduce((total,[p,q])=>total+dist(p,q),0);
      const excess=travel-dist(path[0],path.at(-1)!);
      const congestion=(blocked.crossingCost?.(path)??0)/4;
-     if(!blockers.length&&travel+8*Math.max(0,path.length-2)+excess*.4+loadPenalty*congestion>namedBreakCost){
+     const breakCost=net.role==='ground'?groundBreakCost:namedBreakCost;
+     if(!blockers.length&&travel+8*Math.max(0,path.length-2)+excess*.4+loadPenalty*congestion>breakCost){
       enqueue(net,a);enqueue(net,b);
       continue;
      }
@@ -793,7 +801,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    const tree=connected.size?[...connected]:allTree;
    const attached=connected.size>0;
    if(!manual&&attached&&labels.some(l=>l.net_id===net.id&&tree.some(([a,b])=>pointOnSegment(l.point,a,b))))return;
-   const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign,net.id,tooClose,exitTracks);
+   const boxes:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))],conflicts=collision(boxes,foreign,net.id,tooClose,exitTracks,leadsByNet.get(net.id));
    // A short branch to a nearby already-drawn ground is more legible
    // than parallel stubs each terminating in a separate earth symbol.
    if(ground&&!manual&&!attached&&tree.length&&labels.some(l=>l.net_id===net.id)&&!conflicts(e.point,lead,e.placed)){

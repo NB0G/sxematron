@@ -31,6 +31,14 @@ const documentDownloads=[
    {path:'/api/examples/reference/dd-emg-4ch.json',name:'dd-emg-4ch.json',title:'Эталонная схема DD-ЭМГ',description:'Проект с готовой компоновкой и зафиксированными положениями.'},
    {path:'/api/examples/reference/dd-emg-4ch-auto.json',name:'dd-emg-4ch-auto.json',title:'DD-ЭМГ для автопостроения',description:'Та же электрическая схема для проверки автоматической компоновки.'}
   ]
+ },
+ {
+  title:'Проекты для проверки',
+  files:[
+   {path:'/api/examples/instrumentation-amplifier.json',name:'instrumentation-amplifier.json',title:'Инструментальный усилитель',description:'Исходная схема р19 с четырьмя секциями ОУ и данными для перечня элементов.'},
+   {path:'/api/examples/rc-filter.json',name:'rc-filter.json',title:'Однокаскадный RC-фильтр',description:'Два компонента для проверки импорта, проводника и обозначения земли.'},
+   {path:'/api/examples/two-sheet-filter.json',name:'two-sheet-filter.json',title:'Двухкаскадный фильтр с делителем',description:'Два листа с переходом между каскадами и заполненный перечень элементов.'}
+  ]
  }
 ];
 

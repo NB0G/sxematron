@@ -1,0 +1,110 @@
+{
+  "format_version": "1.0",
+  "document": {
+    "title": "Фильтр нижних частот",
+    "designation": "ФНЧ.001 Э3"
+  },
+  "sheets": [
+    {
+      "id": "sheet_1",
+      "title": "Входной фильтр"
+    }
+  ],
+  "groups": [],
+  "components": [
+    {
+      "id": "series",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "part": {
+        "manufacturer": "Yageo",
+        "part_number": "RC0603FR-0710KL",
+        "package": "0603",
+        "tolerance": "±1 %",
+        "power": "0,1 Вт"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1",
+          "position": {
+            "x": 100,
+            "y": 70
+          },
+          "rotation": 0,
+          "locked": true
+        }
+      }
+    },
+    {
+      "id": "shunt",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "part": {
+        "manufacturer": "Murata",
+        "part_number": "GRM188R71H104KA93D",
+        "package": "0603",
+        "voltage": "50 В"
+      },
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1",
+          "position": {
+            "x": 150,
+            "y": 100
+          },
+          "rotation": 90,
+          "locked": true
+        }
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "input",
+      "name": "Вход",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "series",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "output",
+      "name": "Выход",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "series",
+          "number": "2"
+        },
+        {
+          "instance_id": "shunt",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ground",
+      "name": "0 В",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "shunt",
+          "number": "2"
+        }
+      ],
+      "role": "ground"
+    }
+  ],
+  "layout": {
+    "mode": "mixed",
+    "unit": "mm",
+    "routes": []
+  }
+}
