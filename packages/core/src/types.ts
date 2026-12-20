@@ -7,7 +7,7 @@ export type Variant={variant_code:string;name:string;sections:Section[]};
 export type PartDetails={manufacturer?:string;part_number?:string;package?:string;tolerance?:string;power?:string;voltage?:string;description?:string;note?:string};
 export type PartOption=PartDetails&{id:string;value?:string};
 export type ComponentDefinition={format_version:'1.0';component_code:string;name:string;category:string;positional_prefix:string;description?:string;part?:PartDetails;part_options?:PartOption[];rotationLocked?:boolean;physical_pins:{number:string}[];variants:Variant[]};
-export type Placement={sheet_id?:string;tag?:string;position?:Point;locked?:boolean;rotation?:number;autoRotation?:boolean;mirror?:boolean;relative?:boolean};
+export type Placement={sheet_id?:string;tag?:string;position?:Point;locked?:boolean;fixed?:boolean;rotation?:number;autoRotation?:boolean;mirror?:boolean;relative?:boolean};
 export type Instance={id:string;component_code:string;variant_code:string;value?:string;part?:PartDetails;part_option_id?:string;tag?:string;designator?:string;definition_fingerprint?:string;sections:Record<string,Placement>};
 export type Terminal={instance_id:string;number:string};
 export type Net={id:string;name?:string;sheet_id?:string;manual?:boolean;render:'wire'|'label'|'auto';role?:'signal'|'positive_supply'|'negative_supply'|'ground';pins:Terminal[]};
@@ -35,7 +35,7 @@ export type Library=ComponentDefinition[];
 export const groupTag=(a:Pick<PlacedSection,'placement'|'instance'>)=>a.placement.tag??a.instance.tag;
 
 
-export type RoutingSettings={iterations?:number;bodyClearance?:number;wireDensity?:number;freedom?:number};
+export type RoutingSettings={iterations?:number;bodyClearance?:number;wireDensity?:number;freedom?:number;designatorOrder?:'right-to-left'|'left-to-right'};
 export const routingLimits={
  iterations:{min:1,max:8,default:5},
  bodyClearance:{min:0.5,max:5,default:1.25},
@@ -57,6 +57,7 @@ export function routingSettings(layout:Schematic['layout']):Required<RoutingSett
   iterations:layout.settings?.iterations??routingLimits.iterations.default,
   bodyClearance:layout.settings?.bodyClearance??routingLimits.bodyClearance.default,
   wireDensity:layout.settings?.wireDensity??routingLimits.wireDensity.default,
+  designatorOrder:layout.settings?.designatorOrder??'right-to-left',
   freedom:layout.settings?.freedom??routingLimits.freedom.default
  };
 }

@@ -15,15 +15,15 @@ function withComponent(){
 }
 test('project routing controls have defaults and reject unsafe ranges without mutating the input',()=>{
  const s=withComponent();
- assert.deepEqual(routingSettings(s.layout),{iterations:5,bodyClearance:1.25,wireDensity:50,freedom:25});
+ assert.deepEqual(routingSettings(s.layout),{iterations:5,bodyClearance:1.25,wireDensity:50,freedom:25,designatorOrder:'right-to-left'});
  assert.equal(s.layout.settings,undefined);
  assert.equal(effectiveFreedom(s),100);
  s.components[0].sections.BODY.position={x:100,y:100};
  assert.equal(effectiveFreedom(s),25);
  for(const settings of [{iterations:1,bodyClearance:.5,wireDensity:0,freedom:0},{iterations:8,bodyClearance:5,wireDensity:100,freedom:100}]){
-  s.layout.settings=settings;assert.deepEqual(validateSchematic(s,lib),[]);assert.deepEqual(routingSettings(s.layout),settings);
+  s.layout.settings=settings;assert.deepEqual(validateSchematic(s,lib),[]);assert.deepEqual(routingSettings(s.layout),{...settings,designatorOrder:'right-to-left'});
  }
- for(const settings of [{iterations:9},{iterations:0},{iterations:1.5},{wireDensity:101},{bodyClearance:.49},{freedom:101},{freedom:-1}]){
+ for(const settings of [{iterations:9},{iterations:0},{iterations:1.5},{wireDensity:101},{bodyClearance:.49},{freedom:101},{freedom:-1},{designatorOrder:'invalid'}] as NonNullable<Schematic['layout']['settings']>[]){
   s.layout.settings=settings;assert.equal(validateSchematic(s,lib)[0].code,'SCHEMA');
  }
 });

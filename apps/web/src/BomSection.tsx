@@ -32,7 +32,7 @@ export function BomSection({schematic,library,ready,busy,dirty,onOpenSchematic,o
  const [selected,setSelected]=useState('');
  const [onlyPending,setOnlyPending]=useState(false);
  const [draft,setDraft]=useState<{instanceId:string;patch:PartPatch}>();
- const [previewPage,setPreviewPage]=useState<number>();
+ const [showPreview,setShowPreview]=useState(false);
  const [pdfPending,setPdfPending]=useState(false);
  const [savingOption,setSavingOption]=useState(false);
  const [message,setMessage]=useState<{severity:'error'|'success';text:string}>();
@@ -47,13 +47,11 @@ export function BomSection({schematic,library,ready,busy,dirty,onOpenSchematic,o
  const resolution=edited&&definition?resolvePart(edited,definition):undefined;
  const fileBase=pe3Designation(schematic.document.designation).replace(/[\\/:*?"<>|]/g,'_');
  const canExport=ready&&!busy&&!error&&rows.length>0;
- const showPreview=previewPage!==undefined;
  const preview=useMemo(()=>{
   if(!showPreview||!rows.length)return {pages:[],error:''};
   try {return {pages:renderBomPages(schematic.document,rows),error:''};}
   catch(error){return {pages:[],error:String(error)};}
  },[showPreview,schematic.document,rows]);
- const page=Math.min(previewPage??0,preview.pages.length-1);
 
  function update(next:PartPatch){
   if(instance)setDraft({instanceId:instance.id,patch:{...patch,...next}});
@@ -164,17 +162,12 @@ export function BomSection({schematic,library,ready,busy,dirty,onOpenSchematic,o
       </table>
      </Paper>
      <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
-      <Button variant="outlined" disabled={!canExport} onClick={()=>setPreviewPage(previewPage===undefined?0:undefined)}>{previewPage===undefined?'Предпросмотр А4':'Скрыть предпросмотр'}</Button>
-      {!!preview.pages.length&&<>
-       <Button disabled={page<=0} onClick={()=>setPreviewPage(page-1)}>Назад</Button>
-       <Typography>{page+1} / {preview.pages.length}</Typography>
-       <Button disabled={page>=preview.pages.length-1} onClick={()=>setPreviewPage(page+1)}>Далее</Button>
-      </>}
+      <Button variant="outlined" disabled={!canExport} aria-expanded={showPreview} onClick={()=>setShowPreview(value=>!value)}>{showPreview?'Скрыть предпросмотр':'Предпросмотр А4'}</Button>
      </Stack>
      {preview.error&&<Alert severity="error">{preview.error}</Alert>}
-     {preview.pages[page]&&<Box sx={{maxWidth:650,mx:'auto',width:'100%',border:'1px solid var(--border)'}}>
-      <img alt={'Лист '+(page+1)+' перечня элементов'} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(preview.pages[page])} style={{width:'100%',display:'block'}}/>
-     </Box>}
+     {preview.pages.map((svg,index)=><Box key={index} sx={{maxWidth:650,mx:'auto',width:'100%',border:'1px solid var(--border)'}}>
+      <img alt={'Лист '+(index+1)+' перечня элементов'} src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)} style={{width:'100%',display:'block'}}/>
+     </Box>)}
     </>}
    </Stack>
   </div>

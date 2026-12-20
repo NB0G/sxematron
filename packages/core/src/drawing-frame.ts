@@ -79,7 +79,7 @@ export function renderDrawingFrame({format,number,total,document}:FrameOptions):
  const start=stamp.x,top=stamp.y,split=start+65;
  const changeColumns=[start,start+7,start+17,start+40,start+55,split];
  const labels=['Изм.','Лист','№ докум.','Подп.','Дата'];
- const changeLabelY=top+(form==='1'?20:10);
+ const changeLabelY=top+10;
  let svg=`<g class="sheet-frame" fill="none" stroke="#111"><rect x="${x}" y="${y}" width="${right-x}" height="${bottom-y}" stroke-width=".5"/>`;
  svg+=`<g class="title-block" data-form="${form}">`;
  svg+=horizontal(top,start,right);
@@ -101,12 +101,9 @@ export function renderDrawingFrame({format,number,total,document}:FrameOptions):
   const title=document.title.trim()===kind?'':document.title;
   svg+=horizontal(designationBottom,split,right);
   svg+=vertical(detail,designationBottom,bottom);
-  svg+=drawingLine(right-10,top,right-10,designationBottom,.18).replace('/>',' stroke-dasharray="4 1"/>');
-  svg+=drawingLine(right-10,top+5,right,top+5,.18).replace('/>',' stroke-dasharray="4 1"/>');
-  svg+=cellText(right-10,top,10,5,'Вер.');
-  svg+=cellText(split,top,110,15,document.designation,5);
+  svg+=cellText(split,top,right-split,15,document.designation,5);
   const roles=form==='1'
-   ?['Разраб.','Пров.','Т. контр.','','Н. контр.','Утв.']
+   ?['Разраб.','Пров.','Т. контр.','','','','Н. контр.','Утв.']
    :['Разраб.','Пров.','','Н. контр.','Утв.'];
   const names:Record<number,string|undefined>={0:document.author,1:document.checked,[roles.length-1]:document.approved};
   roles.forEach((role,i)=>{
@@ -138,9 +135,8 @@ export function renderDrawingFrame({format,number,total,document}:FrameOptions):
   }
  }else{
   svg+=vertical(right-10,top,bottom)+horizontal(top+5,right-10,right,.25);
-  svg+=`<path d="M ${right-20} ${top} V ${bottom} M ${right-20} ${top+5} H ${right-10}" stroke-width=".18" stroke-dasharray="4 1"/>`;
-  svg+=cellText(split,top,100,15,document.designation,5);
-  svg+=cellText(right-20,top,10,5,'Вер.')+cellText(right-10,top,10,5,'Лист');
+  svg+=cellText(split,top,110,15,document.designation,5);
+  svg+=cellText(right-10,top,10,5,'Лист');
   svg+=cellText(right-10,top+5,10,10,number,3.5);
  }
  svg+='</g>';

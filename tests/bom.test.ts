@@ -32,7 +32,7 @@ test('counts physical instances, not sections; expands repeats before collection
  s.templates=[{id:'t',components:[{...inst('t1'),part:{package:'0603'}}],nets:[],ports:{}}];s.repeat_instances=[{id:'repeated',template_id:'t',count:2}];
  const expanded=expandRepeats(s).schematic;assignDesignators(expanded,[def]);
  const rows=groupBom(collectBom(expanded,[def]));
- assert.equal(rows.reduce((n,r)=>n+r.quantity,0),6);assert.equal(rows.length,2);assert.match(rows[0].designators,/R1–R3/);
+ assert.equal(rows.reduce((n,r)=>n+r.quantity,0),6);assert.deepEqual(rows.map(row=>row.designators),['R1–R3','R4','R5, R6']);
 });
 test('A4 pagination and CSV are deterministic and escaped',()=>{
  const rows=Array.from({length:100},(_,i)=>({prefix:'R',designators:'R'+(i+1),name:'Резистор 10 кОм',quantity:1,note:'',ids:[String(i)]}));

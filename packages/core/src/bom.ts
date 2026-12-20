@@ -92,14 +92,21 @@ export function collectBom(schematic:Schematic,library:Library):BomItem[]{
  }).sort((a,b)=>compareDesignators(a.designator,b.designator));
 }
 export function groupBom(items:BomItem[]):BomRow[]{
- const groups=new Map<string,BomItem[]>();
- for(const item of items){
-   // Identical physical specification, not merely identical UGO or nominal.
-   const key=JSON.stringify([item.prefix,item.componentCode,normalizedValue(item.value,item.prefix),item.note,...partFields.map(k=>item.details[k]??'')]);
-   const group=groups.get(key)??[];group.push(item);groups.set(key,group);
+ const ordered=[...items].sort((a,b)=>compareDesignators(a.designator,b.designator));
+ const key=(item:BomItem)=>JSON.stringify([item.prefix,item.componentCode,normalizedValue(item.value,item.prefix),item.note,...partFields.map(field=>item.details[field]??'')]);
+ const rows:BomRow[]=[];
+ let start=0;
+ while(start<ordered.length){
+  const first=ordered[start],identity=key(first);
+  let end=start+1;
+  while(end<ordered.length&&key(ordered[end])===identity&&
+   split(ordered[end].designator).number===split(ordered[end-1].designator).number+1)end++;
+  const group=ordered.slice(start,end);
+  rows.push({prefix:first.prefix,designators:compactDesignators(group.map(item=>item.designator)),name:first.name,
+   quantity:group.length,note:first.note,ids:group.map(item=>item.id)});
+  start=end;
  }
- return [...groups.values()].map(g=>({prefix:g[0].prefix,designators:compactDesignators(g.map(i=>i.designator)),name:g[0].name,quantity:g.length,note:g[0].note,ids:g.map(i=>i.id)}))
- .sort((a,b)=>compareDesignators(a.designators.split(/[,–]/)[0],b.designators.split(/[,–]/)[0]));
+ return rows;
 }
 export function bomCsv(rows:BomRow[]):string{
  const quote=(s:string)=>'"'+s.replace(/"/g,'""')+'"';

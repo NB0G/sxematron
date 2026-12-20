@@ -79,11 +79,11 @@ test('A3 preview and print use the measured first stamp and compact continuation
   assert.match(svg,/rotate\(180 55 12\)/);
   assert.match(svg,/Инв\. № подл\./);
  }
- assert.ok(first.includes(ruling(237,237,237,262)));
+ assert.ok(first.includes(ruling(237,237,237,252)));
  assert.ok(continuation.includes(ruling(237,277,237,292)));
  assert.match(first,/Разраб\./);
  assert.doesNotMatch(continuation,/Разраб\./);
- assert.match(continuation,/Вер\./);
+ assert.doesNotMatch(continuation,/Вер\./);
  const inside=(svg:string,value:string,limits:number[])=>{
   const item=[...svg.matchAll(/<text x="([^"]*)" y="([^"]*)" font-size="([^"]*)"[^>]*>([^<]*)<\/text>/g)]
    .find((match)=>match[4]===value);
@@ -92,10 +92,10 @@ test('A3 preview and print use the measured first stamp and compact continuation
   assert.ok(box.x1>limits[0]&&box.y1>limits[1]&&box.x2<limits[2]&&box.y2<limits[3],JSON.stringify(box));
  };
  inside(first,'Аналоговая часть',[295,252,365,277]);
- inside(first,schematic.document.author!,[247,262,270,267]);
- inside(first,schematic.document.checked!,[247,267,270,272]);
+ inside(first,schematic.document.author!,[247,252,270,257]);
+ inside(first,schematic.document.checked!,[247,257,270,262]);
  inside(first,'медицинской электроники',[365,277,415,292]);
- inside(continuation,schematic.document.designation,[295,277,395,292]);
+ inside(continuation,schematic.document.designation,[295,277,405,292]);
  for(const [sheetId,form] of [['sheet_1','1'],['continued','2a']]){
   const svg=new TextDecoder().decode(exportSheets(diagram,{sheetId}).bytes);
   assert.match(svg,new RegExp(`data-form="${form}"`));
