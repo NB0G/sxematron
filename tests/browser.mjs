@@ -294,6 +294,34 @@ try{
    await page.getByRole('button',{name:'Скрыть предпросмотр'}).click();
   }
  });
+ await check('all PE3 preview pages stay mounted in vertical scroll order',async()=>{
+  await page.getByRole('button',{name:'Схемы',exact:true}).click();
+  const schematic=JSON.parse(downloadedExamples.get('rc-filter.json'));
+  schematic.document.title='Многостраничный перечень';
+  schematic.components=Array.from({length:32},(_,index)=>({
+   id:'preview_'+index,
+   component_code:'GEN_R',
+   variant_code:'01',
+   value:(index+1)+' кОм',
+   sections:{BODY:{sheet_id:'sheet_1',position:{x:50+(index%8)*45,y:65+Math.floor(index/8)*35},locked:true}}
+  }));
+  schematic.nets=[];
+  const request=page.waitForResponse(r=>r.url().endsWith('/api/schematics/build')&&r.request().method()==='POST');
+  await page.locator('input[type=file]').first().setInputFiles({name:'pe3-preview.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(schematic))});
+  assert.equal((await request).status(),200);
+  await page.locator('[data-section-key="preview_31/BODY"]').waitFor();
+  await page.getByRole('button',{name:'Открыть перечень'}).click();
+  await page.getByRole('button',{name:'Предпросмотр А4'}).click();
+  const preview=page.getByRole('img',{name:/Лист [12] перечня элементов/});
+  await preview.nth(1).waitFor();
+  const positions=await preview.evaluateAll(images=>images.map(img=>({
+   label:img.alt,top:img.getBoundingClientRect().top,bottom:img.getBoundingClientRect().bottom
+  })));
+  assert.deepEqual(positions.map(page=>page.label),['Лист 1 перечня элементов','Лист 2 перечня элементов']);
+  assert.ok(positions[1].top>positions[0].bottom);
+  await preview.nth(1).scrollIntoViewIfNeeded();
+  assert.equal(await preview.count(),2);
+ });
  await check('theme toggle and mobile viewing without page overflow',async()=>{await page.getByRole('button',{name:/Тёмная$/}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('theme')),'dark');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false);});
  await check('importing example 00 uses server SVG and reports no warnings',async()=>{
   await page.getByRole('button',{name:/Схемы$/}).click();

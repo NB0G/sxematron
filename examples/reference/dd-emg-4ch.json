@@ -735,7 +735,7 @@
         "BODY": {
           "sheet_id": "ch1",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 93.75
           },
           "locked": true,
@@ -859,7 +859,7 @@
         "BODY": {
           "sheet_id": "ch1",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 176.25
           },
           "locked": true,
@@ -1488,8 +1488,8 @@
         "BODY": {
           "sheet_id": "ch1",
           "position": {
-            "x": 310,
-            "y": 111.25
+            "x": 311.25,
+            "y": 107.5
           },
           "locked": true,
           "rotation": 90,
@@ -2013,7 +2013,7 @@
         "BODY": {
           "sheet_id": "ch2",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 93.75
           },
           "locked": true,
@@ -2137,7 +2137,7 @@
         "BODY": {
           "sheet_id": "ch2",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 176.25
           },
           "locked": true,
@@ -2766,8 +2766,8 @@
         "BODY": {
           "sheet_id": "ch2",
           "position": {
-            "x": 310,
-            "y": 111.25
+            "x": 311.25,
+            "y": 107.5
           },
           "locked": true,
           "rotation": 90,
@@ -3291,7 +3291,7 @@
         "BODY": {
           "sheet_id": "ch3",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 93.75
           },
           "locked": true,
@@ -3415,7 +3415,7 @@
         "BODY": {
           "sheet_id": "ch3",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 176.25
           },
           "locked": true,
@@ -4044,8 +4044,8 @@
         "BODY": {
           "sheet_id": "ch3",
           "position": {
-            "x": 310,
-            "y": 111.25
+            "x": 311.25,
+            "y": 107.5
           },
           "locked": true,
           "rotation": 90,
@@ -4569,7 +4569,7 @@
         "BODY": {
           "sheet_id": "ch4",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 93.75
           },
           "locked": true,
@@ -4693,7 +4693,7 @@
         "BODY": {
           "sheet_id": "ch4",
           "position": {
-            "x": 65,
+            "x": 68.75,
             "y": 176.25
           },
           "locked": true,
@@ -5322,8 +5322,8 @@
         "BODY": {
           "sheet_id": "ch4",
           "position": {
-            "x": 310,
-            "y": 111.25
+            "x": 311.25,
+            "y": 107.5
           },
           "locked": true,
           "rotation": 90,
@@ -5782,11 +5782,11 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 151.25,
-            "y": 93.75
+            "x": 136.25,
+            "y": 88.75
           },
           "locked": true,
-          "rotation": 180,
+          "rotation": 90,
           "mirror": false,
           "relative": false
         }
@@ -5887,11 +5887,11 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 157.5,
-            "y": 47.5
+            "x": 185,
+            "y": 91.25
           },
           "locked": true,
-          "rotation": 90,
+          "rotation": 270,
           "mirror": false,
           "relative": false
         }
@@ -6391,7 +6391,7 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 337.5,
+            "x": 322.5,
             "y": 186.25
           },
           "locked": true,
@@ -6412,8 +6412,8 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 318.75,
-            "y": 207.5
+            "x": 315,
+            "y": 201.25
           },
           "locked": true,
           "rotation": 90,
@@ -6433,8 +6433,8 @@
         "BODY": {
           "sheet_id": "common",
           "position": {
-            "x": 363.75,
-            "y": 207.5
+            "x": 337.5,
+            "y": 201.25
           },
           "locked": true,
           "rotation": 90,
@@ -11361,7 +11361,7 @@
             "y": 95
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 95
           }
         ],
@@ -11429,7 +11429,7 @@
             "y": 177.5
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 177.5
           }
         ],
@@ -11453,7 +11453,7 @@
             "y": 95
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 95
           }
         ],
@@ -11521,7 +11521,7 @@
             "y": 177.5
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 177.5
           }
         ],
@@ -11545,7 +11545,7 @@
             "y": 95
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 95
           }
         ],
@@ -11613,7 +11613,7 @@
             "y": 177.5
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 177.5
           }
         ],
@@ -11637,7 +11637,7 @@
             "y": 95
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 95
           }
         ],
@@ -11705,7 +11705,7 @@
             "y": 177.5
           },
           {
-            "x": 62.5,
+            "x": 66.25,
             "y": 177.5
           }
         ],
