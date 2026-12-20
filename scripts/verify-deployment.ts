@@ -1,6 +1,7 @@
 /** Run explicitly after deployment: node --import tsx scripts/verify-deployment.ts [https://host] */
 import assert from 'node:assert/strict';
 import {auditConnections} from '../packages/core/src/connections.js';
+import {junctionPins,junctions,physicalPinKey} from '../packages/core/src/conductors.js';
 import {onWiringGrid,pinPosition} from '../packages/core/src/geometry.js';
 import type {Library,Point,Resolved,Schematic} from '../packages/core/src/types.js';
 
@@ -83,7 +84,41 @@ async function checkReference(filename:string,library:Library){
  console.log(`${filename}: 801/801 выводов, 16 сторон переходов, 5 штампов, сетка 1,25 мм, ${Math.round(performance.now()-start)} мс`);
 }
 
+async function checkExamples(library:Library){
+ for(const [filename,sheetCount,terminals] of [
+  ['rc-filter.json',1,4],
+  ['two-sheet-filter.json',2,14],
+  ['instrumentation-amplifier.json',1,44]
+ ] as const){
+  const project=await json<Schematic>('/api/examples/'+filename);
+  const built=await json<PreviewResponse>('/api/schematics/build',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({schematic:project,library,preview:true})
+  });
+  assert.equal(built.schematic.sheets.length,sheetCount,filename);
+  assert.deepEqual(built.issues.filter(issue=>issue.severity==='error'),[],filename);
+  const audit=auditConnections(built);
+  assert.deepEqual(audit.issues,[],filename);
+  assert.equal(audit.expected.size,terminals,filename);
+  assert.equal(audit.missingTerminals,0,filename);
+  if(filename==='instrumentation-amplifier.json'){
+   const diff=built.schematic.nets.find(net=>net.id==='diff_p');
+   assert.ok(diff,filename);
+   const pinKeys=new Set(diff.pins.map(pin=>physicalPinKey(pin.instance_id,pin.number)));
+   const pins=junctionPins(built.sections,(id,number)=>pinKeys.has(physicalPinKey(id,number))?diff.id:undefined);
+   const sheet=built.schematic.sheets[0].id;
+   const dots=junctions(built.routes.filter(route=>route.net_id===diff.id&&route.sheet_id===sheet),pins);
+   assert.equal(dots.length,1,`${filename}: ожидается один Т-узел DIFF_P`);
+   const [{point}]=dots;
+   assert.ok(built.previews[sheet]?.includes(`<circle cx="${point.x}" cy="${point.y}" r="0.4"`),`${filename}: точка DIFF_P не нарисована в SVG`);
+  }
+  console.log(`${filename}: ${terminals}/${terminals} выводов, листов ${sheetCount}, без ошибок`);
+ }
+}
+
 const {components}=await json<{components:Library}>('/api/library/export');
 checkStock(components);
 console.log(`${host.origin}: проверены демонстрационные варианты R/C и УГО DEMO_IC и DEMO_TRANSISTOR`);
 for(const filename of ['dd-emg-4ch.json','dd-emg-4ch-auto.json'])await checkReference(filename,components);
+
+await checkExamples(components);
