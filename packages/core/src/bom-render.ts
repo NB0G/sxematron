@@ -1,15 +1,16 @@
 import {zipSync,strToU8} from 'fflate';
-import {bundledDrawingFont,outlineSvgText,embedDrawingFont,DRAWING_FONT_SCALE,DRAWING_FONT_FAMILY} from './font.js';
+import {bundledDrawingFont,outlineSvgText,embedDrawingFont,DRAWING_FONT_FAMILY} from './font.js';
 import {FONT_BASE64} from './font-data.js';
-import {cellText,documentFrame,documentStampTop,drawingLine,escapeXml,renderDrawingFrame,wrapDrawingText} from './drawing-frame.js';
+import {cellText,documentFrame,documentStampTop,drawingLine,escapeXml,frameStroke,rulingStroke,renderDrawingFrame,wrapDrawingText} from './drawing-frame.js';
 import type {Schematic} from './types.js';
 import type {BomRow} from './bom.js';
 
 const rowHeight=8;
+export const bomSheetSize={width:210,height:297};
 const headerBottom=documentFrame.y+15;
-const fontSize=3.5;
+const fontSize=5;
 const widths=[20,110,10,45];
-const positions=[20,40,150,160,205];
+export const bomColumns=[20,40,150,160,205] as const;
 const names:Record<string,string>={C:'Конденсаторы',DA:'Аналоговые интегральные схемы',DD:'Цифровые интегральные схемы',G:'Генераторы',R:'Резисторы',SB:'Кнопки',UV:'Стабилизаторы напряжения',VD:'Диоды',XS:'Контактные соединители',L:'Катушки индуктивности',VT:'Транзисторы'};
 
 export function pe3Designation(value:string):string{
@@ -17,11 +18,12 @@ export function pe3Designation(value:string):string{
  return base?base+' ПЭ3':'ПЭ3';
 }
 
-type PrintedRow={cells:string[];heading?:boolean};
+type PrintedRow={cells:string[];source?:BomRow};
+export type BomPage={svg:string;rowAreas:{row:BomRow;top:number;height:number}[]};
 
 function groupHeading(prefix:string):PrintedRow{
  const name=names[prefix];
- return {cells:['',name?`${name} ${prefix}`:`Группа ${prefix}`],heading:true};
+ return {cells:['',name||`Группа ${prefix}`]};
 }
 
 function paginate(rows:BomRow[]):PrintedRow[][]{
@@ -31,54 +33,60 @@ function paginate(rows:BomRow[]):PrintedRow[][]{
  const next=()=>{page=[];pages.push(page);};
  for(const row of rows){
   const cells=[row.designators,row.name,String(row.quantity),row.note]
-   .map((value,i)=>wrapDrawingText(value,widths[i]-3,fontSize));
+   .map((value,i)=>wrapDrawingText(value,widths[i]-3,fontSize,true));
   const size=Math.max(...cells.map(cell=>cell.length));
   const newGroup=row.prefix!==previous;
   const beforeGroup=page.length>0&&newGroup?1:0;
-  const headingRows=newGroup?2:0;
+  const headingRows=newGroup?1:0;
   // Keep the first data row with its heading and keep multi-line entries together
   // whenever they fit on a page. An oversized entry can span subsequent pages.
   if(page.length>0&&page.length+beforeGroup+headingRows+Math.min(size,capacity()-headingRows)>capacity())next();
   if(newGroup){
    if(page.length>0)page.push({cells:[]});
-   page.push(groupHeading(row.prefix),{cells:[]});
+   page.push(groupHeading(row.prefix));
    previous=row.prefix;
   }
   for(let offset=0;offset<size;offset++){
    if(page.length===capacity())next();
-   page.push({cells:cells.map(cell=>cell[offset]??'')});
+   page.push({cells:cells.map(cell=>cell[offset]??''),source:row});
   }
  }
  return pages;
 }
 
-export function renderBomPages(document:Schematic['document'],rows:BomRow[],outline=true):string[]{
+export function buildBomPages(document:Schematic['document'],rows:BomRow[],outline=true):BomPage[]{
  const pages=paginate(rows);
  const designation=pe3Designation(document.designation);
  return pages.map((page,index)=>{
   const stampY=documentStampTop(index===0);
+  const rowAreas:BomPage['rowAreas']=[];
   let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" role="img" aria-label="${escapeXml(designation)}" font-family="${DRAWING_FONT_FAMILY}" fill="none" stroke="#111"><title>${escapeXml(designation)}</title><rect width="210" height="297" fill="white" stroke="none"/>`;
   svg+=renderDrawingFrame({format:'А4',number:index+1,total:pages.length,document:{...document,designation}});
-  for(const x of positions.slice(1,-1))svg+=drawingLine(x,documentFrame.y,x,stampY,.5);
-  svg+=drawingLine(documentFrame.x,headerBottom,documentFrame.right,headerBottom,.5);
-  for(const [i,label] of ['Поз.','обозна-','чение'].entries())svg+=cellText(20,5+i*5,20,5,label,3);
+  for(const x of bomColumns.slice(1,-1))svg+=drawingLine(x,documentFrame.y,x,stampY-(index===0?0:1),frameStroke);
+  svg+=drawingLine(documentFrame.x,headerBottom,documentFrame.right,headerBottom,frameStroke);
+  for(const [i,label] of ['Поз.','обозна-','чение'].entries())svg+=cellText(20,5+i*5,20,5,label,4,'center','',true);
   for(const [i,label] of ['Наименование','Кол.','Примечание'].entries()){
-   svg+=cellText(positions[i+1],5,widths[i+1],15,label,4.5);
+   svg+=cellText(bomColumns[i+1],5,widths[i+1],15,label,5,'center','',true);
   }
   for(let i=0,y=headerBottom;y+rowHeight<=stampY;i++,y+=rowHeight){
    const row=page[i];
+   if(row?.source){
+    const previous=rowAreas.at(-1);
+    if(previous?.row===row.source)previous.height+=rowHeight;
+    else rowAreas.push({row:row.source,top:y,height:rowHeight});
+   }
    row?.cells.forEach((value,j)=>{
-    svg+=cellText(positions[j],y,widths[j],rowHeight,value,fontSize,j===0||j===2?'center':'left');
-    if(row.heading&&j===1){
-     const length=bundledDrawingFont().getAdvanceWidth(value,fontSize*DRAWING_FONT_SCALE,{kerning:true});
-     svg+=drawingLine(positions[j]+.8,y+6.6,positions[j]+.8+Math.min(widths[j]-1.6,length),y+6.6);
-    }
+    svg+=cellText(bomColumns[j],y,widths[j],rowHeight,value,fontSize,j===0||j===2?'center':'left','',true);
    });
-   if(y+rowHeight<stampY)svg+=drawingLine(documentFrame.x,y+rowHeight,documentFrame.right,y+rowHeight);
+   if(y+rowHeight<stampY)svg+=drawingLine(documentFrame.x,y+rowHeight,documentFrame.right,y+rowHeight,rulingStroke);
   }
   svg+='</svg>';
-  return outline?outlineSvgText(svg,bundledDrawingFont()):embedDrawingFont(svg,FONT_BASE64);
+  return {svg:outline?outlineSvgText(svg,bundledDrawingFont()):embedDrawingFont(svg,FONT_BASE64),rowAreas};
  });
+}
+
+export function renderBomPages(document:Schematic['document'],rows:BomRow[],outline=true):string[]{
+ return buildBomPages(document,rows,outline).map(page=>page.svg);
 }
 
 export function exportBomSvg(document:Schematic['document'],rows:BomRow[],options:{archive?:boolean}={}):{name:string;bytes:Uint8Array;mime:string}{

@@ -211,7 +211,12 @@ test('manual vertex edits preserve endpoints and orthogonal electrical routes',a
 test('OpenGOST font scaling preserves the intended physical uppercase height',async()=>{
  const {parseDrawingFont,DRAWING_FONT_SCALE}=await import('../packages/core/src/font.js');const fs=await import('node:fs');const buffer=fs.readFileSync(new URL('../assets/fonts/OpenGOSTTypeB-Regular.ttf',import.meta.url));const font=parseDrawingFont(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength));
  const box=font.charToGlyph('Н').getBoundingBox();assert.ok(Math.abs((box.y2-box.y1)/font.unitsPerEm*3.5*DRAWING_FONT_SCALE-3.5)<.001);
- const r=await buildSchematic(wired(),lib);assert.match(renderSheet(r,'sheet_1'),/font-size="8.5"[^>]*>TEST\.0001\.Э3/);
+ const r=await buildSchematic(wired(),lib);
+ const svg=renderSheet(r,'sheet_1');
+ const designation=svg.match(/<g class="title-block"[\s\S]*?<text[^>]+font-size="([\d.]+)"[^>]*>TEST\.0001\.Э3<\/text>/);
+ assert.ok(designation);
+ const capHeight=(box.y2-box.y1)/font.unitsPerEm*Number(designation[1]);
+ assert.ok(Math.abs(capHeight-7)<.001);
 });
 
 test('explicit renumber follows placed page order and single sheet export retains original number',async()=>{

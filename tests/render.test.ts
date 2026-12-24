@@ -79,22 +79,32 @@ test('A3 preview and print use the measured first stamp and compact continuation
   assert.match(svg,/rotate\(180 55 12\)/);
   assert.match(svg,/Инв\. № подл\./);
  }
- assert.ok(first.includes(ruling(237,237,237,252)));
+ assert.ok(first.includes(ruling(237,237,237,262)));
  assert.ok(continuation.includes(ruling(237,277,237,292)));
+ assert.ok(first.includes(ruling(230,257,295,257)+' stroke-width="0.6"'));
+ assert.ok(first.includes(ruling(230,242,295,242)+' stroke-width="0.17"'));
+ assert.ok(first.includes(ruling(13,5,13,125)+' stroke-width="0.6"'));
+ assert.ok(first.includes(ruling(90,5,90,19)+' stroke-width="0.6"'));
  assert.match(first,/Разраб\./);
  assert.doesNotMatch(continuation,/Разраб\./);
  assert.doesNotMatch(continuation,/Вер\./);
  const inside=(svg:string,value:string,limits:number[])=>{
-  const item=[...svg.matchAll(/<text x="([^"]*)" y="([^"]*)" font-size="([^"]*)"[^>]*>([^<]*)<\/text>/g)]
-   .find((match)=>match[4]===value);
+  const item=[...svg.matchAll(/(?:<g transform="translate\(([-.\d]+) ([-.\d]+)\) matrix\(\.8 0 -\.27 1 0 0\)">)?<text x="([^"]*)" y="([^"]*)" font-size="([^"]*)"[^>]*>([^<]*)<\/text>/g)]
+   .find((match)=>match[6].includes(value));
   assert.ok(item,`missing ${value}`);
-  const box=bundledDrawingFont().getPath(value,Number(item[1]),Number(item[2]),Number(item[3]),{kerning:true}).getBoundingBox();
+  const path=bundledDrawingFont().getPath(item[6],Number(item[3]),Number(item[4]),Number(item[5]),{kerning:true});
+  if(item[1])for(const command of path.commands){
+   if('x' in command){command.x=Number(item[1])+.8*command.x-.27*command.y;command.y+=Number(item[2]);}
+   if('x1' in command){command.x1=Number(item[1])+.8*command.x1-.27*command.y1;command.y1+=Number(item[2]);}
+   if('x2' in command){command.x2=Number(item[1])+.8*command.x2-.27*command.y2;command.y2+=Number(item[2]);}
+  }
+  const box=path.getBoundingBox();
   assert.ok(box.x1>limits[0]&&box.y1>limits[1]&&box.x2<limits[2]&&box.y2<limits[3],JSON.stringify(box));
  };
  inside(first,'Аналоговая часть',[295,252,365,277]);
- inside(first,schematic.document.author!,[247,252,270,257]);
- inside(first,schematic.document.checked!,[247,257,270,262]);
- inside(first,'медицинской электроники',[365,277,415,292]);
+ inside(first,schematic.document.author!,[247,262,270,267]);
+ inside(first,schematic.document.checked!,[247,267,270,272]);
+ inside(first,'медицинской',[365,277,415,292]);
  inside(continuation,schematic.document.designation,[295,277,405,292]);
  for(const [sheetId,form] of [['sheet_1','1'],['continued','2a']]){
   const svg=new TextDecoder().decode(exportSheets(diagram,{sheetId}).bytes);

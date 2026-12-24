@@ -87,7 +87,11 @@ export function collectBom(schematic:Schematic,library:Library):BomItem[]{
    if(!def)throw new Error('Нет библиотечного компонента '+i.component_code);
    if(!i.designator)throw new Error('Не назначено позиционное обозначение '+i.id);
    const resolution=resolvePart(i,def),d=resolution.details,value=trim(resolution.option?.value)||trim(i.value);
-   const name=[d.description||def.name,d.manufacturer,d.part_number,value,d.tolerance,d.power,d.voltage,d.package].filter(Boolean).join(', ');
+   const base=d.description||def.name;
+   const descriptionWords=' '+base.replace(/[,;](?=\s|$)|[()]/g,' ').replace(/\s+/g,' ').trim()+' ';
+   const includesDetail=(detail:string)=>descriptionWords.includes(' '+detail+' ');
+   const name=[base,...[d.manufacturer,d.part_number,value,d.tolerance,d.power,d.voltage,d.package]
+    .filter(detail=>detail&&!includesDetail(detail))].join(', ');
    return {id:i.id,designator:i.designator,prefix:split(i.designator).prefix,value,name,note:d.note??'',details:d,resolution,componentCode:i.component_code};
  }).sort((a,b)=>compareDesignators(a.designator,b.designator));
 }

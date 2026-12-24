@@ -1,0 +1,67 @@
+.bom-toolbar {
+ flex-wrap: wrap;
+}
+.bom-sheets {
+ display: grid;
+ justify-items: center;
+ gap: 16px;
+ padding: 8px 0 16px;
+}
+.bom-sheet {
+ position: relative;
+ width: min(100%, 800px);
+ outline: 1px solid var(--border);
+}
+.bom-sheet > img {
+ display: block;
+ width: 100%;
+ aspect-ratio: 210 / 297;
+}
+.bom-row-trigger {
+ position: absolute;
+ display: block;
+ border: 0;
+ padding: 0;
+ background: transparent;
+ color: #155bbb;
+ cursor: pointer;
+}
+.bom-row-trigger:hover,
+.bom-row-trigger:focus-visible {
+ background: rgb(21 91 187 / 12%);
+ outline: 1px solid currentColor;
+ outline-offset: -1px;
+}
+.bom-row-trigger:disabled {
+ cursor: default;
+}
+.bom-edit-panel.MuiPaper-root {
+ box-sizing: border-box;
+ width: min(600px, calc(100vw - 32px));
+ padding: 16px;
+}
+@media print {
+ .bom-row-trigger, .bom-edit-panel, .bom-toolbar { display: none !important; }
+}
+.bom-inline {
+ position: absolute;
+ z-index: 1;
+ display: flex;
+ align-items: stretch;
+ min-width: min(250px, 55%);
+ min-height: 28px;
+ outline: 1px solid #155bbb;
+ background: var(--surface, white);
+}
+.bom-inline input {
+ flex: 1;
+ min-width: 0;
+ padding-inline: 5px;
+}
+.bom-inline select,
+.bom-inline button {
+ flex: 0 0 auto;
+}
+@media print {
+ .bom-inline { display: none !important; }
+}

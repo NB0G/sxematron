@@ -6,12 +6,6 @@
 .schematic-route{cursor:move}
 .wire-vertex{cursor:move}
 
-.bom-table{width:100%;border-collapse:collapse;text-align:left}
-.bom-table th,.bom-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
-.bom-table th:first-child{width:145px}
-.bom-table th:nth-child(3),.bom-table td:nth-child(3){text-align:right}
-.bom-table th:last-child{width:25%}
-.bom-table tr:last-child td{border-bottom:0}
 
 .sheet-tools{display:grid;gap:6px}
 .sheet-link{display:flex;align-items:center;justify-content:space-between}

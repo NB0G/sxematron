@@ -52,3 +52,8 @@ test('catalogued alternatives take precedence over demo alternatives unless expl
  assert.equal(resolvePart({...inst(),part:{package:'0603'}},libraryPart).details.part_number,'TEST-A');
  assert.equal(resolvePart({...inst(),part_option_id:demo.id},libraryPart).details.part_number,demo.part_number);
 });
+test('a description containing the nominal does not repeat it or drop the article',()=>{
+ const s=emptySchematic();
+ s.components=[{...inst(),part_option_id:'a',part:{description:'Резистор 10 кОм, повышенной точности'}}];
+ assert.equal(collectBom(s,[def])[0].name,'Резистор 10 кОм, повышенной точности, TEST-A, 0603');
+});
