@@ -1,0 +1,1655 @@
+{
+  "format_version": "1.0",
+  "document": {
+    "title": "Восьмиканальный ключевой блок",
+    "designation": "КЛ.008 Э3"
+  },
+  "sheets": [
+    {
+      "id": "sheet_1",
+      "title": "Входы управления"
+    },
+    {
+      "id": "sheet_2",
+      "title": "Транзисторные ключи"
+    }
+  ],
+  "groups": [
+    {
+      "id": "ch1",
+      "tag": "ch1",
+      "sheet_id": "sheet_1",
+      "order": 1
+    },
+    {
+      "id": "outch1",
+      "tag": "outch1",
+      "sheet_id": "sheet_2",
+      "order": 1
+    },
+    {
+      "id": "ch2",
+      "tag": "ch2",
+      "sheet_id": "sheet_1",
+      "order": 2
+    },
+    {
+      "id": "outch2",
+      "tag": "outch2",
+      "sheet_id": "sheet_2",
+      "order": 2
+    },
+    {
+      "id": "ch3",
+      "tag": "ch3",
+      "sheet_id": "sheet_1",
+      "order": 3
+    },
+    {
+      "id": "outch3",
+      "tag": "outch3",
+      "sheet_id": "sheet_2",
+      "order": 3
+    },
+    {
+      "id": "ch4",
+      "tag": "ch4",
+      "sheet_id": "sheet_1",
+      "order": 4
+    },
+    {
+      "id": "outch4",
+      "tag": "outch4",
+      "sheet_id": "sheet_2",
+      "order": 4
+    },
+    {
+      "id": "ch5",
+      "tag": "ch5",
+      "sheet_id": "sheet_1",
+      "order": 5
+    },
+    {
+      "id": "outch5",
+      "tag": "outch5",
+      "sheet_id": "sheet_2",
+      "order": 5
+    },
+    {
+      "id": "ch6",
+      "tag": "ch6",
+      "sheet_id": "sheet_1",
+      "order": 6
+    },
+    {
+      "id": "outch6",
+      "tag": "outch6",
+      "sheet_id": "sheet_2",
+      "order": 6
+    },
+    {
+      "id": "ch7",
+      "tag": "ch7",
+      "sheet_id": "sheet_1",
+      "order": 7
+    },
+    {
+      "id": "outch7",
+      "tag": "outch7",
+      "sheet_id": "sheet_2",
+      "order": 7
+    },
+    {
+      "id": "ch8",
+      "tag": "ch8",
+      "sheet_id": "sheet_1",
+      "order": 8
+    },
+    {
+      "id": "outch8",
+      "tag": "outch8",
+      "sheet_id": "sheet_2",
+      "order": 8
+    }
+  ],
+  "components": [
+    {
+      "id": "ri_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch1",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch1",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "ri_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch2",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch2",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "ri_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch3",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch3",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "ri_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch4",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch4",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "ri_ch5",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch5",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch5",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch5",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch5",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch5",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch5",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch5",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch5",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch5",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch5",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch5",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch5",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch5",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "ri_ch6",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch6",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch6",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch6",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch6",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch6",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch6",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch6",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch6",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch6",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch6",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch6",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch6",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch6",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "ri_ch7",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch7",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch7",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch7",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch7",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch7",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch7",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch7",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch7",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch7",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch7",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch7",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch7",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch7",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "ri_ch8",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch8",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ci_ch8",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch8",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rp_ch8",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch8",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rb_ch8",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "2,2 кОм",
+      "tag": "outch8",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "re_ch8",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "outch8",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "rc_ch8",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "4,7 кОм",
+      "tag": "outch8",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    },
+    {
+      "id": "q_ch8",
+      "component_code": "DEMO_TRANSISTOR",
+      "variant_code": "01",
+      "value": "NPN",
+      "tag": "outch8",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_2"
+        }
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "ch1_input",
+      "name": "Вход 1",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_control",
+      "name": "Управление 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_driver",
+      "name": "Управление 1",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch1_base",
+      "name": "База 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch1_output",
+      "name": "Выход 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch1",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch2_input",
+      "name": "Вход 2",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_control",
+      "name": "Управление 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_driver",
+      "name": "Управление 2",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch2_base",
+      "name": "База 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch2_output",
+      "name": "Выход 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch2",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch3_input",
+      "name": "Вход 3",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_control",
+      "name": "Управление 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_driver",
+      "name": "Управление 3",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch3_base",
+      "name": "База 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch3_output",
+      "name": "Выход 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch3",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch4_input",
+      "name": "Вход 4",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_control",
+      "name": "Управление 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch4",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_driver",
+      "name": "Управление 4",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch4_base",
+      "name": "База 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch4",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch4_output",
+      "name": "Выход 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch4",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch5_input",
+      "name": "Вход 5",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch5",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch5_control",
+      "name": "Управление 5",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch5",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch5",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch5",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch5_driver",
+      "name": "Управление 5",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch5",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch5_base",
+      "name": "База 5",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch5",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch5",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch5",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch5_output",
+      "name": "Выход 5",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch5",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch5",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch6_input",
+      "name": "Вход 6",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch6",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch6_control",
+      "name": "Управление 6",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch6",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch6",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch6",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch6_driver",
+      "name": "Управление 6",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch6",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch6_base",
+      "name": "База 6",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch6",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch6",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch6",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch6_output",
+      "name": "Выход 6",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch6",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch6",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch7_input",
+      "name": "Вход 7",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch7",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch7_control",
+      "name": "Управление 7",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch7",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch7",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch7",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch7_driver",
+      "name": "Управление 7",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch7",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch7_base",
+      "name": "База 7",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch7",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch7",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch7",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch7_output",
+      "name": "Выход 7",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch7",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch7",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch8_input",
+      "name": "Вход 8",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch8",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch8_control",
+      "name": "Управление 8",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch8",
+          "number": "2"
+        },
+        {
+          "instance_id": "ci_ch8",
+          "number": "1"
+        },
+        {
+          "instance_id": "rp_ch8",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch8_driver",
+      "name": "Управление 8",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "rb_ch8",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch8_base",
+      "name": "База 8",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rb_ch8",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch8",
+          "number": "1"
+        },
+        {
+          "instance_id": "q_ch8",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ch8_output",
+      "name": "Выход 8",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch8",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch8",
+          "number": "2"
+        }
+      ],
+      "sheet_id": "sheet_2"
+    },
+    {
+      "id": "ground",
+      "name": "0 В",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ci_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch1",
+          "number": "3"
+        },
+        {
+          "instance_id": "ci_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch2",
+          "number": "3"
+        },
+        {
+          "instance_id": "ci_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch3",
+          "number": "3"
+        },
+        {
+          "instance_id": "ci_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch4",
+          "number": "3"
+        },
+        {
+          "instance_id": "ci_ch5",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch5",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch5",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch5",
+          "number": "3"
+        },
+        {
+          "instance_id": "ci_ch6",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch6",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch6",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch6",
+          "number": "3"
+        },
+        {
+          "instance_id": "ci_ch7",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch7",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch7",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch7",
+          "number": "3"
+        },
+        {
+          "instance_id": "ci_ch8",
+          "number": "2"
+        },
+        {
+          "instance_id": "rp_ch8",
+          "number": "2"
+        },
+        {
+          "instance_id": "re_ch8",
+          "number": "2"
+        },
+        {
+          "instance_id": "q_ch8",
+          "number": "3"
+        }
+      ],
+      "role": "ground"
+    },
+    {
+      "id": "vp",
+      "name": "+5 В",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rc_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "rc_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "rc_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "rc_ch4",
+          "number": "1"
+        },
+        {
+          "instance_id": "rc_ch5",
+          "number": "1"
+        },
+        {
+          "instance_id": "rc_ch6",
+          "number": "1"
+        },
+        {
+          "instance_id": "rc_ch7",
+          "number": "1"
+        },
+        {
+          "instance_id": "rc_ch8",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_2",
+      "role": "positive_supply"
+    }
+  ],
+  "layout": {
+    "mode": "mixed",
+    "unit": "mm",
+    "routes": []
+  },
+  "sheet_links": [
+    {
+      "id": "ch1_link",
+      "from_net": "ch1_control",
+      "to_net": "ch1_driver"
+    },
+    {
+      "id": "ch2_link",
+      "from_net": "ch2_control",
+      "to_net": "ch2_driver"
+    },
+    {
+      "id": "ch3_link",
+      "from_net": "ch3_control",
+      "to_net": "ch3_driver"
+    },
+    {
+      "id": "ch4_link",
+      "from_net": "ch4_control",
+      "to_net": "ch4_driver"
+    },
+    {
+      "id": "ch5_link",
+      "from_net": "ch5_control",
+      "to_net": "ch5_driver"
+    },
+    {
+      "id": "ch6_link",
+      "from_net": "ch6_control",
+      "to_net": "ch6_driver"
+    },
+    {
+      "id": "ch7_link",
+      "from_net": "ch7_control",
+      "to_net": "ch7_driver"
+    },
+    {
+      "id": "ch8_link",
+      "from_net": "ch8_control",
+      "to_net": "ch8_driver"
+    }
+  ]
+}

@@ -26,18 +26,21 @@ const documentDownloads=[
   ]
  },
  {
-  title:'Эталоны DD-ЭМГ',
+  title:'Примеры',
   files:[
-   {path:'/api/examples/reference/dd-emg-4ch.json',name:'dd-emg-4ch.json',title:'Эталонная схема DD-ЭМГ',description:'Проект с готовой компоновкой и зафиксированными положениями.'},
-   {path:'/api/examples/reference/dd-emg-4ch-auto.json',name:'dd-emg-4ch-auto.json',title:'DD-ЭМГ для автопостроения',description:'Та же электрическая схема для проверки автоматической компоновки.'}
-  ]
- },
- {
-  title:'Проекты для проверки',
-  files:[
-   {path:'/api/examples/instrumentation-amplifier.json',name:'instrumentation-amplifier.json',title:'Инструментальный усилитель',description:'Исходная схема р19 с четырьмя секциями ОУ и данными для перечня элементов.'},
-   {path:'/api/examples/rc-filter.json',name:'rc-filter.json',title:'Однокаскадный RC-фильтр',description:'Два компонента для проверки импорта, проводника и обозначения земли.'},
-   {path:'/api/examples/two-sheet-filter.json',name:'two-sheet-filter.json',title:'Двухкаскадный фильтр с делителем',description:'Два листа с переходом между каскадами и заполненный перечень элементов.'}
+   {path:'/api/examples/rc-filter.json',name:'rc-filter.json',title:'Однокаскадный RC-фильтр',description:'1 лист · 2 компонента'},
+   {path:'/api/examples/auto.json',name:'auto.json',title:'Автоматическая компоновка',description:'1 лист · 3 компонента'},
+   {path:'/api/examples/demo.json',name:'demo.json',title:'Демонстрационный тракт',description:'2 листа · 3 компонента'},
+   {path:'/api/examples/repeated.json',name:'repeated.json',title:'Три независимых RC-каскада',description:'1 лист · 7 компонентов после развёртывания'},
+   {path:'/api/examples/two-sheet-filter.json',name:'two-sheet-filter.json',title:'Фильтр с делителем',description:'2 листа · 7 компонентов'},
+   {path:'/api/examples/00_smoke_import.json',name:'00_smoke_import.json',title:'Проверка импорта',description:'1 лист · 12 компонентов'},
+   {path:'/api/examples/instrumentation-amplifier.json',name:'instrumentation-amplifier.json',title:'Инструментальный усилитель',description:'1 лист · 15 компонентов · четыре секции ОУ'},
+   {path:'/api/examples/four-channel-amplifier-auto.json',name:'four-channel-amplifier-auto.json',title:'Четырёхканальный измерительный усилитель',description:'1 лист · 36 компонентов · обратные связи и секции ОУ'},
+   {path:'/api/examples/eight-channel-switch-auto.json',name:'eight-channel-switch-auto.json',title:'Восьмиканальный ключевой блок',description:'2 листа · 56 компонентов · восемь межлистовых переходов'},
+   {path:'/api/examples/reference/dd-emg-4ch.json',name:'dd-emg-4ch.json',title:'DD-ЭМГ с готовой компоновкой',description:'5 листов · 273 компонента'},
+   {path:'/api/examples/reference/dd-emg-4ch-auto.json',name:'dd-emg-4ch-auto.json',title:'DD-ЭМГ для автопостроения',description:'5 листов · 273 компонента'},
+   {path:'/api/examples/component_resistor.json',name:'component_resistor.json',title:'УГО резистора',description:'1 компонент · 1 секция'},
+   {path:'/api/examples/component_multisection.json',name:'component_multisection.json',title:'Многосекционное УГО',description:'1 компонент'}
   ]
  }
 ];

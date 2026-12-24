@@ -1,0 +1,1290 @@
+{
+  "format_version": "1.0",
+  "document": {
+    "title": "Четырёхканальный измерительный усилитель",
+    "designation": "ИЗМ.004 Э3"
+  },
+  "sheets": [
+    {
+      "id": "sheet_1",
+      "title": "Входные усилители"
+    }
+  ],
+  "groups": [
+    {
+      "id": "ch1",
+      "tag": "ch1",
+      "sheet_id": "sheet_1",
+      "order": 1
+    },
+    {
+      "id": "ch2",
+      "tag": "ch2",
+      "sheet_id": "sheet_1",
+      "order": 2
+    },
+    {
+      "id": "ch3",
+      "tag": "ch3",
+      "sheet_id": "sheet_1",
+      "order": 3
+    },
+    {
+      "id": "ch4",
+      "tag": "ch4",
+      "sheet_id": "sheet_1",
+      "order": 4
+    }
+  ],
+  "components": [
+    {
+      "id": "amp_ch1",
+      "component_code": "OPA4189",
+      "variant_code": "01",
+      "value": "OPA4189",
+      "tag": "ch1",
+      "sections": {
+        "A": {
+          "sheet_id": "sheet_1"
+        },
+        "B": {
+          "sheet_id": "sheet_1"
+        },
+        "C": {
+          "sheet_id": "sheet_1"
+        },
+        "D": {
+          "sheet_id": "sheet_1"
+        },
+        "POWER": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ri_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cf_ch1",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rg_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rf_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ro_ch1",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "100 Ом",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "co_ch1",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "1 нФ",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cp_ch1",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cn_ch1",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch1",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "amp_ch2",
+      "component_code": "OPA4189",
+      "variant_code": "01",
+      "value": "OPA4189",
+      "tag": "ch2",
+      "sections": {
+        "A": {
+          "sheet_id": "sheet_1"
+        },
+        "B": {
+          "sheet_id": "sheet_1"
+        },
+        "C": {
+          "sheet_id": "sheet_1"
+        },
+        "D": {
+          "sheet_id": "sheet_1"
+        },
+        "POWER": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ri_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cf_ch2",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rg_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rf_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ro_ch2",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "100 Ом",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "co_ch2",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "1 нФ",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cp_ch2",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cn_ch2",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch2",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "amp_ch3",
+      "component_code": "OPA4189",
+      "variant_code": "01",
+      "value": "OPA4189",
+      "tag": "ch3",
+      "sections": {
+        "A": {
+          "sheet_id": "sheet_1"
+        },
+        "B": {
+          "sheet_id": "sheet_1"
+        },
+        "C": {
+          "sheet_id": "sheet_1"
+        },
+        "D": {
+          "sheet_id": "sheet_1"
+        },
+        "POWER": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ri_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cf_ch3",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rg_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rf_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ro_ch3",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "100 Ом",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "co_ch3",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "1 нФ",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cp_ch3",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cn_ch3",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch3",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "amp_ch4",
+      "component_code": "OPA4189",
+      "variant_code": "01",
+      "value": "OPA4189",
+      "tag": "ch4",
+      "sections": {
+        "A": {
+          "sheet_id": "sheet_1"
+        },
+        "B": {
+          "sheet_id": "sheet_1"
+        },
+        "C": {
+          "sheet_id": "sheet_1"
+        },
+        "D": {
+          "sheet_id": "sheet_1"
+        },
+        "POWER": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ri_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "1 кОм",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cf_ch4",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rg_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "10 кОм",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "rf_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "47 кОм",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "ro_ch4",
+      "component_code": "GEN_R",
+      "variant_code": "01",
+      "value": "100 Ом",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "co_ch4",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "1 нФ",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cp_ch4",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    },
+    {
+      "id": "cn_ch4",
+      "component_code": "GEN_C",
+      "variant_code": "01",
+      "value": "100 нФ",
+      "tag": "ch4",
+      "sections": {
+        "BODY": {
+          "sheet_id": "sheet_1"
+        }
+      }
+    }
+  ],
+  "nets": [
+    {
+      "id": "ch1_input",
+      "name": "Вход 1",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_filter",
+      "name": "Фильтр 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "cf_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "3"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_buffer",
+      "name": "Буфер 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "5"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_feedback",
+      "name": "ООС 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch1",
+          "number": "6"
+        },
+        {
+          "instance_id": "rg_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "rf_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_gain",
+      "name": "Усиление 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rf_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "7"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "10"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_driver",
+      "name": "Драйвер 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch1",
+          "number": "8"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "9"
+        },
+        {
+          "instance_id": "ro_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_output",
+      "name": "Выход 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ro_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch1",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch1_spare",
+      "name": "Резерв 1",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch1",
+          "number": "13"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "14"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_input",
+      "name": "Вход 2",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_filter",
+      "name": "Фильтр 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "cf_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "3"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_buffer",
+      "name": "Буфер 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "5"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_feedback",
+      "name": "ООС 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch2",
+          "number": "6"
+        },
+        {
+          "instance_id": "rg_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "rf_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_gain",
+      "name": "Усиление 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rf_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "7"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "10"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_driver",
+      "name": "Драйвер 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch2",
+          "number": "8"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "9"
+        },
+        {
+          "instance_id": "ro_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_output",
+      "name": "Выход 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ro_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch2",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch2_spare",
+      "name": "Резерв 2",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch2",
+          "number": "13"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "14"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_input",
+      "name": "Вход 3",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_filter",
+      "name": "Фильтр 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "cf_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "3"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_buffer",
+      "name": "Буфер 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "5"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_feedback",
+      "name": "ООС 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch3",
+          "number": "6"
+        },
+        {
+          "instance_id": "rg_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "rf_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_gain",
+      "name": "Усиление 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rf_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "7"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "10"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_driver",
+      "name": "Драйвер 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch3",
+          "number": "8"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "9"
+        },
+        {
+          "instance_id": "ro_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_output",
+      "name": "Выход 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ro_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch3",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch3_spare",
+      "name": "Резерв 3",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch3",
+          "number": "13"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "14"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_input",
+      "name": "Вход 4",
+      "render": "label",
+      "pins": [
+        {
+          "instance_id": "ri_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_filter",
+      "name": "Фильтр 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ri_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "cf_ch4",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "3"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_buffer",
+      "name": "Буфер 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch4",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "5"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_feedback",
+      "name": "ООС 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch4",
+          "number": "6"
+        },
+        {
+          "instance_id": "rg_ch4",
+          "number": "1"
+        },
+        {
+          "instance_id": "rf_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_gain",
+      "name": "Усиление 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "rf_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "7"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "10"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_driver",
+      "name": "Драйвер 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch4",
+          "number": "8"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "9"
+        },
+        {
+          "instance_id": "ro_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_output",
+      "name": "Выход 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "ro_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ch4_spare",
+      "name": "Резерв 4",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch4",
+          "number": "13"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "14"
+        }
+      ],
+      "sheet_id": "sheet_1"
+    },
+    {
+      "id": "ground",
+      "name": "0 В",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "cf_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "rg_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "cp_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "cn_ch1",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch1",
+          "number": "12"
+        },
+        {
+          "instance_id": "cf_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "rg_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "cp_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "cn_ch2",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "12"
+        },
+        {
+          "instance_id": "cf_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "rg_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "cp_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "cn_ch3",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "12"
+        },
+        {
+          "instance_id": "cf_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "rg_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "co_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "cp_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "cn_ch4",
+          "number": "2"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "12"
+        }
+      ],
+      "role": "ground"
+    },
+    {
+      "id": "vp",
+      "name": "+12 В",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch1",
+          "number": "4"
+        },
+        {
+          "instance_id": "cp_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "4"
+        },
+        {
+          "instance_id": "cp_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "4"
+        },
+        {
+          "instance_id": "cp_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "4"
+        },
+        {
+          "instance_id": "cp_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1",
+      "role": "positive_supply"
+    },
+    {
+      "id": "vn",
+      "name": "−12 В",
+      "render": "auto",
+      "pins": [
+        {
+          "instance_id": "amp_ch1",
+          "number": "11"
+        },
+        {
+          "instance_id": "cn_ch1",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch2",
+          "number": "11"
+        },
+        {
+          "instance_id": "cn_ch2",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch3",
+          "number": "11"
+        },
+        {
+          "instance_id": "cn_ch3",
+          "number": "1"
+        },
+        {
+          "instance_id": "amp_ch4",
+          "number": "11"
+        },
+        {
+          "instance_id": "cn_ch4",
+          "number": "1"
+        }
+      ],
+      "sheet_id": "sheet_1",
+      "role": "negative_supply"
+    }
+  ],
+  "layout": {
+    "mode": "mixed",
+    "unit": "mm",
+    "routes": []
+  }
+}

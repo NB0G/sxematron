@@ -85,22 +85,30 @@ async function checkReference(filename:string,library:Library){
 }
 
 async function checkExamples(library:Library){
- for(const [filename,sheetCount,terminals] of [
-  ['rc-filter.json',1,4],
-  ['two-sheet-filter.json',2,14],
-  ['instrumentation-amplifier.json',1,44]
+ for(const [filename,sheetCount,terminals,components,ports] of [
+  ['rc-filter.json',1,4,2,0],
+  ['two-sheet-filter.json',2,14,7,1],
+  ['instrumentation-amplifier.json',1,44,15,0],
+  ['four-channel-amplifier-auto.json',1,120,36,0],
+  ['eight-channel-switch-auto.json',2,120,56,8]
  ] as const){
   const project=await json<Schematic>('/api/examples/'+filename);
+  if(filename.endsWith('-auto.json')){
+   assert.ok(project.components.every(component=>Object.values(component.sections).every(placement=>!placement.position)),filename);
+  }
+  const start=performance.now();
   const built=await json<PreviewResponse>('/api/schematics/build',{
    method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({schematic:project,library,preview:true})
   });
   assert.equal(built.schematic.sheets.length,sheetCount,filename);
+  assert.equal(built.schematic.components.length,components,filename);
   assert.deepEqual(built.issues.filter(issue=>issue.severity==='error'),[],filename);
   const audit=auditConnections(built);
   assert.deepEqual(audit.issues,[],filename);
   assert.equal(audit.expected.size,terminals,filename);
   assert.equal(audit.missingTerminals,0,filename);
+  assert.equal(audit.verifiedPorts.size,ports,filename);
   if(filename==='instrumentation-amplifier.json'){
    const diff=built.schematic.nets.find(net=>net.id==='diff_p');
    assert.ok(diff,filename);
@@ -112,7 +120,7 @@ async function checkExamples(library:Library){
    const [{point}]=dots;
    assert.ok(built.previews[sheet]?.includes(`<circle cx="${point.x}" cy="${point.y}" r="0.4"`),`${filename}: точка DIFF_P не нарисована в SVG`);
   }
-  console.log(`${filename}: ${terminals}/${terminals} выводов, листов ${sheetCount}, без ошибок`);
+  console.log(`${filename}: ${terminals}/${terminals} выводов, листов ${sheetCount}, переходов ${ports}, ${Math.round(performance.now()-start)} мс`);
  }
 }
 

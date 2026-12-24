@@ -31,7 +31,7 @@ function renderSection(s:PlacedSection,interactive:boolean){
  const p=sectionCaption(s.section,s.rotation,s.mirror,s.instance);
  const caption=text(p.x,p.y,label,3.5*scale)+(s.instance.value?text(p.x,p.y-4*scale,s.instance.value,3.5*scale):'');
  body+=hasTurnedCaption(s.rotation)||s.mirror?`<g${inverse}>${caption}</g>`:caption;
- return `<g${attrs} transform="translate(${n(s.position.x)} ${n(s.position.y)}) rotate(${s.rotation}) scale(${s.mirror?-1:1} 1)" stroke-width="${SYMBOL_STROKE*scale}"${interactive?' class="schematic-section"':''}>${interactive?`<rect x="${hit.x-1}" y="${hit.y-1}" width="${hit.right-hit.x+2}" height="${hit.bottom-hit.y+2}" fill="transparent" stroke="none"/>`:''}${body}</g>`;
+ return `<g${attrs} transform="translate(${n(s.position.x)} ${n(s.position.y)}) rotate(${s.rotation}) scale(${s.mirror?-1:1} 1)" stroke-width="${SYMBOL_STROKE*scale}"${interactive?' class="schematic-section"':''}>${interactive?`<rect x="${hit.x-1}" y="${hit.y-1}" width="${hit.right-hit.x+2}" height="${hit.bottom-hit.y+2}" fill="transparent" stroke="none"/>`:''}${interactive&&s.placement.fixed?`<rect class="schematic-fixed-outline" x="${hit.x-1}" y="${hit.y-1}" width="${hit.right-hit.x+2}" height="${hit.bottom-hit.y+2}" fill="none" stroke="#dc2626" stroke-opacity="0.62" stroke-width="1" pointer-events="none"/>`:''}${body}</g>`;
 }
 export function renderSheet(res:Resolved,sheetId:string,options:{interactive?:boolean;outlineFont?:any}={}):string{
  const inter=!!options.interactive;
