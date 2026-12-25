@@ -1,4 +1,4 @@
-import {pinNets} from './auto-placement.js';
+import {pinNets,placementGroups} from './auto-placement.js';
 import {physicalPinKey} from './conductors.js';
 import {groupTag,type Net,type PlacedSection,type Schematic} from './types.js';
 
@@ -28,8 +28,9 @@ export function repeatedBlocks(sections:PlacedSection[],nets:Net[],definition?:S
   physicalPinKey(section.instance.id,pin.number),
   [section.sheet_id,section.instance.component_code,pin.side,pin.x,pin.y] as const
  ] as const)));
+ const inferred=placementGroups(sections.filter(section=>!groupTag(section)),nets);
  const candidates=new Map<string,PlacedSection[][]>();
- for(const group of [...groups.values(),...channels.values()]){
+ for(const group of [...groups.values(),...channels.values(),...inferred]){
   if(group.length>64||(group.length<3&&(group.length!==1||flow.get(groupTag(group[0])??'')!=='output')))continue;
   const pins=group.map(section=>section.section.pins.toSorted((a,b)=>
    a.x-b.x||a.y-b.y||a.side.localeCompare(b.side)||a.number.localeCompare(b.number)));
@@ -65,5 +66,9 @@ export function repeatedBlocks(sections:PlacedSection[],nets:Net[],definition?:S
   equivalents.push(ordered.map(entry=>entry.section));
   candidates.set(signature,equivalents);
  }
- return [...candidates.values()].filter(blocks=>new Set(blocks.map(block=>block[0].sheet_id)).size>1);
+ return [...candidates.values()].flatMap(blocks=>{
+  const unique:PlacedSection[][]=[];
+  for(const block of blocks)if(!unique.some(peer=>peer.some(section=>block.includes(section))))unique.push(block);
+  return unique.length>1?[unique]:[];
+ });
 }

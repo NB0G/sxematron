@@ -1,3 +1,4 @@
+import {terminalLeadPlacements} from './terminal-lead-placement.js';
 import {feedbackPlacement} from './feedback-placement.js';
 import {inputTapPlacements} from './tap-placement.js';
 import {repeatedBlocks} from './channel-shape.js';
@@ -20,7 +21,7 @@ export function staysNearHint(freedom:number,hint:Point|undefined,position:Point
 }
 
 type Pose={index:number;position:Point;rotation:number};
-type Move={poses:Pose[];gain:number;signature:string;kind:'clearance'|'connection'|'rotation'|'swap'|'block'|'template'|'bridge'|'tap-row'|'feedback'};
+type Move={poses:Pose[];gain:number;signature:string;kind:'clearance'|'connection'|'rotation'|'swap'|'block'|'template'|'bridge'|'tap-row'|'terminal-lead'|'feedback'};
 type End={index:number;pin:Pin};
 type Link={pin:Pin;other:End;difficulty:number};
 
@@ -110,7 +111,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  }
  const localEdgesBySheet=new Map<string,typeof incident>();
  for(const e of incident){const edges=localEdgesBySheet.get(e.from.sheet_id)??[];edges.push(e);localEdgesBySheet.set(e.from.sheet_id,edges);}
- function compound(poses:Pose[],kind:'swap'|'block'|'template'|'tap-row'|'feedback',urgency:number){
+ function compound(poses:Pose[],kind:'swap'|'block'|'template'|'tap-row'|'terminal-lead'|'feedback',urgency:number){
   if(!poses.every(withinHint))return;
   const from=r.sections[poses[0].index],sheet=from.sheet_id,signature=signatureFor(sheet,poses);
   if(seen.has(signature)||considered.has(signature))return;
@@ -146,7 +147,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
   }
   const travel=poses.reduce((n,p)=>n+dist(p.position,r.sections[p.index].position),0);
   const gain=estimate(false)-estimate(true)+.28*urgency-.12*travel;
-  if(gain>0||(kind==='template'&&poses.length>=8)||kind==='tap-row'||kind==='feedback')choices.push({poses,gain,signature,kind});
+  if(gain>0||(kind==='template'&&poses.length>=8)||kind==='tap-row'||kind==='terminal-lead'||kind==='feedback')choices.push({poses,gain,signature,kind});
  }
  for(const [index,urgency] of [...priority].sort((a,b)=>b[1]-a[1]).slice(0,20)){
   const a=r.sections[index],adj=links.get(index)??[],pins=blockedPins.get(index)??[];
@@ -274,6 +275,7 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
   }
  }
  if(freedom>=75){
+  for(const poses of terminalLeadPlacements(r,movable,turnable))compound(poses,'terminal-lead',0);
   for(const poses of feedbackPlacement(r,movable,turnable,branches))compound(poses,'feedback',0);
   for(const poses of inputTapPlacements(r,movable,turnable))compound(poses,'tap-row',0);
   const flows=new Map(r.schematic.groups.map(group=>[group.tag,group.flow]));
@@ -285,25 +287,26 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
    const ranked=blocks.map(block=>({block,cost:score(block)})).sort((a,b)=>a.cost-b.cost);
    const best=ranked[0];
    for(const {block,cost} of ranked.slice(1)){
-    if(block[0].sheet_id===best.block[0].sheet_id)continue;
+    const sameSheet=block[0].sheet_id===best.block[0].sheet_id;
     const branch=block.length>=8&&block.every(section=>flows.get(groupTag(section)??'')==='branch');
-    if(!branch&&cost<=best.cost+5)continue;
+    if(!branch&&!sameSheet&&cost<=best.cost+5)continue;
     if(!block.every((section,i)=>movable.has(section.key)&&
      (section.rotation===best.block[i].rotation||turnable.has(section.key))))continue;
     const offsets=block.map((section,i)=>({x:section.position.x-best.block[i].position.x,y:section.position.y-best.block[i].position.y}));
     const median=(axis:'x'|'y')=>offsets.map(p=>p[axis]).sort((a,b)=>a-b)[Math.floor(offsets.length/2)];
     const mx=median('x'),my=median('y');
     const variation=offsets.reduce((sum,p)=>sum+Math.abs(p.x-mx)+Math.abs(p.y-my),0)/offsets.length;
-    if(branch&&variation<2.5)continue;
-    for(const [dx,dy] of (block.length===1?[[0,0]]:[[mx,my],[0,0],[mx-8,my],[mx+8,my],[mx,my-8],[mx,my+8]])){
+    if((branch||sameSheet)&&variation<2.5&&block.every((section,i)=>section.rotation===best.block[i].rotation))continue;
+    const translations=sameSheet?[[mx,my]]:block.length===1?[[0,0]]:[[mx,my],[0,0],[mx-8,my],[mx+8,my],[mx,my-8],[mx,my+8]];
+    for(const [dx,dy] of translations){
      const template=best.block.map((source,i)=>{
       const section=block[i];
       return {index:indices.get(section)!,rotation:source.rotation,
        position:snapSectionPosition({...section,rotation:source.rotation},{x:source.position.x+dx,y:source.position.y+dy})};
      });
      if(template.some((pose,i)=>pose.rotation!==block[i].rotation||dist(pose.position,block[i].position)>0)){
-      const candidate=template.length>=8?makeRoomForTemplate(template,block[0].sheet_id):template;
-      if(candidate)compound(candidate,'template',cost-best.cost+(branch?12*variation:0));
+      const candidate=!sameSheet&&template.length>=8?makeRoomForTemplate(template,block[0].sheet_id):template;
+      if(candidate)compound(candidate,'template',cost-best.cost+(branch||sameSheet?12*variation:0));
      }
     }
    }
@@ -315,17 +318,25 @@ export function placementProposals(r:Resolved,movable:Set<string>,turnable:Set<s
  // Reserve a slot for a compound action whenever it is competitive.
  const compoundMove=choices.find(move=>move.poses.length>1);
  const bridgeMove=choices.find(move=>move.kind==='bridge');
- const feedbackMove=choices.find(move=>move.kind==='feedback');
+ const feedbackMoves:Move[]=[];
+ for(const move of choices){
+  if(move.kind!=='feedback')continue;
+  const sheet=r.sections[move.poses[0].index].sheet_id;
+  if(feedbackMoves.filter(other=>r.sections[other.poses[0].index].sheet_id===sheet).length>=3||
+   feedbackMoves.some(other=>other.poses.some(pose=>move.poses.some(candidate=>candidate.index===pose.index))))continue;
+  feedbackMoves.push(move);
+ }
+ const terminalMove=choices.find(move=>move.kind==='terminal-lead');
  const tapMove=choices.find(move=>move.kind==='tap-row');
  const templateMove=choices.find(move=>move.kind==='template');
- for(const move of [...choices.slice(0,1),...(bridgeMove?[bridgeMove]:[]),...(feedbackMove?[feedbackMove]:[]),...(tapMove?[tapMove]:[]),...(templateMove?[templateMove]:[]),...(compoundMove?[compoundMove]:[]),...choices]){
-  if(uniqueMoves.has(move.signature)||selected.some(a=>a.kind===move.kind&&
+ for(const move of [...choices.slice(0,1),...(bridgeMove?[bridgeMove]:[]),...(tapMove?[tapMove]:[]),...(templateMove?[templateMove]:[]),...(compoundMove?[compoundMove]:[]),...choices]){
+  if(move.kind==='feedback'||move.kind==='terminal-lead'||uniqueMoves.has(move.signature)||selected.some(a=>a.kind===move.kind&&
    r.sections[a.poses[0].index].sheet_id===r.sections[move.poses[0].index].sheet_id))continue;
   uniqueMoves.add(move.signature);
   selected.push(move);
   if(selected.length===4)break;
  }
- return selected;
+ return [...selected,...(terminalMove?[terminalMove]:[]),...feedbackMoves];
 }
 
 function checkWireGeometry(r:Resolved):Issue[]{
@@ -416,7 +427,7 @@ export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issu
   const proposals=placementProposals(best,movable,turnable,seen,hints,freedom);
   // A large project can spend several seconds rerouting one occupied sheet.
   // Keep the five-pass search, but trial fewer alternatives on each pass.
-  const moves=best.sections.length>150?proposals.filter((move,i)=>i<(best.quality?.electrical?2:1)||move.kind==='template'||move.kind==='tap-row'||move.kind==='feedback'):proposals;
+  const moves=best.sections.length>150?proposals.filter((move,i)=>i<(best.quality?.electrical?2:1)||move.kind==='template'||move.kind==='tap-row'||move.kind==='terminal-lead'||move.kind==='feedback'):proposals;
   if(!moves.length)break;
   let winner=best,winningRoutes=tiles;
   for(const move of moves){
@@ -449,7 +460,8 @@ export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issu
    const quality=trial.quality!,current=winner.quality!;
    const consistent=(move.kind==='template'||move.kind==='tap-row')&&quality.electrical===current.electrical&&quality.errors===current.errors&&
     quality.hard===current.hard&&quality.crossings<=Math.min(initial.quality!.crossings,current.crossings)+1&&quality.cost<=current.cost*1.012;
-   const improved=betterQuality(quality,current)||consistent;
+   const improved=(betterQuality(quality,current)||consistent)&&
+    (move.kind!=='terminal-lead'||quality.crossings<=current.crossings);
    trace?.({phase:'placement',sheet_id:sheet,candidate:move.kind,improved,issues:trial.issues.filter(i=>i.sheet_id===sheet||i.path==='sheets.'+sheet)});
    if(improved){
     winner=trial;winningRoutes=routed;

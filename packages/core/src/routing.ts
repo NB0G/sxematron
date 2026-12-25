@@ -60,6 +60,11 @@ function hit(a:Point,b:Point,c:Point,d:Point):Point|undefined{
  return contactPoints(a,b,c,d).filter(p=>on(p,a,b)&&on(p,c,d)).sort((p,q)=>dist(a,p)-dist(a,q))[0];
 }
 
+function perpendicularCrossing(a:Point,b:Point,c:Point,d:Point){
+ if(a.y===b.y)return c.x===d.x&&between(c.x,a.x,b.x)&&between(a.y,c.y,d.y);
+ return c.y===d.y&&between(a.x,c.x,d.x)&&between(c.y,a.y,b.y);
+}
+
 function stopAtTree(points:Point[],tree:Segment[]){
  const out=[points[0]];
  if(tree.some(([a,b])=>pointOnSegment(points[0],a,b)))return out;
@@ -177,7 +182,7 @@ function collision(boxes:Box[],foreign:Occupancy,net:string,tooClose:ReturnType<
   return !!foreign.ends.get(axis+at)?.some(p=>pointOnSegment(p,a,b));
  };
  blocked.turn=p=>onForeign(p,foreign);
- blocked.crossingCost=path=>segments(path).reduce((cost,[a,b])=>cost+foreign.segments.filter(([c,d])=>(a.x===b.x)!==(c.x===d.x)&&hit(a,b,c,d)).length*4,0);
+ blocked.crossingCost=path=>segments(path).reduce((cost,[a,b])=>cost+foreign.segments.filter(([c,d])=>perpendicularCrossing(a,b,c,d)).length*4,0);
  return blocked;
 }
 function onForeign(p:Point,foreign:Occupancy){
@@ -448,6 +453,32 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
   }).sort((a,b)=>(contactsFirst?Number(b.net.render==='wire')-Number(a.net.render==='wire'):0)||
    Number(b.net===first)-Number(a.net===first)||Number(b.net.render==='wire')-Number(a.net.render==='wire'));
 
+  // A labelled terminal beside a wired terminal needs one free, short
+  // approach. Crossing its prospective stem is allowed when space is tight.
+  const adjustAutomaticLabels=sectionEndpoints.some(endpoint=>!endpoint.placed.placement.locked);
+  const labelCorridors=new Map<string,{id:string;segment:Segment}[]>();
+  for(const {net,local,peers,fixed,isLabel} of plans){
+   if(!adjustAutomaticLabels||net.manual||fixed.length||net.role==='ground')continue;
+   const tagged=isLabel?local:peers.length?[]:wireGroups(local,net).filter(group=>group.length===1).flat();
+   if(!tagged.length)continue;
+   for(const e of tagged){
+    const d=pinDirection(e.placed,e.pin),p=e.point;
+    const length=dist(p,pinExit(e))+LABEL_LEAD+1.25;
+    addToMap(labelCorridors,e.placed.key,{id:net.id,segment:[p,{x:round(p.x+length*d.x),y:round(p.y+length*d.y)}] as Segment});
+   }
+  }
+  function wireCollision(boxes:Box[],foreign:Occupancy,net:Net,local:Endpoint[]){
+   const blocked=collision(boxes,foreign,net.id,tooClose,exitTracks,leadsByNet.get(net.id));
+   const corridors=[...new Set(local.map(e=>e.placed))].flatMap(a=>labelCorridors.get(a.key)??[])
+    .filter(corridor=>corridor.id!==net.id);
+   if(corridors.length){
+    const crossingCost=blocked.crossingCost!;
+    const corridorCost=(a:Point,b:Point)=>corridors.reduce((total,{segment:[c,d]})=>
+     total+(perpendicularCrossing(a,b,c,d)&&(a.x===b.x?a.y!==c.y:a.x!==c.x)?24:0),0);
+    blocked.crossingCost=path=>crossingCost(path)+segments(path).reduce((total,[a,b])=>total+corridorCost(a,b),0);
+   }
+   return blocked;
+  }
   function wireGroups(local:Endpoint[],net:Net){
    if(net.render!=='auto')return [local];
    const remaining=new Set(local),groups:Endpoint[][]=[];
@@ -501,7 +532,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    if(!fixed.length&&local.length===1)continue;
    let foreign=occupied(sheetRoutes,net.id);
    const obstacles:Box[]=[...base,...otherPorts(net),...labelBoxes.map(bounds=>({bounds}))];
-   let blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks,leadsByNet.get(net.id)),guide=[...obstacles,...trackGuides(foreign)];
+   let blocked=wireCollision(obstacles,foreign,net,local),guide=[...obstacles,...trackGuides(foreign)];
    function toTree(start:Point,lead:Point,heading:number,tree:Segment[],search=true){
     const goals=new Map<string,Point>();
     for(const [a,b] of tree){
@@ -662,7 +693,7 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      if(removable.length){
       repairBudget--;
       const use=(wires:WireRoute[])=>{
-       foreign=occupied(wires,net.id);blocked=collision(obstacles,foreign,net.id,tooClose,exitTracks,leadsByNet.get(net.id));guide=[...obstacles,...trackGuides(foreign)];
+       foreign=occupied(wires,net.id);blocked=wireCollision(obstacles,foreign,net,local);guide=[...obstacles,...trackGuides(foreign)];
       };
       use(kept);
       const proposal=findBranch();
@@ -909,6 +940,13 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    let choice:Candidate|undefined,points:Point[]=[],bestScore=Infinity,searchBudget=false;
    if(!onForeign(e.point,foreign)&&!blocked(e.point,lead,e.placed)){
     const wrongSide=(c:Candidate)=>!ground&&(c.point.x-e.point.x)*dir.x+(c.point.y-e.point.y)*dir.y<0;
+    const crowding=(c:Candidate)=>{
+     if(!adjustAutomaticLabels||ground||manual)return 0;
+     const {x,y,right,bottom}=c.text,gap=.8;
+     const halo={x:x-gap,y:y-gap,right:right+gap,bottom:bottom+gap};
+     return Number(labelFootprints.some(halo,other=>intersects(halo,other)))*2+
+      Number(wireFootprints.some(halo,([a,b])=>segmentHits(a,b,halo)))*3;
+    };
     const sidePenalty=(c:Candidate)=>(wrongSide(c)?24:0)+(!ground&&c.dir!==heading?5:0)+Math.abs(c.textShift)*.4;
     const lateral=(c:Candidate)=>dir.y?Math.abs(c.point.x-e.point.x):Math.abs(c.point.y-e.point.y);
     const score=(c:Candidate)=>dist(lead,c.tail)+sidePenalty(c);
@@ -927,7 +965,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
      const a=path.at(-2),b=path.at(-1);
      if(!a||!b||!same(b,c.point)||direction(a,b)!==c.dir||dist(a,b)<LABEL_LEAD-.001||
       !ground&&segments(path).some(([p,q])=>segmentHits(p,q,c.text)))return;
-     const cost=segments(path).reduce((sum,[a,b])=>sum+dist(a,b),0)+9*Math.max(0,path.length-2)+shortJog(path)+sidePenalty(c)+.8*lateral(c)+ (attached?tapCost(path[0]):0);
+     const crossings=adjustAutomaticLabels?4*(blocked.crossingCost?.(path)??0):0;
+     const cost=segments(path).reduce((sum,[a,b])=>sum+dist(a,b),0)+9*Math.max(0,path.length-2)+shortJog(path)+crossings+crowding(c)+sidePenalty(c)+.8*lateral(c)+(attached?tapCost(path[0]):0);
      if(options){
       options.push(labelOption(c,path,cost));
       options.sort((a,b)=>a.cost-b.cost);
@@ -978,12 +1017,17 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
    if(rows.some(row=>!row.length))return;
    const all=rows.flat();
    const graph=new Map(all.map(a=>[a,new Set<LabelOption>()]));
+   const pairCost=new Map(all.map(a=>[a,new Map<LabelOption,number>()]));
    for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++)for(const a of rows[i])for(const b of rows[j]){
     const xs=segments(a.wire.points),ys=segments(b.wire.points);
     const clash=a.boxes.some(x=>b.boxes.some(y=>intersects(x,y,.18))||ys.some(([p,q])=>segmentHits(p,q,x)))||
      b.boxes.some(y=>xs.some(([p,q])=>segmentHits(p,q,y)))||
      xs.some(([p,q])=>ys.some(([u,v])=>tooClose(p,q,u,v,a.wire.net_id,b.wire.net_id)||contactPoints(p,q,u,v).some(at=>[p,q,u,v].some(end=>same(at,end)))));
-    if(clash){graph.get(a)!.add(b);graph.get(b)!.add(a);}
+    if(clash){graph.get(a)!.add(b);graph.get(b)!.add(a);continue;}
+    if(adjustAutomaticLabels&&a.wire.net_id!==b.wire.net_id){
+     const count=xs.reduce((sum,[p,q])=>sum+ys.filter(([u,v])=>perpendicularCrossing(p,q,u,v)).length,0);
+     if(count)pairCost.get(b)!.set(a,count*16);
+    }
    }
    let expanded=0,bestCost=Infinity,best:LabelOption[]|undefined;
    const chosen:LabelOption[]=[];
@@ -992,7 +1036,8 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
     if(row===rows.length){best=chosen.slice();bestCost=cost;return;}
     for(const option of rows[row]){
      if(chosen.some(prior=>graph.get(prior)!.has(option)))continue;
-     chosen.push(option);search(row+1,cost+option.cost);chosen.pop();
+     const crossings=chosen.reduce((total,prior)=>total+(pairCost.get(option)?.get(prior)??0),0);
+     chosen.push(option);search(row+1,cost+option.cost+crossings);chosen.pop();
     }
    }
    search(0,0);return best;

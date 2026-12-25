@@ -51,11 +51,12 @@ export function feedbackPlacement(result:Resolved,movable:Set<string>,turnable:S
   function estimate(after:boolean){
    return links.reduce((total,{part,peer})=>{
     const a=after?newSections.get(part.index)??sections[part.index]:sections[part.index];
-    const b=sections[peer.index],p=pinPosition(a,part.pin),q=pinPosition(b,peer.pin);
-    const from=translated(p,pinDirection(a,part.pin),5),to=translated(q,direction(peer),5);
+    const b=after?newSections.get(peer.index)??sections[peer.index]:sections[peer.index];
+    const p=pinPosition(a,part.pin),q=pinPosition(b,peer.pin);
+    const from=translated(p,pinDirection(a,part.pin),5),to=translated(q,pinDirection(b,peer.pin),5);
     function blockers(corner:Point){
      return boxes.reduce((count,bounds,index)=>{
-      if(sections[index].sheet_id!==sheet||index===part.index)return count;
+      if(sections[index].sheet_id!==sheet||(index===part.index||index===peer.index))return count;
       const box=after?newBoxes.get(index)??bounds:bounds;
       return count+Number(segmentHitsBounds(from,corner,box)||segmentHitsBounds(corner,to,box));
      },0);
@@ -66,7 +67,7 @@ export function feedbackPlacement(result:Resolved,movable:Set<string>,turnable:S
   }
   const motion=poses.reduce((cost,pose)=>cost+distance(pose.position,sections[pose.index].position),0);
   const gain=estimate(false)-estimate(true)+improvement-.16*motion;
-  if(gain<=3||!motion)return;
+  if(gain<=3||!motion&&!poses.some(pose=>pose.rotation!==sections[pose.index].rotation))return;
   const key=poses.map(pose=>pose.index).sort((a,b)=>a-b).join(',');
   if(gain>(candidates.get(key)?.gain??0))candidates.set(key,{poses,gain});
  }
@@ -77,11 +78,75 @@ export function feedbackPlacement(result:Resolved,movable:Set<string>,turnable:S
   const nets=pins.map(pin=>netsByTerminal.get(physicalPinKey(section.instance.id,pin.number)));
   if(!nets[0]||!nets[1]||nets[0]===nets[1])continue;
   const peers=nets.map(net=>net&&active(net)?ends(net).filter(end=>
-   sections[end.index].sheet_id===section.sheet_id&&sections[end.index].section.pins.length>=5):[]);
+   sections[end.index].sheet_id===section.sheet_id&&sections[end.index].section.pins.length>=3):[]);
   if(peers[0].length&&peers[1].length){
    for(const a of peers[0])for(const b of peers[1]){
+    if(a.index===b.index){
+     const face=direction(a),secondFace=direction(b);
+     const shunts=nets.map((net,i)=>ends(net!).filter(candidate=>{
+      const part=sections[candidate.index];
+      if(candidate.index===index||candidate.index===a.index||part.section.pins.length!==2||
+       part.sheet_id!==section.sheet_id||!movable.has(part.key)||part.placement.fixed)return false;
+      const other=part.section.pins.find(pin=>pin!==candidate.pin)!;
+      return netsByTerminal.get(physicalPinKey(part.instance.id,other.number))?.role==='ground';
+     }));
+     if(face.x===secondFace.x&&face.y===secondFace.y&&shunts.every(group=>group.length===1)){
+      const p=position(a),q=position(b);
+      const tangent=face.x?{x:0,y:Math.sign(q.y-p.y)}:{x:Math.sign(q.x-p.x),y:0};
+      if(tangent.x||tangent.y){
+       const mid={x:(p.x+q.x)/2,y:(p.y+q.y)/2};
+       const [first,second]=shunts.map(group=>group[0]);
+       const links=[{part:{index,pin:pins[0]},peer:a},{part:{index,pin:pins[1]},peer:b},
+        {part:first,peer:{index,pin:pins[0]}},{part:second,peer:{index,pin:pins[1]}}];
+       for(const rotation of angles(section)){
+        const zero={...section,rotation,position:{x:0,y:0}};
+        const [u,v]=pins.map(pin=>pinPosition(zero,pin));
+        const firstDirection=pinDirection(zero,pins[0]);
+        if(!opposite(firstDirection,tangent))continue;
+        const center={x:(u.x+v.x)/2,y:(u.y+v.y)/2};
+        for(const depth of [13.75,17.5,21.25,25,30,35])for(const spacing of [11.25,15,18.75,22.5])for(const shift of [0,5,-5]){
+         const target=translated(translated(mid,face,depth),tangent,shift);
+         const crystal={index,rotation,position:snapSectionPosition(zero,{x:target.x-center.x,y:target.y-center.y})};
+         const poses=[crystal];
+         for(const [i,part] of [first,second].entries()){
+          const cap=sections[part.index],sign=i===0?-1:1;
+          const inward={x:-sign*tangent.x,y:-sign*tangent.y};
+          const angle=angles(cap).find(rotation=>{
+           const d=pinDirection({...cap,rotation},part.pin);
+           return d.x===inward.x&&d.y===inward.y;
+          });
+          if(angle===undefined)break;
+          const origin={...cap,rotation:angle,position:{x:0,y:0}};
+          const inlet=pinPosition(origin,part.pin);
+          const pad=translated(target,tangent,sign*spacing);
+          poses.push({index:part.index,rotation:angle,position:snapSectionPosition(origin,{x:pad.x-inlet.x,y:pad.y-inlet.y})});
+         }
+         if(poses.length===3){
+          const adjacentReturn=poses.slice(1).some(pose=>{
+           const part=sections[pose.index],grounded=part.section.pins.find(pin=>
+            netsByTerminal.get(physicalPinKey(part.instance.id,pin.number))?.role==='ground')!;
+           const moved={...part,...pose},p=pinPosition(moved,grounded);
+           const d=pinDirection(moved,grounded),q=translated(p,d,11.25);
+           return sections.some((neighbor,j)=>neighbor.sheet_id===section.sheet_id&&!poses.some(pose=>pose.index===j)&&
+            neighbor.section.pins.some(pin=>{
+             const endpoint=pinPosition(neighbor,pin);
+             const span={
+              x:Math.min(p.x,q.x)-6.25,y:Math.min(p.y,q.y)-6.25,
+              right:Math.max(p.x,q.x)+6.25,bottom:Math.max(p.y,q.y)+6.25
+             };
+             return endpoint.x>=span.x&&endpoint.x<=span.right&&endpoint.y>=span.y&&endpoint.y<=span.bottom;
+            }));
+          });
+          evaluate(poses,links,15-24*Number(adjacentReturn));
+         }
+        }
+       }
+      }
+     }
+    }
+
     const facing=direction(a);
-    if(a.index!==b.index||!opposite(facing,direction(b)))continue;
+    if(a.index!==b.index||sections[a.index].section.pins.length<5||!opposite(facing,direction(b)))continue;
     const host=boxes[a.index],mid={x:(position(a).x+position(b).x)/2,y:(position(a).y+position(b).y)/2};
     const links=[{part:{index,pin:pins[0]},peer:a},{part:{index,pin:pins[1]},peer:b}];
     for(const rotation of angles(section)){
@@ -109,6 +174,7 @@ export function feedbackPlacement(result:Resolved,movable:Set<string>,turnable:S
    const net=nets[i]!,returnNet=nets[1-i]!;
    if(!peers[i].length||!(returnNet.render==='label'||returnNet.role&&returnNet.role!=='signal'))continue;
    for(const peer of peers[i]){
+    if(sections[peer.index].section.pins.length<5)continue;
     const scope=JSON.stringify([peer.index,net.id,returnNet.id,section.instance.component_code]);
     const bucket=trialsByNet.get(scope)??[];
     if(!bucket.some(trial=>trial.part.index===index))bucket.push({part:{index,pin},peer,returnNet});

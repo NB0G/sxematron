@@ -238,7 +238,7 @@ function orientedStarts(list:PlacedSection[],edges:AutoEdge[],rotations:number[]
    return {first,last,input,output,sink};
   });
   const incomingX=rootBox.right+13-Math.min(...starts.map(({first,input})=>boxes[first.i].x-input.x));
-  const outgoingX=Math.max(...starts.map(({first,input})=>incomingX-input.x+boxes[first.i].right))+48-
+  const outgoingX=Math.max(...starts.map(({first,input})=>incomingX-input.x+boxes[first.i].right))+44-
    Math.min(...starts.map(({last,sink})=>boxes[last.i].x-sink.x));
   const row=Math.max(38,...starts.map(({first,last})=>Math.max(boxes[first.i].bottom-boxes[first.i].y,boxes[last.i].bottom-boxes[last.i].y)+10));
   const middle=branches.outer==='bottom'?paths.length-1:branches.outer==='top'?0:(paths.length-1)/2;

@@ -65,8 +65,19 @@ try{
   await page.mouse.move(...xy(40,52));await page.mouse.down();
   await page.mouse.move(...xy(153,81),{steps:7});await page.mouse.up();
   assert.ok(await page.locator('[data-selected-section]').count()>1);
+  assert.equal(await resistor.locator('.schematic-fixed-outline').count(),0);
   const original=await resistor.getAttribute('transform');
   await apply(()=>page.getByRole('button',{name:'Зафиксировать',exact:true}).click());
+  const outline=resistor.locator('.schematic-fixed-outline');
+  await outline.waitFor();
+  assert.equal(await outline.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+  const beforeZoom=await outline.boundingBox();
+  await page.getByRole('button',{name:'+',exact:true}).click();
+  assert.ok((await outline.boundingBox()).width>beforeZoom.width);
+  await page.getByRole('button',{name:'−',exact:true}).click();
+  const [svgDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'↓ ZIP листов'}).click()]);
+  const exportedSheets=unzipSync(await fs.readFile(await svgDownload.path()));
+  assert.ok(Object.values(exportedSheets).every(svg=>!strFromU8(svg).includes('schematic-fixed-outline')));
   const fixed=await downloadJson();
   assert.equal(fixed.components.find(c=>c.id==='r_input').sections.BODY.fixed,true);
   assert.ok(Object.values(fixed.components.find(c=>c.id==='amp').sections).every(placement=>placement.fixed));
@@ -75,6 +86,7 @@ try{
   await page.keyboard.press('Space');
   assert.equal(await resistor.getAttribute('transform'),original);
   await apply(()=>page.getByRole('button',{name:'Снять фиксацию',exact:true}).click());
+  await outline.waitFor({state:'detached'});
   assert.equal((await downloadJson()).components.find(c=>c.id==='r_input').sections.BODY.fixed,undefined);
   await apply(()=>page.keyboard.press('Control+z'));
   assert.equal((await downloadJson()).components.find(c=>c.id==='r_input').sections.BODY.fixed,true);
@@ -244,7 +256,9 @@ try{
  const exampleFiles=new Map([
   ['instrumentation-amplifier.json',{title:'Усилитель инструментальный',sheets:1,count:15}],
   ['rc-filter.json',{title:'Фильтр нижних частот',sheets:1,count:2}],
-  ['two-sheet-filter.json',{title:'Двухкаскадный фильтр с делителем',sheets:2,count:7}]
+  ['two-sheet-filter.json',{title:'Двухкаскадный фильтр с делителем',sheets:2,count:7,ports:1,second:'Фильтрация и выходной делитель',section:'series_2/BODY'}],
+  ['four-channel-amplifier-auto.json',{title:'Четырёхканальный измерительный усилитель',sheets:1,count:36,ports:0}],
+  ['eight-channel-switch-auto.json',{title:'Восьмиканальный ключевой блок',sheets:2,count:56,ports:8,second:'Транзисторные ключи',section:'q_ch8/BODY'}]
  ]);
  const downloadedExamples=new Map();
  await check('library, downloadable documents, schemas and favicon',async()=>{
@@ -254,7 +268,8 @@ try{
   await capture('browser-library');
   await page.getByRole('button',{name:/Документы$/}).click();
   const links=page.locator('.downloads').getByRole('link');
-  assert.equal(await links.count(),10);
+  assert.equal(await links.count(),18);
+  assert.equal(await page.getByRole('heading',{name:'Примеры',exact:true}).count(),1);
   const names=['SCHEMATIC_AI.md','COMPONENT_BUILDER_AI.md','COMPONENT_CATALOG.md','schematic.schema.json','component.schema.json','dd-emg-4ch.json','dd-emg-4ch-auto.json',...exampleFiles.keys()];
   for(const name of names){
    const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Скачать '+name,exact:true}).click()]);
@@ -270,7 +285,7 @@ try{
   assert.equal((await page.request.get(base+'/favicon.svg')).status(),200);
   await capture('browser-documentation');
  });
- await check('three verification projects import from Documents and open their drawings and BOM',async()=>{
+ await check('five verification projects import from Documents and open their drawings and BOM',async()=>{
   for(const [name,example] of exampleFiles){
    await page.getByRole('button',{name:'Схемы',exact:true}).click();
    const built=page.waitForResponse(response=>response.url().endsWith('/api/schematics/build')&&response.request().method()==='POST');
@@ -283,15 +298,14 @@ try{
    assert.equal(result.schematic.sheets.length,example.sheets);
    await page.locator('.sheet-svg > svg').and(page.getByRole('img',{name:example.title,exact:true})).waitFor();
    if(example.sheets===2){
-    assert.deepEqual(result.labels.filter(label=>label.continuation).map(label=>[label.sheet_id,label.peerSheet]),[['sheet_1','sheet_2'],['sheet_2','sheet_1']]);
-    await page.getByRole('button',{name:'Лист 2 Фильтрация и выходной делитель',exact:true}).click();
-    await page.locator('[data-section-key="series_2/BODY"]').waitFor();
+    const continuations=result.labels.filter(label=>label.continuation);
+    assert.equal(continuations.length,2*example.ports);
+    assert.ok(continuations.every(label=>!label.unpaired&&label.peerSheet!==label.sheet_id&&label.bridge));
+    await page.getByRole('button',{name:'Лист 2 '+example.second,exact:true}).click();
+    await page.locator(`[data-section-key="${example.section}"]`).waitFor();
    }
    await page.getByRole('button',{name:'Открыть перечень'}).click();
-   await page.getByText(new RegExp('физических компонентов: '+example.count)).waitFor();
-   await page.getByRole('button',{name:'Предпросмотр А4'}).click();
    await page.getByRole('img',{name:'Лист 1 перечня элементов'}).waitFor();
-   await page.getByRole('button',{name:'Скрыть предпросмотр'}).click();
   }
  });
  await check('all PE3 preview pages stay mounted in vertical scroll order',async()=>{
@@ -300,18 +314,23 @@ try{
   schematic.document.title='Многостраничный перечень';
   schematic.components=Array.from({length:32},(_,index)=>({
    id:'preview_'+index,
+   designator:'R'+(index+1),
    component_code:'GEN_R',
    variant_code:'01',
-   value:(index+1)+' кОм',
+   value:(index<2?1:index+1)+' кОм',
+   ...(index<2?{part:{part_number:'PE3-GROUP-1K'}}:{}),
    sections:{BODY:{sheet_id:'sheet_1',position:{x:50+(index%8)*45,y:65+Math.floor(index/8)*35},locked:true}}
   }));
   schematic.nets=[];
   const request=page.waitForResponse(r=>r.url().endsWith('/api/schematics/build')&&r.request().method()==='POST');
   await page.locator('input[type=file]').first().setInputFiles({name:'pe3-preview.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(schematic))});
-  assert.equal((await request).status(),200);
+  const response=await request;
+  assert.equal(response.status(),200);
+  const built=await response.json();
+  const first=built.schematic.components.find(c=>c.id==='preview_0').designator;
+  const second=built.schematic.components.find(c=>c.id==='preview_1').designator;
   await page.locator('[data-section-key="preview_31/BODY"]').waitFor();
   await page.getByRole('button',{name:'Открыть перечень'}).click();
-  await page.getByRole('button',{name:'Предпросмотр А4'}).click();
   const preview=page.getByRole('img',{name:/Лист [12] перечня элементов/});
   await preview.nth(1).waitFor();
   const positions=await preview.evaluateAll(images=>images.map(img=>({
@@ -321,6 +340,36 @@ try{
   assert.ok(positions[1].top>positions[0].bottom);
   await preview.nth(1).scrollIntoViewIfNeeded();
   assert.equal(await preview.count(),2);
+  assert.equal(await page.locator('.bom-table').count(),0);
+  await page.getByRole('button',{name:`Редактировать ${[first,second].sort((a,b)=>a.localeCompare(b,'ru',{numeric:true})).join(', ')}`,exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel('Физический компонент').click();
+  await page.getByRole('option',{name:new RegExp('^'+second+' ·')}).click();
+  await dialog.getByLabel('Артикул',{exact:true}).fill('PE3-BROWSER-R2');
+  const saved=page.waitForResponse(r=>r.url().endsWith('/api/components/GEN_R/part-options')&&r.request().method()==='POST');
+  await dialog.getByRole('button',{name:'Записать вариант в библиотеку'}).click();
+  assert.ok((await saved).ok());
+  await dialog.getByText('Вариант сохранён в библиотеке.').waitFor();
+  await dialog.getByRole('button',{name:'Применить к проекту'}).click();
+  await page.getByRole('button',{name:'Редактировать '+second,exact:true}).waitFor();
+  await page.getByRole('button',{name:'Изменить примечание '+second,exact:true}).click();
+  const inlineNote=page.getByRole('textbox',{name:'Примечание',exact:true});
+  await inlineNote.fill('Монтажная проверка');
+  await inlineNote.press('Enter');
+  await inlineNote.waitFor({state:'detached'});
+  const updated=await downloadJson();
+  assert.equal(updated.components.find(c=>c.id==='preview_1').part.part_number,'PE3-BROWSER-R2');
+  assert.equal(updated.components.find(c=>c.id==='preview_1').part.note,'Монтажная проверка');
+  assert.equal(updated.components.find(c=>c.id==='preview_0').part.part_number,'PE3-GROUP-1K');
+  for(const [name,extension] of [['↓ CSV','.csv'],['↓ ZIP SVG','.zip'],['↓ PDF перечня','.pdf']]){
+   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name,exact:true}).click()]);
+   assert.ok(file.suggestedFilename().endsWith(extension));
+   const bytes=await fs.readFile(await file.path());
+   if(extension==='.csv')assert.match(bytes.toString(),/PE3-BROWSER-R2/);
+   if(extension==='.zip')assert.equal(Object.keys(unzipSync(bytes)).length,2);
+   if(extension==='.pdf')assert.equal(bytes.subarray(0,4).toString(),'%PDF');
+  }
+
  });
  await check('theme toggle and mobile viewing without page overflow',async()=>{await page.getByRole('button',{name:/Тёмная$/}).click();assert.equal(await page.evaluate(()=>localStorage.getItem('theme')),'dark');await page.setViewportSize({width:390,height:844});await page.waitForTimeout(100);const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);assert.equal(overflow,false);});
  await check('importing example 00 uses server SVG and reports no warnings',async()=>{

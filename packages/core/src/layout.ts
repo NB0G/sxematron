@@ -340,6 +340,11 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  const list=rawList.filter(a=>{if(sectionsInRows.has(a))return false;if(a.placement.position&&free(a,a.sheet_id||s.sheets[0].id,a.position)){a.sheet_id||=s.sheets[0].id;assigned.push(a);return false;}return true;});if(!list.length)continue;
  const edges=localEdges(list,s.nets);
  const group=groupOf(list[0]),target=list[0].sheet_id;
+ const localGroups=target?groups.filter(items=>items[0].sheet_id===target):[];
+ const orderedGroups=localGroups.filter(items=>groupOf(items[0])?.order!==undefined&&items.some(a=>!sectionsInRows.has(a)));
+ const order=orderedGroups.indexOf(rawList);
+ const equalSize=order>=0&&orderedGroups.length>=3&&orderedGroups.every(items=>items.length===rawList.length&&
+  !groupOf(items[0])?.flow&&!groupOf(items[0])?.position);
  const incoming=new Set<string>(),outgoing=new Set<string>();
  if(group?.flow==='branch'){
   const own=new Set(list);
@@ -383,7 +388,6 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
  }
  // Reserve the main drawing field for annotated flow before filling support space.
  const flow=group?.flow;
- const localGroups=target?groups.filter(items=>items[0].sheet_id===target):[];
  const inlet=localGroups.find(items=>groupOf(items[0])?.flow==='input');
  const lanes=localGroups.filter(items=>groupOf(items[0])?.flow==='branch');
  const area=list.reduce((a,section,i)=>{
@@ -421,15 +425,26 @@ export async function buildSchematic(input:Schematic,lib:Library,options:LayoutO
    preferred={x:Math.min(right-width-4,compactX)-area.x,y:Math.max(top,Math.min(bottom-height,compactY))-area.y};
   }
  }
- const orderedGroups=localGroups.filter(items=>groupOf(items[0])?.order!==undefined&&items.some(a=>!sectionsInRows.has(a)));
- const order=orderedGroups.indexOf(rawList);
  if(!preferred&&target&&group&&order>=0&&orderedGroups.length>=3&&!group.position){
-  const column=order%2,row=Math.trunc(order/2),rows=Math.ceil(orderedGroups.length/2);
   const width=area.right-area.x,height=area.bottom-area.y;
   const left=PAGE.drawing.x+12,right=PAGE.drawing.right-12;
   const top=WIRING_TOP_LEFT.bottom+8;
-  const x=column===0?left:right-width;
-  const y=top+(preferredBottom-top)*row/rows;
+  const count=orderedGroups.length;
+  const columnGap=30,rowGap=12;
+  const grids=equalSize?[4,3,2].filter(columns=>columns<=count&&Math.ceil(count/columns)>=2).flatMap(columns=>{
+   const rows=Math.ceil(count/columns);
+   const gridWidth=columns*width+(columns-1)*columnGap;
+   const gridHeight=rows*height+(rows-1)*rowGap;
+   const startX=(left+right-gridWidth)/2;
+   const startTop=startX>WIRING_TOP_LEFT.right+2?PAGE.drawing.y+4:top;
+   if(gridWidth>right-left||gridHeight>preferredBottom-startTop)return [];
+   return [{columns,gridHeight,startX,startTop,empty:rows*columns-count}];
+  }):[];
+  const grid=grids.sort((a,b)=>a.empty-b.empty)[0];
+  const columns=grid?.columns??2,row=Math.trunc(order/columns),column=order%columns;
+  const inset=(columns-Math.min(columns,count-row*columns))*(width+columnGap)/2;
+  const x=grid?grid.startX+inset+column*(width+columnGap):column===0?left:right-width;
+  const y=grid?(grid.startTop+preferredBottom-grid.gridHeight)/2+row*(height+rowGap):top+(preferredBottom-top)*row/Math.ceil(count/2);
   preferred={x:Math.max(left,x)-area.x,y:Math.max(top,Math.min(preferredBottom-height,y))-area.y};
  }
  const previousBlocks=new Map<string,Bounds>();
