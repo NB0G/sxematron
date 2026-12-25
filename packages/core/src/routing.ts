@@ -204,7 +204,16 @@ function findPath(start:Point,end:Point,boxes:Box[],blocked:Blocked,from:number,
  if(!inFrame(start)||!inFrame(end))return;
  if(start.x===end.x&&start.y===end.y)return to===opposite(from)?undefined:[start];
  const bend=(a:number,b:number)=>a===b?0:BEND_COST;
- const score=(path:Point[])=>{let cost=shortJog(path)+(blocked.crossingCost?.(path)??0),last=from;for(const [a,b]of segments(path)){const next=direction(a,b);if(next===opposite(last)||next!==last&&blocked.turn?.(a)||blocked(a,b))return Infinity;cost+=dist(a,b)+bend(last,next);last=next;}return to===undefined?cost:to===opposite(last)?Infinity:cost+bend(last,to);};
+ const score=(path:Point[])=>{
+  let cost=shortJog(path),last=from;
+  for(let i=1;i<path.length;i++){
+   const a=path[i-1],b=path[i],next=direction(a,b);
+   if(next===opposite(last)||next!==last&&blocked.turn?.(a)||blocked(a,b))return Infinity;
+   cost+=dist(a,b)+bend(last,next);last=next;
+  }
+  if(to===opposite(last))return Infinity;
+  return cost+(blocked.crossingCost?.(path)??0)+(to===undefined?0:bend(last,to));
+ };
  const mx=snapWiring((start.x+end.x)/2),my=snapWiring((start.y+end.y)/2);
  const proposals=[
   // Equal-cost bends should use the middle of the gap, not hug a pin.
@@ -1200,14 +1209,29 @@ function routeOneSheet(s:Schematic,sections:PlacedSection[],sheet:string,endpoin
  return {routes,labels,issues,retry,...(channelRepairs?{channelRepairs}:{})};
 }
 
-export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:readonly string[],memo?:SheetRouteMemo,trace?:RoutingTrace):RoutedSheets{
+export type SheetRoutingPreference={contactsFirst:boolean;netId?:string;priorityPins:Set<string>};
+
+export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:readonly string[],memo?:SheetRouteMemo,trace?:RoutingTrace,preferences?:Map<string,SheetRoutingPreference>):RoutedSheets{
  const endpoints=terminalGraph(sections),netIds=new Map(s.nets.map((net,i)=>[net,i]));
  const reserved=new Set(s.layout.routes.filter(r=>r.locked).map(r=>r.id));
  const pairs=continuationPairs(s);
  const batches=sheetIds.map(sheet=>{
   const calculate=()=>{
-   let best=routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs);
-   trace?.({phase:'sheet',sheet_id:sheet,candidate:'initial',issues:best.issues});
+   function tryOrder(order?:SheetRoutingPreference){
+    const first=order?.netId?s.nets.find(net=>net.id===order.netId):undefined;
+    return routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs,first,order?.contactsFirst,order?.priorityPins);
+   }
+   const preferred=preferences?.get(sheet);
+   const preview=preferred&&tryOrder(preferred);
+   let winningOrder:SheetRoutingPreference|undefined;
+   let best:ReturnType<typeof tryOrder>;
+   if(preview&&!preview.issues.some(issue=>issue.severity==='error')){
+    best=preview;winningOrder=preferred;
+   }else{
+    if(preferred)preferences?.delete(sheet);
+    best=tryOrder();
+   }
+   trace?.({phase:'sheet',sheet_id:sheet,candidate:winningOrder?'preferred-order':'initial',issues:best.issues});
    const localSections=sections.filter(section=>section.sheet_id===sheet);
    const localSchematic={...s,sheet_links:[],nets:s.nets.map(net=>({
     ...net,pins:net.pins.filter(pin=>endpoints.get(terminalKey(pin))?.placed.sheet_id===sheet)
@@ -1223,14 +1247,16 @@ export function routeSheetBatch(s:Schematic,sections:PlacedSection[],sheetIds:re
    for(const contactsFirst of attempts){
     if(!best.issues.some(i=>i.severity==='error')&&!(contactsFirst&&best.retry&&s.nets.length<=80&&s.components.length<=80))break;
     for(const i of best.issues)if(i.severity==='error')for(const pin of i.pins??[])failed.add(terminalKey(pin));
-    const other=routeOneSheet(s,sections,sheet,endpoints,netIds,reserved,pairs,best.retry,contactsFirst,failed);
+    const order={contactsFirst,netId:best.retry?.id,priorityPins:new Set(failed)};
+    const other=tryOrder(order);
     for(const i of other.issues)if(i.severity==='error')for(const pin of i.pins??[])failed.add(terminalKey(pin));
     bestQuality??=quality(best);
     const otherQuality=quality(other);
     const improved=betterQuality(otherQuality,bestQuality);
     trace?.({phase:'sheet',sheet_id:sheet,candidate:contactsFirst?'contacts-first':'blocked-nets-first',improved,issues:other.issues});
-    if(improved){best=other;bestQuality=otherQuality;}
+    if(improved){best=other;bestQuality=otherQuality;winningOrder=order;}
    }
+   if(winningOrder&&!best.issues.some(issue=>issue.severity==='error'))preferences?.set(sheet,winningOrder);
    const {routes,labels,issues,channelRepairs}=best;return {routes,labels,channelRepairs,issues:issues.map(issue=>({...issue,path:issue.path??'sheets.'+sheet}))};
   };
   return memo?memo(sheet,calculate):calculate();

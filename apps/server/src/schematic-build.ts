@@ -29,7 +29,9 @@ type Job = {
 };
 type Slot = { worker: Worker; job?: Job; part?: number; planned?: boolean; retiring?: Promise<number> };
 const send = (slot:Slot, message:ToWorker) => slot.worker.postMessage(message);
-const timeoutMs = 30_000; // Queue and execution share the same deadline.
+const standardBuildTimeoutMs = 30_000;
+const largeBuildTimeoutMs = 55_000;
+const largeProjectComponents = 150;
 const maxRoutingWorkersPerProject = 8; // Includes the worker that placed the components.
 const unavailable = () => new BuildPoolError(503,'Сервер завершает работу. Повторите построение позже.');
 
@@ -50,6 +52,27 @@ function limit(value: number | string | undefined, name: string, fallback: numbe
   const n = typeof value === 'number' ? value : /^\d+$/.test(value) ? Number(value) : NaN;
   if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${name} должен быть целым числом от ${min} до ${max}.`);
   return n;
+}
+
+/** Estimate physical instances before validation and expansion in the worker. */
+export function buildTimeoutMs(schematic: unknown): number {
+  const project = schematic as Partial<Schematic> | null | undefined;
+  let count = Array.isArray(project?.components) ? project.components.length : 0;
+  if (count >= largeProjectComponents) return largeBuildTimeoutMs;
+  if (Array.isArray(project?.templates) && Array.isArray(project.repeat_instances)) {
+    const sizes = new Map<string, number>();
+    for (const template of project.templates) {
+      if (typeof template?.id === 'string' && Array.isArray(template.components)) {
+        sizes.set(template.id, template.components.length);
+      }
+    }
+    for (const repeat of project.repeat_instances) {
+      if (!repeat || !Number.isSafeInteger(repeat.count) || repeat.count <= 0) continue;
+      count += (sizes.get(repeat.template_id) ?? 0) * repeat.count;
+      if (count >= largeProjectComponents) return largeBuildTimeoutMs;
+    }
+  }
+  return standardBuildTimeoutMs;
 }
 
 /** Keep sheet order, but split by occupied sheets so blank pages cannot consume a worker. */
@@ -77,9 +100,11 @@ export class SchematicBuildPool {
     if (signal.aborted) return Promise.reject(new BuildPoolError(499,'Запрос отменён.'));
     const free = this.slots.size < this.size || [...this.slots].some(slot=>!slot.job&&!slot.retiring);
     if (!free && this.queue.length >= this.capacity) return Promise.reject(new BuildPoolError(503,'Очередь построения заполнена. Попробуйте ещё раз.'));
+    // Queueing and execution share the deadline for the request.
+    const timeoutMs = buildTimeoutMs(payload.schematic);
     return new Promise((resolve,reject)=>{
       const cancel = () => this.cancel(job,new BuildPoolError(499,'Запрос отменён.'));
-      const timer = setTimeout(()=>this.cancel(job,new BuildPoolError(504,'Построение не уложилось в 30 секунд. Упростите схему или повторите попытку.')),timeoutMs);
+      const timer = setTimeout(()=>this.cancel(job,new BuildPoolError(504,`Построение не уложилось в ${timeoutMs / 1000} секунд. Упростите схему или повторите попытку.`)),timeoutMs);
       const job: Job = {
         payload,resolve,reject,
         cleanup: () => { clearTimeout(timer); signal.removeEventListener('abort',cancel); }

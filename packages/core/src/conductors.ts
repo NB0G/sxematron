@@ -70,6 +70,10 @@ export function distanceToLead(point:Point,[tip,body]:readonly [Point,Point]){
 
 /** A route may meet a pin at its terminal, but may never cross or retrace its printed lead. */
 export function intersectsLeadInterior(a:Point,b:Point,[tip,body]:readonly [Point,Point]){
+ // The exact predicate accepts contacts within 0.001 mm of a segment.
+ const margin=.001;
+ if(Math.max(a.x,b.x)+margin<Math.min(tip.x,body.x)||Math.max(tip.x,body.x)+margin<Math.min(a.x,b.x)||
+  Math.max(a.y,b.y)+margin<Math.min(tip.y,body.y)||Math.max(tip.y,body.y)+margin<Math.min(a.y,b.y))return false;
  return contactPoints(a,b,tip,body).some(p=>round(p.x)!==round(tip.x)||round(p.y)!==round(tip.y));
 }
 

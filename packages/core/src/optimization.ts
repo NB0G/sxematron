@@ -9,7 +9,7 @@ import {auditConnections} from './connections.js';
 import {PAGE,stampBounds,WIRING_TOP_LEFT,intersects,placedBodyBounds,printedSectionParts,printedGraphics,printedTextBounds,pinDirection,pinPosition,placedBounds,round,sectionBounds,snapSectionPosition,segmentHitsBounds,same,type Bounds} from './geometry.js';
 import {localEdges, pinNets} from './auto-placement.js';
 import {measureQuality,betterQuality,measureBranches} from './quality.js';
-import {mergeRoutedSheets,routeSheetBatch,type RoutedSheets} from './routing.js';
+import {mergeRoutedSheets,routeSheetBatch,type RoutedSheets,type SheetRoutingPreference} from './routing.js';
 import {groupTag,routingSettings,type PlacedSection,type Point,type Pin,type Issue,type Resolved,type Schematic,type RoutingTrace} from './types.js';
 
 const key=(id:string,pin:string)=>id+'\0'+pin;
@@ -421,13 +421,15 @@ export function finishDrawing(s:Schematic,sections:PlacedSection[],issues0:Issue
 
 export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issue[],movable:Set<string>,turnable:Set<string>,trace?:RoutingTrace,hints?:ReadonlyMap<string,Point>,freedom=100,renumber?:(s:Schematic,sections:PlacedSection[])=>void):Resolved{
  let best=initial,tiles=baseline;
+ const large=initial.sections.length>150;
+ const routingPreferences=large?new Map<string,SheetRoutingPreference>():undefined;
  const normalized=new Set<number>();
  const seen=new Set<string>(),limit=routingSettings(initial.schematic.layout).iterations;
  for(let step=1;step<limit&&movable.size;step++){
   const proposals=placementProposals(best,movable,turnable,seen,hints,freedom);
   // A large project can spend several seconds rerouting one occupied sheet.
   // Keep the five-pass search, but trial fewer alternatives on each pass.
-  const moves=best.sections.length>150?proposals.filter((move,i)=>i<(best.quality?.electrical?2:1)||move.kind==='template'||move.kind==='tap-row'||move.kind==='terminal-lead'||move.kind==='feedback'):proposals;
+  const moves=large?proposals.filter((move,i)=>i<(best.quality?.electrical?2:1)||move.kind==='template'||move.kind==='tap-row'||move.kind==='terminal-lead'||move.kind==='feedback'):proposals;
   if(!moves.length)break;
   let winner=best,winningRoutes=tiles;
   for(const move of moves){
@@ -451,7 +453,7 @@ export function refineDrawing(initial:Resolved,baseline:RoutedSheets,issues:Issu
     const box=sectionBounds(a.section,a.rotation,a.mirror,{...a.instance,label_padding:a.label_padding});
     a.width=box.right-box.x;a.height=box.bottom-box.y;
    }
-   const update=routeSheetBatch(s,sections,[sheet],undefined,trace);
+   const update=routeSheetBatch(s,sections,[sheet],undefined,trace,routingPreferences);
    const batches=s.sheets.map(sh=>sh.id===sheet?update:{
     routes:winningRoutes.routes.filter(w=>!w.locked&&w.sheet_id===sh.id),labels:winningRoutes.labels.filter(l=>l.sheet_id===sh.id),
     issues:winningRoutes.issues.filter(i=>i.path==='sheets.'+sh.id)

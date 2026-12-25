@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { buildServer } from '../apps/server/src/server.js';
-import { routingBatches, SchematicBuildPool } from '../apps/server/src/schematic-build.js';
+import { buildTimeoutMs, routingBatches, SchematicBuildPool } from '../apps/server/src/schematic-build.js';
 import { routingSettings } from '../packages/core/src/types.js';
 import type { ComponentDefinition, Resolved, Schematic } from '../packages/core/src/types.js';
 
@@ -107,6 +107,39 @@ test('cancelling a build releases pool capacity and the next project succeeds',a
   const next=await pool.run(multiSheetPayload(),new AbortController().signal);
   assert.ok(next.ok);
   assert.ok(next.routingWorkers>=1);
+});
+
+test('build deadlines count physical components, including repeated templates',()=>{
+  const {schematic}=buildPayload();
+  const component=schematic.components[0];
+  assert.equal(buildTimeoutMs({components:Array(149).fill(component)}),30_000);
+  assert.equal(buildTimeoutMs({components:Array(150).fill(component)}),55_000);
+  assert.equal(buildTimeoutMs({
+    components:Array(148).fill(component),
+    templates:[{id:'stage',components:[component]}],
+    repeat_instances:[{template_id:'stage',count:2}],
+  }),55_000);
+  assert.equal(buildTimeoutMs({components:{length:200},templates:[null],repeat_instances:[null,{count:Infinity}]}),30_000);
+});
+
+test('small queued builds expire after 30 seconds and large builds after 55 seconds',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const pool=new SchematicBuildPool(1,1);
+  t.after(()=>pool.close());
+  const payload=buildPayload();
+  const large=pool.run({
+    ...payload,schematic:{...payload.schematic,components:Array(150).fill(payload.schematic.components[0])},
+  },new AbortController().signal);
+  const small=pool.run(payload,new AbortController().signal);
+  const smallTimeout=assert.rejects(small,{status:504,message:/30 секунд/});
+  const largeTimeout=assert.rejects(large,{status:504,message:/55 секунд/});
+  let largeFinished=false;
+  void largeTimeout.then(()=>{largeFinished=true;});
+  t.mock.timers.tick(30_000);
+  await smallTimeout;
+  assert.equal(largeFinished,false);
+  t.mock.timers.tick(25_000);
+  await largeTimeout;
 });
 
 test('blank sheets do not displace occupied sheets from routing batches or change their order',()=>{

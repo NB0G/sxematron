@@ -79,7 +79,11 @@ async function checkReference(filename:string,library:Library){
   assert.ok(svg,`${filename}: нет SVG листа ${sheet.id}`);
   assert.match(svg,/width="420mm" height="297mm"/);
   assert.match(svg,new RegExp(`class="title-block" data-form="${i===0?'1':'2a'}"`));
-  assert.match(svg,/Формат А3/);
+  if(i===0){
+   assert.match(svg,/>Формат<\/text><\/g><\/g><g[^>]*><g[^>]*><text[^>]*>А3<\/text>/);
+  }else{
+   assert.match(svg,/>Формат А3<\/text>/);
+  }
  }
  console.log(`${filename}: 801/801 выводов, 16 сторон переходов, 5 штампов, сетка 1,25 мм, ${Math.round(performance.now()-start)} мс`);
 }
